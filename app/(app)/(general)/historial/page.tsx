@@ -36,7 +36,7 @@ function rangoMes(s: string): [string, string] | null {
 
 const ACCIONES: Record<string, string> = {
   alta: "Alta", edicion: "Edición", asignacion: "Asignación", inicio: "Inicio de atención", cierre: "Cierre", reapertura: "Reapertura", cancelacion: "Cancelación",
-  baja: "Baja", paro: "Entró en paro", liberacion: "Liberado", importacion: "Carga del programa anual", eliminacion: "Eliminación",
+  baja: "Baja", paro: "Entró en paro", liberacion: "Liberado", importacion: "Carga del programa anual", eliminacion: "Eliminación", vaciado: "Equipos vaciados",
 };
 
 /** Servicios del programa semanal: las mismas acciones, con las palabras del preventivo. */
@@ -195,6 +195,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
                 <span className="font-medium">
                   {ev.tabla === "ordenes_mantenimiento" ? <>Orden <span className="folio">{d.folio_ticket}</span></>
                     : ev.accion === "importacion" ? <>{d.equipos_nuevos} equipos nuevos, {d.equipos_actualizados} actualizados, {d.asignaciones_nuevas} asignaciones a planes</>
+                    : ev.tabla === "almacenes" ? <>Planta {d.nombre}<span className="font-normal text-suave"> · {d.equipos} equipos y {d.ordenes} órdenes</span></>
                     : programa ? <>Preventivo de {d.nombre_equipo ?? "equipo sin nombre"}{detalle && <span className="font-normal text-suave"> · {detalle}</span>}</>
                     : <>Equipo {d.nombre_equipo}</>}
                 </span>

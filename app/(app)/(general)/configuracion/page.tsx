@@ -8,6 +8,7 @@ import { ImportarAlmacenes } from "@/components/importar/ImportarAlmacenes";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { diagnosticarLlave } from "@/lib/diagnostico";
 import { FichaAlmacen, type Ficha } from "./FichaAlmacen";
+import { BorrarPlanta } from "./BorrarPlanta";
 
 export const metadata = { title: "Configuración" };
 
@@ -56,7 +57,12 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
         <Lista id="almacenes" titulo="Almacenes" sub="CEDIS y sitios donde están los equipos. La ficha de la nave (andenes y pasillos) arma la planta en 3D." tabla="almacenes"
           items={almacenes.map((x) => ({
             id: x.id_almacen, nombre: x.nombre_almacen, activo: x.activo,
-            detalle: <FichaAlmacen id={x.id_almacen} nombre={x.nombre_almacen} ficha={x.ficha} editable={esAdmin(perfil.rol)} />,
+            detalle: (
+              <>
+                <FichaAlmacen id={x.id_almacen} nombre={x.nombre_almacen} ficha={x.ficha} editable={esAdmin(perfil.rol)} />
+                {esAdmin(perfil.rol) && <BorrarPlanta id={x.id_almacen} nombre={x.nombre_almacen} />}
+              </>
+            ),
           }))}
           accion={crearAlmacen} placeholder="Ej. CDN1, Tijuana" />
       </div>

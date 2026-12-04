@@ -183,3 +183,30 @@ export async function guardarFichaAlmacen(idAlmacen: string, ficha: FichaManual)
   revalidatePath("/", "layout");
   return { ok: true, mensaje: `Ficha de ${data.nombre_almacen} guardada.` };
 }
+
+/** Lo que se llevaría borrar una planta o vaciar sus equipos. Solo cuenta, no cambia nada. */
+export type ResumenPlanta = { nombre: string; equipos: number; ordenes: number; planes_asignados: number; programa: number; personas: number };
+
+export async function resumenPlanta(idAlmacen: string): Promise<{ ok: true; resumen: ResumenPlanta } | { ok: false; mensaje: string }> {
+  await exigirRol(["admin"]);
+  if (!esUuid(idAlmacen)) return { ok: false, mensaje: "Planta no válida." };
+  const { data, error } = await (await createClient()).rpc("resumen_planta", { p_id: idAlmacen });
+  if (error || !data) return { ok: false, mensaje: error ? traducir(error.message) : "No se pudo calcular." };
+  return { ok: true, resumen: data as ResumenPlanta };
+}
+
+/**
+ * Elimina una planta (con sus equipos, órdenes, planes y programa) o solo vacía sus equipos y órdenes para volver a
+ * cargarlos. Pide el nombre de la planta como confirmación; la base lo vuelve a validar y deja un registro en la bitácora.
+ */
+export async function borrarPlanta(idAlmacen: string, nombre: string, eliminar: boolean): Promise<{ ok: boolean; mensaje: string }> {
+  await exigirRol(["admin"]);
+  if (!esUuid(idAlmacen)) return { ok: false, mensaje: "Planta no válida." };
+  if (typeof nombre !== "string" || !nombre.trim() || nombre.length > 200) return { ok: false, mensaje: "Escribe el nombre de la planta para confirmar." };
+  const { data, error } = await (await createClient()).rpc(eliminar ? "eliminar_planta" : "vaciar_planta", { p_id: idAlmacen, p_nombre: nombre });
+  if (error) return { ok: false, mensaje: traducir(error.message) };
+  revalidatePath("/", "layout");
+  const r = data as ResumenPlanta;
+  const n = (x: number, u: string) => `${x.toLocaleString("es-MX")} ${u}`;
+  return { ok: true, mensaje: `${eliminar ? `Planta ${r.nombre} eliminada` : `Equipos de ${r.nombre} borrados`}: ${n(r.equipos, "equipos")} y ${n(r.ordenes, "órdenes")}.` };
+}
