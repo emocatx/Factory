@@ -161,6 +161,45 @@ Se hace en tres pasos para no romper producción: (1) expandir: funciones nuevas
 columnas de pilar opcionales, compatible con el código actual; (2) subir el código sin pilar; (3) contraer: borrar
 columnas, vistas viejas, funciones con pilar y el tipo. Cada paso se simula antes de aplicarlo.
 
+### Plan de construcción para dejar la app lista para vender (2026-12-04)
+
+Todavía no se vende: el objetivo es dejarla lista. Orden de trabajo y decisiones:
+1. **Limpieza (en curso):** quitar del todo el pilar de la base (paso 3 "contraer"), llamar "planta" a lo que hoy se
+   llama almacén en la interfaz (la palabra "Almacén" queda para las refacciones), índices y políticas duplicadas,
+   tablas viejas. Activar en Supabase la protección contra contraseñas filtradas (se hace en su panel).
+2. **Almacén de refacciones (siguiente):** ver su diseño abajo. Solo registros: consumos y costos, sin duplicar el
+   inventario de SAP.
+3. **QR en los equipos y registro rápido** (ya definido arriba): dirección fija por equipo, opciones al escanear,
+   placa metálica; no se graba nada hasta tener dominio definitivo.
+4. **Avisos:** al reportarse una falla y al asignarse una orden, un correo (después, WhatsApp). Cada persona elige
+   qué recibe. Empezar con correo porque no cuesta por mensaje.
+5. **Fotos en las órdenes: después.** Por ahora puros registros. Cuando llegue el momento: almacenamiento de objetos
+   (no en la base), fotos comprimidas en el teléfono (unos 300 KB cada una), carpeta por empresa, direcciones privadas
+   con vencimiento y retención por plan. Estimación con la actividad de hoy (unas 20 órdenes al mes): menos de
+   0.3 GB al año con 3 fotos por orden. Con fotos de cada preventivo (miles al año) serían de 1 a 5 GB por año.
+   Opciones a comparar entonces: el almacenamiento de Supabase (100 GB incluidos en el plan Pro, luego unos
+   0.02 USD por GB al mes), Cloudflare R2 (unos 0.015 USD por GB al mes y sin cobro por descargas) o Backblaze B2
+   (unos 0.006 USD por GB al mes); confirmar precios vigentes al decidir. Un servidor propio no conviene al inicio.
+   Hoy la base completa pesa 36 MB, así que los registros no son problema de espacio.
+6. **Exportar todo a Excel** (órdenes, historial, indicadores), pantalla para asignar personas a plantas, y un
+   ambiente de demostración con datos de ejemplo separado de producción.
+7. **Rendimiento con más datos:** mover los cálculos de los tableros del servidor de la app a la base.
+
+#### Almacén de refacciones (diseño)
+
+Módulo propio, con su rol de almacenista, ligado a equipos, órdenes y plantas. Factory registra lo que entra, lo que
+sale y cuánto cuesta; no sustituye el inventario de SAP.
+- **Datos:** `bodegas` (nombre y, si aplica, la planta a la que sirve), `materiales` (clave SAP, descripción, unidad,
+  costo unitario, mínimo y máximo, ubicación en la bodega), `existencias` (bodega, material, cantidad) y `movimientos`
+  (entrada, salida, ajuste o devolución, con cantidad, costo unitario del momento, persona, fecha, número de SAP o
+  vale y destino: una orden, un servicio del programa, un equipo o consumo general). La existencia sale de los
+  movimientos. Todas llevan `tenant_id` y RLS.
+- **Pantallas:** "Refacciones" en el menú, con Existencias (alerta de bajo mínimo), Movimientos, Materiales
+  (importar desde Excel) y Costos (por equipo, planta y mes). En la orden, un bloque de "Material usado" que suma su costo.
+- **Fases:** 1) materiales, bodegas, existencias y movimientos con carga por Excel; 2) material usado en órdenes y
+  servicios y reporte de costos; 3) solicitudes del técnico y surtido del almacenista, con números de solped y pedido;
+  4) reportes y alertas.
+
 ### Programa semanal de mantenimiento preventivo (2026-10-31)
 
 Cada fecha programada de cada plan en cada equipo es un servicio del programa (`programa_mantenimiento`), con su
@@ -447,3 +486,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-03 | Se eliminan los pilares: la empresa agrega sus plantas (los almacenes actuales) y todo cuelga de la planta. CDN 4 y CDN 6 se borran con sus equipos y órdenes. Habrá opciones de admin para eliminar una planta y para vaciar sus equipos y recargarlos |
 | 2026-12-03 | Migración eliminar_planta aplicada (resumen_planta, eliminar_planta, vaciar_planta). CDN 4 y CDN 6 eliminadas con 97 equipos y 196 órdenes; respaldo en private.respaldo_cdn46_20261203. Quedan 44 almacenes, 543 equipos y 490 órdenes |
 | 2026-12-03 | Edificio R y AS/RS eliminadas (respaldos en private.respaldo_edificior_20261203 y private.respaldo_asrs_20261203). El inicio abre directo el Resumen general, sin pilares a la vista; el pilar sigue como dato interno (los 540 equipos y 487 órdenes eran de Móviles) hasta migrar la base. Quedan 42 almacenes, 512 equipos y 382 órdenes |
+| 2026-12-04 | Sin pilares en el código y la base ya está en el paso 1; interfaz con una sola paleta (azul de acción, verde, rojo y ámbar de estados); a la ubicación de los equipos se le llama planta y la palabra almacén queda para las refacciones; plan para QR, avisos, fotos y almacén de refacciones. Los módulos nuevos se construyen sin publicarlos a los usuarios hasta nuevo aviso |
