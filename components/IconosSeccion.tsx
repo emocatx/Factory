@@ -16,6 +16,11 @@ const DIBUJOS: Record<string, React.ReactNode> = {
   historial: (<g {...p}><circle cx="28" cy="23" r="15" /><path d="M28 14v9l6 4" /><path d="M10 12l3 5 5-3" /></g>),
   configuracion: (<g {...p}><circle cx="28" cy="23" r="6" /><path d="M28 7v5M28 34v5M12 23h5M39 23h5M16.7 11.7l3.5 3.5M35.8 30.8l3.5 3.5M16.7 34.3l3.5-3.5M35.8 15.2l3.5-3.5" /></g>),
   usuarios: (<g {...p}><circle cx="22" cy="17" r="6" /><path d="M10 37c1.5-7 6.5-10 12-10s10.5 3 12 10" /><circle cx="37" cy="15" r="4.5" /><path d="M36 25c5 0 8.5 2.5 10 8" /></g>),
+  dashboard: (<g {...p}><rect x="9" y="8" width="16" height="13" rx="3" /><rect x="31" y="8" width="16" height="13" rx="3" /><rect x="9" y="26" width="16" height="13" rx="3" /><rect x="31" y="26" width="16" height="13" rx="3" /></g>),
+  inventario: (<g {...p}><path d="M28 7l16 8v16l-16 8-16-8V15z" /><path d="M12 15l16 8 16-8M28 23v16" /></g>),
+  transacciones: (<g {...p}><path d="M12 16h30M36 10l6 6-6 6" /><path d="M44 30H14M20 24l-6 6 6 6" /></g>),
+  alertas: (<g {...p}><path d="M28 8l18 30H10z" /><path d="M28 19v9" /><circle cx="28" cy="33" r="1.2" /></g>),
+  accesos: (<g {...p}><path d="M28 7l16 6v11c0 9-7 14-16 17-9-3-16-8-16-17V13z" /><path d="M21 24l5 5 9-10" /></g>),
   equipos: (<g {...p}><path d="M8 34h20V18h-8l-6 8H8z" /><path d="M32 8v28M37 8v28M37 30h9" /><circle cx="14" cy="36" r="3.5" fill="var(--color-panel)" /><circle cx="25" cy="36" r="3.5" fill="var(--color-panel)" /></g>),
 };
 

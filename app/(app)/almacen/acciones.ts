@@ -57,7 +57,7 @@ function limpiarMaterial(f: Record<string, unknown>): FilaMaterial | string {
 /** Registra una entrada, salida, ajuste o devolución en la bodega de una planta (la función valida rol, empresa y planta). */
 export async function registrarMovimiento(entrada: {
   id_bodega: string; id_material: string; tipo: string; cantidad: string;
-  id_orden?: string; id_equipo?: string; referencia?: string; nota?: string;
+  id_orden?: string; id_equipo?: string; referencia?: string; nota?: string; persona?: string;
 }): Promise<ResultadoRefacciones> {
   await exigirRol(ROLES_ALMACEN);
   if (!esUuid(entrada.id_bodega)) return { ok: false, mensaje: "Elige una planta para registrar el movimiento." };
@@ -70,6 +70,7 @@ export async function registrarMovimiento(entrada: {
   if (entrada.id_orden && !esUuid(entrada.id_orden)) return { ok: false, mensaje: "Orden inválida." };
   if (entrada.id_equipo && !esUuid(entrada.id_equipo)) return { ok: false, mensaje: "Equipo inválido." };
   const nota = texto(entrada.nota, LIMITES.nota);
+  const persona = texto(entrada.persona, 80);
   if (entrada.tipo === "ajuste" && !nota) return { ok: false, mensaje: "Un ajuste lleva una nota con el motivo." };
 
   const supabase = await createClient();
@@ -82,9 +83,11 @@ export async function registrarMovimiento(entrada: {
     p_id_equipo: entrada.id_equipo || null,
     p_referencia: nulo(texto(entrada.referencia, LIMITES.referencia)),
     p_nota: nulo(nota),
+    // La persona (quién recibe, a quién se entregó o quién devuelve) existe desde la migración de módulos.
+    ...(persona ? { p_persona: persona } : {}),
   });
   if (error) return { ok: false, mensaje: traducir(error.message) };
-  revalidatePath("/refacciones");
+  revalidatePath("/almacen", "layout");
   return { ok: true, mensaje: "Movimiento registrado." };
 }
 
@@ -96,7 +99,7 @@ export async function guardarMaterial(entrada: Record<string, string>): Promise<
   const supabase = await createClient();
   const { error } = await supabase.rpc("importar_materiales", { p_filas: [fila] });
   if (error) return { ok: false, mensaje: traducir(error.message) };
-  revalidatePath("/refacciones");
+  revalidatePath("/almacen", "layout");
   return { ok: true, mensaje: `Material ${fila.clave} guardado.` };
 }
 
@@ -107,7 +110,7 @@ export async function cambiarActivoMaterial(id: string, activo: boolean): Promis
   const supabase = await createClient();
   const { error } = await supabase.from("materiales").update({ activo: !!activo }).eq("id_material", id);
   if (error) return { ok: false, mensaje: traducir(error.message) };
-  revalidatePath("/refacciones");
+  revalidatePath("/almacen", "layout");
   return { ok: true, mensaje: activo ? "Material reactivado." : "Material dado de baja." };
 }
 
@@ -132,7 +135,7 @@ export async function importarMateriales(filas: Record<string, string>[]): Promi
   const { data, error } = await supabase.rpc("importar_materiales", { p_filas: limpias });
   if (error) return { ok: false, mensaje: traducir(error.message), detalle };
   const r = (data ?? {}) as { insertados?: number; actualizados?: number };
-  revalidatePath("/refacciones");
+  revalidatePath("/almacen", "layout");
   return {
     ok: true,
     mensaje: `${r.insertados ?? 0} material(es) nuevo(s), ${r.actualizados ?? 0} actualizado(s)${detalle.length ? `; ${detalle.length} fila(s) omitida(s)` : ""}.`,
@@ -188,7 +191,7 @@ export async function importarExistencias(idBodega: string, filas: Record<string
   if (error) return { ok: false, mensaje: traducir(error.message), detalle };
   const r = (data ?? {}) as { ajustados?: number; cambian?: number; no_encontrados?: string[] };
   const faltan = r.no_encontrados ?? [];
-  revalidatePath("/refacciones");
+  revalidatePath("/almacen", "layout");
   return {
     ok: true,
     mensaje: `Existencias cargadas: ${r.ajustados ?? r.cambian ?? limpias.length - faltan.length} material(es)${faltan.length ? `; ${faltan.length} clave(s) no están en el catálogo` : ""}.`,

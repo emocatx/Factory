@@ -5,7 +5,7 @@ import { Aviso } from "@/components/ui";
 import { aFilas, leerArchivoTabla, partirTexto } from "@/lib/tabla";
 import { COLUMNAS_EXISTENCIAS, COLUMNAS_MATERIALES, plantillaExistenciasXlsx, plantillaMaterialesXlsx } from "@/lib/plantillasRefacciones";
 import { cantidad, leerNumero, LIMITES, normalizarClave, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
-import { importarExistencias, importarMateriales, simularExistencias } from "@/app/(app)/(general)/refacciones/acciones";
+import { importarExistencias, importarMateriales, simularExistencias } from "@/app/(app)/almacen/acciones";
 
 type Fila = Record<string, string>;
 const VISTA_PREVIA = 100;

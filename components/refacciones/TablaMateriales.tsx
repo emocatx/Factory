@@ -3,15 +3,15 @@
 import { useState, useTransition } from "react";
 import { Aviso, Vacio } from "@/components/ui";
 import { Dialogo } from "./Dialogo";
-import { cambiarActivoMaterial, guardarMaterial } from "@/app/(app)/(general)/refacciones/acciones";
+import { cambiarActivoMaterial, guardarMaterial } from "@/app/(app)/almacen/acciones";
 import { cantidad, dinero, LIMITES, type Material } from "@/lib/refacciones";
 
 const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "PZA", costo_unitario: null, minimo: null, maximo: null, categoria: null, ubicacion: null, activo: true };
 const MAX_FILAS = 300;
 
 /** Catálogo de materiales: lista, alta y edición (en una ventana) y baja/reactivación. `editable` = quien puede escribir. */
-export function TablaMateriales({ materiales, editable, hayFiltro }: { materiales: Material[]; editable: boolean; hayFiltro: boolean }) {
-  const [editando, setEditando] = useState<Material | null>(null);
+export function TablaMateriales({ materiales, editable, hayFiltro, abrirNuevo }: { materiales: Material[]; editable: boolean; hayFiltro: boolean; abrirNuevo?: boolean }) {
+  const [editando, setEditando] = useState<Material | null>(abrirNuevo && editable ? VACIO : null);
   const [error, setError] = useState<string>();
   const [aviso, setAviso] = useState<string>();
   const [pend, start] = useTransition();

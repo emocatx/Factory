@@ -125,3 +125,52 @@ export async function destinosDe(almacen: string) {
     .map((x) => ({ id: x.id_orden, folio: x.folio_ticket, equipo: x.id_equipo ? nombre.get(x.id_equipo) ?? null : null }));
   return { ordenes, equipos: equipos.map((x) => ({ id: x.id_equipo, nombre: x.nombre_equipo, sap: x.sap_id })) };
 }
+
+/** Movimientos registrados hoy (en la zona horaria de la empresa), de una planta o de todas. */
+export async function movimientosHoy(zona: string, almacen?: string) {
+  const supabase = await createClient();
+  const ahora = new Date();
+  // Medianoche local: se resta lo que lleva transcurrido el día en la zona de la empresa.
+  const partes = new Intl.DateTimeFormat("en-GB", { timeZone: zona, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(ahora);
+  const n = (t: string) => Number(partes.find((p) => p.type === t)?.value ?? 0) % 24;
+  const desde = new Date(ahora.getTime() - ((n("hour") * 60 + n("minute")) * 60 + n("second")) * 1000);
+  let ids: string[] | null = null;
+  if (esUuid(almacen)) {
+    const { data } = await supabase.from("bodegas").select("id_bodega").eq("id_almacen", almacen);
+    ids = (data ?? []).map((b) => b.id_bodega as string);
+    if (!ids.length) return { total: 0, falla: null as FallaRefacciones | null };
+  }
+  let q = supabase.from("movimientos_refaccion").select("id", { count: "exact", head: true }).gte("fecha", desde.toISOString());
+  if (ids) q = q.in("id_bodega", ids);
+  const { count, error } = await q;
+  return { total: count ?? 0, falla: falla(error) };
+}
+
+/** Piezas que salieron por semana (lunes a domingo) en las últimas `semanas`, para la gráfica de consumo. */
+export async function consumoSemanal(almacen: string | undefined, semanas = 12) {
+  const supabase = await createClient();
+  const hoy = new Date();
+  const lunes = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate() - ((hoy.getUTCDay() + 6) % 7)));
+  const inicio = new Date(lunes.getTime() - (semanas - 1) * 7 * 86_400_000);
+  let ids: string[] | null = null;
+  if (esUuid(almacen)) {
+    const { data } = await supabase.from("bodegas").select("id_bodega").eq("id_almacen", almacen);
+    ids = (data ?? []).map((b) => b.id_bodega as string);
+    if (!ids.length) return { semanas: [] as { desde: string; piezas: number; salidas: number }[], falla: null as FallaRefacciones | null };
+  }
+  const { data, error } = await todasLasPaginas<{ id: string; fecha: string; cantidad: number }>((d, h) => {
+    let q = supabase.from("movimientos_refaccion").select("id, fecha, cantidad").eq("tipo", "salida").gte("fecha", inicio.toISOString());
+    if (ids) q = q.in("id_bodega", ids);
+    return q.order("fecha").order("id").range(d, h);
+  });
+  if (error) return { semanas: [], falla: falla(error) };
+  const cubos = new Map<string, { piezas: number; salidas: number }>();
+  for (let i = 0; i < semanas; i++) cubos.set(new Date(inicio.getTime() + i * 7 * 86_400_000).toISOString().slice(0, 10), { piezas: 0, salidas: 0 });
+  for (const m of data) {
+    const f = new Date(m.fecha);
+    const l = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate() - ((f.getUTCDay() + 6) % 7))).toISOString().slice(0, 10);
+    const c = cubos.get(l);
+    if (c) { c.piezas += Math.abs(Number(m.cantidad)); c.salidas += 1; }
+  }
+  return { semanas: [...cubos].map(([desde, v]) => ({ desde, ...v })), falla: null as FallaRefacciones | null };
+}

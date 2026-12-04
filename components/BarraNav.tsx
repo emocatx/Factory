@@ -41,8 +41,28 @@ function Elemento({ href, texto, clave, activo, etiqueta }: { href: string; text
   );
 }
 
-export function BarraNav({ items, generales, abiertas, usuario, accion }: {
-  items: Item[]; generales: Item[]; abiertas: number; usuario: string; accion: Item | null;
+type Espacio = { href: string; texto: string; letra: string; activo: boolean };
+
+/**
+ * Cambio entre los espacios de la empresa (Operación = Factory, Almacén = Factory Warehouse). Solo aparece cuando la
+ * empresa tiene los dos. Con el menú cerrado queda una letra por espacio.
+ */
+function Espacios({ espacios }: { espacios: Espacio[] }) {
+  return (
+    <div role="group" aria-label="Espacio de trabajo" className="mb-1 flex flex-col gap-1 rounded-xl bg-papel p-1 group-data-[abierto]:flex-row">
+      {espacios.map((e) => (
+        <Link key={e.href} href={e.href} title={e.texto} aria-current={e.activo ? "page" : undefined}
+          className={`flex min-h-9 flex-1 items-center justify-center rounded-[10px] px-2 text-[13px] transition-colors ${e.activo ? "bg-panel font-semibold text-tinta" : "text-suave hover:text-tinta"}`}>
+          <span className="group-data-[abierto]:hidden">{e.letra}</span>
+          <span className="hidden whitespace-nowrap group-data-[abierto]:inline">{e.texto}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function BarraNav({ items, generales, abiertas, usuario, accion, espacios }: {
+  items: Item[]; generales: Item[]; abiertas: number; usuario: string; accion: Item | null; espacios?: Espacio[];
 }) {
   const ruta = usePathname();
   const sp = useSearchParams();
@@ -54,9 +74,10 @@ export function BarraNav({ items, generales, abiertas, usuario, accion }: {
       ...i,
       // al cambiar de sección se conservan el almacén y el periodo elegidos
       href: conContexto(i.href, sp),
-      clave: i.texto === "Seguimiento" ? "seguimiento" : seg,
+      clave: i.texto === "Seguimiento" ? "seguimiento" : i.href === "/almacen" ? "dashboard" : seg,
       // Cerradas vive dentro de la sección Órdenes.
-      activo: ruta === i.href.split("?")[0] || ruta.startsWith(i.href + "/") || (seg === "ordenes" && ruta.endsWith("/cerradas")),
+      // El Dashboard del almacén (/almacen) solo está activo en su propia ruta: las demás secciones cuelgan de ella.
+      activo: ruta === i.href.split("?")[0] || (i.href !== "/almacen" && ruta.startsWith(i.href + "/")) || (seg === "ordenes" && ruta.endsWith("/cerradas")),
       etiqueta: seg === "ordenes" && abiertas > 0 ? String(abiertas) : undefined,
     };
   });
@@ -72,6 +93,7 @@ export function BarraNav({ items, generales, abiertas, usuario, accion }: {
           </svg>
           <span className={`whitespace-nowrap text-[13px] font-medium ${VISIBLE}`}>Cerrar menú</span>
         </button>
+        {espacios && espacios.length > 1 && <Espacios espacios={espacios} />}
         {/* quién soy y volver al inicio */}
         <Link href="/" title="Ir al inicio" className="mt-1 flex min-h-12 items-center gap-2.5 rounded-xl px-1.5 hover:bg-papel">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tinta text-[12px] font-semibold text-sobre-tinta" aria-hidden="true">{iniciales}</span>

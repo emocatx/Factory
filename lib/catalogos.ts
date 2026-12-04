@@ -72,8 +72,8 @@ export function pestanas(rol: Rol) {
       { href: `${base}/registro`, texto: "Nueva solicitud" },
     ];
   }
-  // El almacenista solo trabaja en Refacciones (su espacio, como Operaciones con sus solicitudes).
-  if (rol === "almacenista") return [{ href: `${base}/refacciones`, texto: "Refacciones" }];
+  // El almacenista solo trabaja en el espacio de Almacén (ver pestanasAlmacen).
+  if (rol === "almacenista") return [];
   const t = [
     { href: `${base}/resumen`, texto: "Resumen" },
     // Órdenes agrupa abiertas y cerradas (ver VistaOrdenes).
@@ -83,7 +83,16 @@ export function pestanas(rol: Rol) {
     { href: `${base}/analisis`, texto: "Análisis de falla" },
     { href: `${base}/planes`, texto: "Planes" },
   ];
-  if ((REFACCIONES_VISIBLES || rol === "admin") && puedeAlmacen(rol)) t.push({ href: `${base}/refacciones`, texto: "Refacciones" });
   if (puedeAdministrar(rol)) t.push({ href: `${base}/equipos`, texto: "Equipos" });
   return t;
 }
+
+/** Secciones del espacio de Almacén (Factory Warehouse). */
+export const pestanasAlmacen = () => [
+  { href: "/almacen", texto: "Dashboard" },
+  { href: "/almacen/inventario", texto: "Inventario" },
+  { href: "/almacen/transacciones", texto: "Transacciones" },
+  { href: "/almacen/indicadores", texto: "Indicadores" },
+  { href: "/almacen/alertas", texto: "Alertas críticas" },
+  { href: "/almacen/accesos", texto: "Accesos" },
+];
