@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
 import { etiquetaRol, ROLES_GESTORES, rolesQueOtorga } from "@/lib/catalogos";
+import { esUuid } from "@/lib/filtros";
 import { randomInt } from "node:crypto";
 import type { Rol } from "@/lib/tipos";
 
@@ -165,4 +166,26 @@ export async function crearConContrasena(_: EstadoAlta, form: FormData): Promise
     ? `${correos.length === 1 && nombreUnico ? nombreUnico : cuentas[0].correo} quedó dado de alta. Compártele estos datos; en su primer ingreso definirá su propia contraseña.`
     : `${cuentas.length} personas quedaron dadas de alta. Comparte a cada una sus datos; en su primer ingreso definirán su propia contraseña.`;
   return { ok: fallidas.length ? `${ok} No se pudo con: ${fallidas.join("; ")}.` : ok, cuentas };
+}
+
+/**
+ * Elimina a una persona de la organización (solo admin): quita su perfil y asignaciones, deja sus órdenes en el
+ * historial sin su nombre (lo abierto a su cargo vuelve a pendiente) y borra su cuenta de acceso. La base valida
+ * que no sea uno mismo ni el único administrador (función eliminar_usuario).
+ */
+export async function eliminarUsuario(id: string): Promise<{ ok: boolean; mensaje: string }> {
+  const { perfil } = await exigirRol(["admin"]);
+  if (!esUuid(id)) return { ok: false, mensaje: "Usuario no válido." };
+  if (id === perfil.id) return { ok: false, mensaje: "No puedes eliminarte a ti mismo." };
+  const { data, error } = await (await createClient()).rpc("eliminar_usuario", { p_id: id });
+  if (error) return { ok: false, mensaje: error.message.includes("row-level security") ? "No tienes permiso para esta acción." : error.message };
+  const r = data as { nombre: string; ordenes: number; abiertas: number; programa: number };
+
+  // El perfil ya se quitó; falta la cuenta de acceso (sin perfil no podría entrar, pero no debe quedar la cuenta).
+  const admin = servicio();
+  const { error: e2 } = admin ? await admin.auth.admin.deleteUser(id) : { error: new Error("sin clave de servicio") };
+  revalidatePath("/usuarios");
+  if (e2) return { ok: true, mensaje: `${r.nombre} salió de la organización, pero su cuenta de acceso no se pudo borrar; no podrá entrar. Avisa a soporte.` };
+  const extra = r.abiertas ? ` ${r.abiertas} orden${r.abiertas === 1 ? "" : "es"} abierta${r.abiertas === 1 ? "" : "s"} volvió a pendiente.` : "";
+  return { ok: true, mensaje: `${r.nombre} eliminado. Sus ${r.ordenes} órdenes siguen en el historial sin su nombre.${extra}` };
 }

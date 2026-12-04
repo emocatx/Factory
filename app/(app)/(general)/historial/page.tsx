@@ -189,6 +189,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
                 <span className="font-medium">
                   {ev.tabla === "ordenes_mantenimiento" ? <>Orden <span className="folio">{d.folio_ticket}</span></>
                     : ev.accion === "importacion" ? <>{d.equipos_nuevos} equipos nuevos, {d.equipos_actualizados} actualizados, {d.asignaciones_nuevas} asignaciones a planes</>
+                    : ev.tabla === "usuarios_perfiles" ? <>Usuario {d.nombre}<span className="font-normal text-suave"> · {d.correo}</span></>
                     : ev.tabla === "almacenes" ? <>Planta {d.nombre}<span className="font-normal text-suave"> · {d.equipos} equipos y {d.ordenes} órdenes</span></>
                     : programa ? <>Preventivo de {d.nombre_equipo ?? "equipo sin nombre"}{detalle && <span className="font-normal text-suave"> · {detalle}</span>}</>
                     : <>Equipo {d.nombre_equipo}</>}
