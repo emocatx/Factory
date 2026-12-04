@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Almacen, DatosHome, Ind } from "@/lib/home";
 import { indicadoresAlmacen } from "@/app/(app)/(general)/resumen/acciones";
+import { Desplegable } from "@/components/Desplegable";
 import { useTema } from "@/components/Tema";
 import { ListaHallazgos } from "@/components/Hallazgos";
 import type { Hallazgo } from "@/lib/hallazgos";
@@ -147,19 +148,6 @@ function PanelHallazgos({ abierto, onCerrar, hallazgos }: { abierto: boolean; on
   );
 }
 
-/** Filtro en píldora: etiqueta tenue y el valor elegido en negritas, con un select nativo (teclado y lector de pantalla). */
-function Filtro({ id, etiqueta, value, onChange, children }: { id: string; etiqueta: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
-  return (
-    <div className="inline-flex items-center gap-2 rounded-full vidrio py-1 pl-4 pr-1">
-      <label htmlFor={id} className="text-[13px] text-suave">{etiqueta}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}
-        className="selector min-h-9 w-auto max-w-[220px] truncate rounded-full border-0 bg-panel-2 py-0 pl-3.5 text-[14px] font-semibold text-tinta hover:bg-borde/60">
-        {children}
-      </select>
-    </div>
-  );
-}
-
 export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos: DatosHome; hallazgos: Hallazgo[]; base: string; almacenInicial: string | null }) {
   const { modo, quieto } = useModoVista();
   const oscuro = useTema() === "oscuro";
@@ -227,10 +215,8 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
 
   const filtros = (
     <div className="flex flex-wrap items-center gap-2">
-      <Filtro id="home-almacen" etiqueta="Planta" value={seleccion ?? ""} onChange={(v) => elegir(v || null)}>
-        <option value="">Todos</option>
-        {ordenados.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-      </Filtro>
+      <Desplegable id="home-almacen" compacto etiqueta="Planta" value={seleccion ?? ""} onChange={(v) => elegir(v || null)}
+        opciones={[{ valor: "", etiqueta: "Todas" }, ...ordenados.map((a) => ({ valor: a.id, etiqueta: a.nombre }))]} />
       <nav aria-label="Periodo" className="inline-flex rounded-full vidrio p-1">
         {[["hoy", "Hoy"], ["7d", "7 días"], ["30d", "30 días"]].map(([p, t]) => (
           <Link key={p} href={qPeriodo(p)} scroll={false} aria-current={periodo.v === p ? "true" : undefined}
