@@ -12,7 +12,7 @@ export function LogoF({ tamano = 24, color = "currentColor", className = "" }: {
 export function Marca({ claro = false, tamano = 26 }: { claro?: boolean; tamano?: number }) {
   return (
     <span className={`inline-flex items-center gap-2 ${claro ? "text-white" : "text-tinta"}`}>
-      <LogoF tamano={tamano} color="var(--color-marca)" />
+      <LogoF tamano={tamano} color="var(--color-logo)" />
       <span className="text-[19px] font-semibold tracking-[-0.02em]">Factory</span>
     </span>
   );

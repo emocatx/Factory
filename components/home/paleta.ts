@@ -13,16 +13,16 @@ export const PALETA = {
   luz: 1.45, ambiente: 0.35, env: 0.45, ao: 2.6,
 };
 
-/** Modo oscuro (el del prototipo): carbón neutro con acento menta; los estados se conservan. */
+/** Modo oscuro (el del prototipo): carbón neutro con acento azul (el mismo de la interfaz); los estados se conservan. */
 export const PALETA_OSCURA: typeof PALETA = {
-  fondo: "#0f1112", piso: "#171a1c", base: "#0b0d0e", linea: "#3dd6ac", raya: "#23282b",
-  muro: "#24292c", banda: "#141719", pisoNave: "#1b1f22", pisoNaveSel: "#173029", pisoTaller: "#2b2124",
+  fondo: "#0f1112", piso: "#171a1c", base: "#0b0d0e", linea: "#5aaeff", raya: "#23282b",
+  muro: "#24292c", banda: "#141719", pisoNave: "#1b1f22", pisoNaveSel: "#16283f", pisoTaller: "#2b2124",
   amarillo: "#8a6a1c", franjaOscura: "#0b0e16", poste: "#2b3f7a", viga: "#9a4a2a",
-  madera: "#5e4a33", carton: "#5a4b3c", emplaye: "#3a4246", cargador: "#30373b", pantalla: "#3dd6ac",
+  madera: "#5e4a33", carton: "#5a4b3c", emplaye: "#3a4246", cargador: "#30373b", pantalla: "#5aaeff",
   letrero: "#1f5f86", rotuloOk: "#0f7a5f", rotuloParo: "#b3243f", banco: "#3e464b", gabinete: "#24292c",
   cuerpo: "#4ade80", paro: "#ff5a5f", renta: "#facc15", ok: "#4ade80", torretaOk: "#86efac",
   estructura: "#3e464b", estructuraClara: "#5c656a", asiento: "#0a0d18", rin: "#5c656a", llanta: "#05070d",
-  sel: "#3dd6ac", selSuave: "#13302a", arbol: "#1e3a33", techo: "#343b40", fachada: "#262c30",
+  sel: "#5aaeff", selSuave: "#10243d", arbol: "#1e3a33", techo: "#343b40", fachada: "#262c30",
   luz: 1.1, ambiente: 0.35, env: 0.35, ao: 3.4,
 };
 
