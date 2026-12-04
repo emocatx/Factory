@@ -111,6 +111,32 @@ plan (el programa semanal) y la gente asignada a ella.
   bitácora de quién las hizo y cuánto se borró: **eliminar planta** (equipos, planes, programa y órdenes) y **vaciar
   equipos de una planta** (borra también sus órdenes) para volver a cargarlos con el importador.
 
+### Registro rápido, QR en los equipos y refacciones (plan, 2026-12-03)
+
+Definido con el cliente; sin construir todavía.
+- **Contexto de planta:** un selector de planta fijo arriba, con "Todas las plantas" para los dashboards. Con "Todas" no
+  se registran fallas (el botón sale desactivado: "Elige una planta"); con una planta elegida, "Registrar falla" queda
+  siempre a un toque, también en celular.
+- **QR en cada equipo:** dirección fija por equipo (código corto, no secuencial). El QR no se guarda: se genera de esa
+  dirección, así que todos los equipos lo tienen desde el alta. Al escanear con la cámara del celular abre el equipo
+  (pide iniciar sesión) con las opciones: iniciar el preventivo programado, registrar una falla (con los mismos datos
+  del ingreso manual), revisión o inspección y ver historial. El QR no da acceso por sí solo: manda el rol y las plantas
+  de cada persona.
+- **Placa:** metálica, mediana (como una placa de datos de equipo), grabada. Se exporta en SVG y PNG de alta resolución,
+  con el nombre, el SAP y la planta, y también en hoja de etiquetas por planta. Contraste alto, corrección de errores
+  alta y dirección corta. No se imprime ni se graba nada hasta tener un dominio definitivo: un QR en metal con un dominio
+  provisional no se puede corregir.
+- **Conexión:** en las plantas hay datos móviles; no se necesita modo sin conexión.
+- **Refacciones y costos (misma app, módulo aparte, rol nuevo de almacenista):** por ahora Factory registra consumos y
+  costos, no duplica el inventario de SAP. Catálogo de materiales con precio (carga por Excel desde SAP), salidas con
+  destino (equipo, orden o consumo general) y líneas de costo en órdenes y servicios del programa (refacción, servicio
+  externo o solped) con su número de SAP, monto y proveedor. Reportes: gasto por planta, equipo y mes, y preventivo contra
+  correctivo.
+- **SAP:** en tres etapas. 1) guardar los números de SAP (orden, aviso, solped, pedido); 2) puente con archivos en los dos
+  sentidos (exportar al formato de las macros de SAP y cargar reportes de SAP); 3) conexión real cuando TI la autorice,
+  primero lectura y luego escritura. Falta saber la versión de SAP (ECC o S/4HANA), dónde está y quién lo administra.
+- **Orden:** quitar el pilar, contexto de planta y registro rápido, QR, y al final refacciones y costos.
+
 #### Plan para quitar el pilar por completo (2026-12-03)
 
 Inventario de lo que sigue ligado al pilar. Base: columnas `equipos.tipo_pilar`, `ordenes_mantenimiento.pilar`,
