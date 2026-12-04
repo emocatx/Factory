@@ -132,9 +132,12 @@ Definido con el cliente; sin construir todavía.
   destino (equipo, orden o consumo general) y líneas de costo en órdenes y servicios del programa (refacción, servicio
   externo o solped) con su número de SAP, monto y proveedor. Reportes: gasto por planta, equipo y mes, y preventivo contra
   correctivo.
-- **SAP:** en tres etapas. 1) guardar los números de SAP (orden, aviso, solped, pedido); 2) puente con archivos en los dos
-  sentidos (exportar al formato de las macros de SAP y cargar reportes de SAP); 3) conexión real cuando TI la autorice,
-  primero lectura y luego escritura. Falta saber la versión de SAP (ECC o S/4HANA), dónde está y quién lo administra.
+- **SAP:** hoy es ECC y TI no permite gateway ni conexiones externas; la migración a S/4HANA no tiene fecha (no antes de
+  2027). Factory opera solo, sin conexión a SAP: 1) guarda los números de SAP (orden, aviso, solped, pedido); 2) puente con
+  archivos en los dos sentidos (exportar al formato de las macros de SAP y cargar reportes de SAP). La conexión real
+  queda para después de la migración y detrás de una capa propia.
+- **Quién reporta:** la gente de planta escanea el QR, reporta la falla (queda pendiente), mantenimiento la ve en el panel
+  y la asigna, y el técnico la atiende. Es el flujo de órdenes de hoy (pendiente, asignada, en proceso, cerrada).
 - **Orden:** quitar el pilar, contexto de planta y registro rápido, QR, y al final refacciones y costos.
 
 #### Plan para quitar el pilar por completo (2026-12-03)
