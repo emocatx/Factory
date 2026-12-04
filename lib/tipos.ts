@@ -1,4 +1,4 @@
-export type Rol = "admin" | "gerente" | "supervisor" | "coordinador" | "tecnico" | "operaciones" | "lector";
+export type Rol = "admin" | "gerente" | "supervisor" | "coordinador" | "tecnico" | "operaciones" | "almacenista" | "lector";
 export type EstatusEquipo = "activo" | "en_paro" | "baja";
 export type EstatusOrden = "pendiente" | "asignada" | "en_proceso" | "cerrada" | "cancelada";
 export type Prioridad = "baja" | "media" | "alta";

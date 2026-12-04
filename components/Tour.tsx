@@ -20,6 +20,7 @@ function pasosDe(rol: Rol, empresa: string, nombre: string): Paso[] {
     supervisor: [resumen, { titulo: "Asignar y cerrar", texto: "Cuando haya órdenes sin asignar, el Resumen te lo dirá arriba con un botón para asignarlas. En Usuarios puedes dar de alta técnicos, uno o varios a la vez." }],
     tecnico: [{ titulo: "Registrar una falla", texto: "Cuando un equipo falle, entra a Registro: eliges el equipo, describes la falla y queda el folio. En el celular el botón está arriba, a la vista." }, { titulo: "Tus órdenes", texto: "En Órdenes ves las que tienes asignadas: las inicias y las cierras cuando el equipo queda liberado." }],
     operaciones: [{ titulo: "Nueva solicitud", texto: "Cuando un equipo o instalación tenga un problema, levanta una solicitud. En Seguimiento ves en qué va cada una." }],
+    almacenista: [{ titulo: "Refacciones", texto: "En Refacciones eliges la planta y registras entradas, salidas y ajustes del almacén. Las existencias en ámbar están bajo el mínimo." }],
     lector: [resumen, { titulo: "Solo consulta", texto: "Puedes ver tableros, indicadores e historial; no se pueden modificar datos con este rol." }],
   };
   return [inicio, ...(rol === "operaciones" ? [] : [secciones]), ...porRol[rol], final];

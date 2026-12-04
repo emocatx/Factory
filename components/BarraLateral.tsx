@@ -1,4 +1,4 @@
-import { pestanas, puedeAdministrar, puedeGestionarUsuarios, puedeSolicitar } from "@/lib/catalogos";
+import { pestanas, puedeAdministrar, puedeGestionarUsuarios, puedeSolicitar, veHistorial } from "@/lib/catalogos";
 import { createClient } from "@/lib/supabase/server";
 import { BarraNav } from "./BarraNav";
 import type { Sesion } from "@/lib/tipos";
@@ -15,7 +15,7 @@ export async function BarraLateral({ perfil }: { perfil: Sesion["perfil"] }) {
 
   // Mismas reglas que el menú de cuenta (app/(app)/layout.tsx).
   const generales = [
-    { href: "/historial", texto: "Historial", ver: perfil.rol !== "operaciones" },
+    { href: "/historial", texto: "Historial", ver: veHistorial(perfil.rol) },
     { href: "/configuracion", texto: "Configuración", ver: puedeAdministrar(perfil.rol) },
     { href: "/usuarios", texto: "Usuarios", ver: puedeGestionarUsuarios(perfil.rol) },
   ].filter((e) => e.ver).map(({ href, texto }) => ({ href, texto }));

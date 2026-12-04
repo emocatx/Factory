@@ -22,12 +22,25 @@ export const ROLES: { valor: Rol; etiqueta: string; descripcion: string }[] = [
   { valor: "coordinador", etiqueta: "Coordinador", descripcion: "Registra, asigna y da seguimiento; da de alta a su equipo" },
   { valor: "tecnico", etiqueta: "Técnico", descripcion: "Registra, inicia y cierra órdenes" },
   { valor: "operaciones", etiqueta: "Operaciones", descripcion: "Levanta solicitudes y les da seguimiento" },
+  { valor: "almacenista", etiqueta: "Almacenista", descripcion: "Registra entradas, salidas y existencias del almacén de refacciones" },
   { valor: "lector", etiqueta: "Solo lectura", descripcion: "Consulta tableros e historial" },
 ];
 export const etiquetaRol = (r: Rol) => ROLES.find((x) => x.valor === r)?.etiqueta ?? r;
 
 export const puedeAtender = (r: Rol) => r === "admin" || r === "supervisor" || r === "tecnico";
-export const puedeSolicitar = (r: Rol) => r !== "lector" && r !== "gerente";
+export const puedeSolicitar = (r: Rol) => r !== "lector" && r !== "gerente" && r !== "almacenista";
+/** Ver el almacén de refacciones (existencias, movimientos y materiales). El técnico y los demás no lo ven por ahora. */
+export const ROLES_ALMACEN: Rol[] = ["admin", "supervisor", "coordinador", "almacenista"];
+export const puedeAlmacen = (r: Rol) => ROLES_ALMACEN.includes(r);
+/** Registrar movimientos y dar de alta o editar materiales. Debe coincidir con las políticas y funciones de la base. */
+export const puedeMoverAlmacen = (r: Rol) => puedeAlmacen(r);
+/**
+ * Bandera de publicación del módulo de refacciones: mientras sea false, la sección no aparece en el menú
+ * (la ruta /refacciones ya funciona para quien tenga permiso). Cambiar a true al publicarlo.
+ */
+export const REFACCIONES_VISIBLES = false;
+/** Quienes ven Historial en el menú: Operaciones y el almacenista tienen su propio espacio. */
+export const veHistorial = (r: Rol) => r !== "operaciones" && r !== "almacenista";
 /** Almacenes, líneas, equipos, catálogos de falla y configuración: solo el administrador. */
 export const puedeAdministrar = (r: Rol) => r === "admin";
 export const esAdmin = (r: Rol) => r === "admin";
@@ -40,6 +53,7 @@ export const puedeAsignar = (r: Rol) => r === "admin" || r === "supervisor" || r
 export const rolesQueOtorga = (r: Rol): Rol[] =>
   r === "admin" ? ROLES.map((x) => x.valor)
   : r === "gerente" ? ["coordinador", "supervisor", "tecnico", "operaciones", "lector"]
+  // El almacenista solo lo da de alta el administrador (ROLES.map de arriba).
   : r === "coordinador" ? ["supervisor", "tecnico", "operaciones", "lector"]
   : r === "supervisor" ? ["tecnico", "operaciones"]
   : [];
@@ -57,6 +71,8 @@ export function pestanas(rol: Rol) {
       { href: `${base}/registro`, texto: "Nueva solicitud" },
     ];
   }
+  // El almacenista solo trabaja en Refacciones (su espacio, como Operaciones con sus solicitudes).
+  if (rol === "almacenista") return [{ href: `${base}/refacciones`, texto: "Refacciones" }];
   const t = [
     { href: `${base}/resumen`, texto: "Resumen" },
     // Órdenes agrupa abiertas y cerradas (ver VistaOrdenes).
@@ -66,6 +82,7 @@ export function pestanas(rol: Rol) {
     { href: `${base}/analisis`, texto: "Análisis de falla" },
     { href: `${base}/planes`, texto: "Planes" },
   ];
+  if (REFACCIONES_VISIBLES && puedeAlmacen(rol)) t.push({ href: `${base}/refacciones`, texto: "Refacciones" });
   if (puedeAdministrar(rol)) t.push({ href: `${base}/equipos`, texto: "Equipos" });
   return t;
 }
