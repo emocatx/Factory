@@ -4,6 +4,7 @@ import { Aviso, Encabezado } from "@/components/ui";
 import { etiquetaPilar, etiquetaRol, PILARES, ROLES, ROLES_GESTORES, rolesQueOtorga, veTodosLosPilares } from "@/lib/catalogos";
 import { actualizarUsuario } from "./actions";
 import { FormAlta } from "./FormAlta";
+import { EliminarUsuario } from "./EliminarUsuario";
 import type { Perfil, Pilar } from "@/lib/tipos";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { Desplegable } from "@/components/Desplegable";
@@ -58,6 +59,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         {usuarios.map((u) => (
           <li key={u.id} className={`caja-panel p-5 ${u.activo ? "" : "opacity-70"}`}>
             {editable(u) ? (
+              <div>
               <form action={actualizarUsuario} className="grid items-center gap-4 lg:grid-cols-[minmax(0,1.2fr)_200px_minmax(0,1.6fr)_auto]">
                 <input type="hidden" name="id" value={u.id} />
                 <div className="min-w-0">
@@ -75,6 +77,8 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                   <BotonEnviar className="btn-sec min-h-11">Guardar</BotonEnviar>
                 </div>
               </form>
+              {yo.rol === "admin" && <EliminarUsuario id={u.id} nombre={u.nombre} />}
+              </div>
             ) : (
               <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1.2fr)_200px_minmax(0,1.6fr)_auto]">
                 <div className="min-w-0">
