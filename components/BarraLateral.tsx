@@ -26,7 +26,8 @@ export async function BarraLateral({ perfil, espacio = "operacion" }: { perfil: 
   }
 
   // Mismas reglas que el menú de cuenta (app/(app)/layout.tsx).
-  const generales = [
+  // En Almacén no se muestran: Historial es de órdenes y Configuración/Usuarios siguen en el menú de la cuenta.
+  const generales = !enOperacion ? [] : [
     { href: "/historial", texto: "Historial", ver: veHistorial(perfil.rol) },
     { href: "/configuracion", texto: "Configuración", ver: puedeAdministrar(perfil.rol) },
     { href: "/usuarios", texto: "Usuarios", ver: puedeGestionarUsuarios(perfil.rol) },
