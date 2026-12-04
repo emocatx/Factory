@@ -93,6 +93,24 @@ hay evidencia suficiente. Se ordenan por urgencia y, dentro de la misma, por hor
 | Programa anual en el formato CABLOMTO-F01 | Hecho: **importador único** con plantilla Factory, mapeo de columnas guardado por empresa y CABLOMTO como traductor |
 | Textos y folios pensados para CAB | Configuración por empresa |
 
+### Sin pilares: la planta es la división principal (2026-12-03)
+
+Los pilares (Móviles, Críticos, Infraestructura) se eliminan. La empresa es el cliente (el tenant); dentro de ella
+agrega las **plantas** que tenga (una la pyme, varias la empresa consolidada). Las plantas son los almacenes de hoy
+(CDN 1, CDN 2…) y se pueden agregar más. Cada planta tiene sus equipos, su plan de mantenimiento, el seguimiento del
+plan (el programa semanal) y la gente asignada a ella.
+- Entrada: tras iniciar sesión se elige la planta (con una sola, se entra directo) y el dashboard que hoy abre cada
+  pilar pasa a ser el de la planta. Se conserva toda la lógica de planes, programa e indicadores; solo cambia el eje.
+- Base: el pilar de `bitacora`, `modos_falla`, `ordenes_mantenimiento`, `origenes_falla`, `planes_mantenimiento`,
+  `programa_mantenimiento`, `usuarios_perfiles` y las vistas se reemplaza por la planta; `pilares_actuales()` y las
+  políticas RLS se reescriben con la planta. Va por fases y cada una con OK explícito, porque la base local es la de
+  producción: primero migración aditiva, después el código y al final se quita el pilar.
+- Lo ya cargado (equipos, planes y órdenes) se conserva en su planta.
+- CDN 4 y CDN 6 se quitan por completo: sus equipos y sus órdenes (CDN 6 trae 188) se borran con la planta.
+- Opciones solo para admin, con confirmación (escribir el nombre de la planta), simuladas antes y con registro en la
+  bitácora de quién las hizo y cuánto se borró: **eliminar planta** (equipos, planes, programa y órdenes) y **vaciar
+  equipos de una planta** (borra también sus órdenes) para volver a cargarlos con el importador.
+
 ### Programa semanal de mantenimiento preventivo (2026-10-31)
 
 Cada fecha programada de cada plan en cada equipo es un servicio del programa (`programa_mantenimiento`), con su
@@ -376,3 +394,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-11-04 | El importador valida los equipos del archivo contra los de Factory antes de cargar (mismo empate que la carga: SAP, clave, nombre en el almacén): coinciden, con diferencias, nuevos, posibles duplicados, repetidos, dados de baja, SAP de otro pilar y los de Factory que el archivo no trae. Solo lee |
 | 2026-11-04 | AS/RS, CDN 4, AMSA Texcoco, PISA Global y Edificio R van fuera del programa de Móviles: sus equipos siguen vigentes, con su historial de órdenes y sin plan preventivo. El programa de Móviles cubre 1,196 equipos |
 | 2026-11-04 | Se deshizo la carga del programa de Móviles del 3 nov (respaldo en private.respaldo_moviles_20261104_*): quedan los 717 equipos con su historial y se vuelve a cargar con el validador. El historial se liga al plan por el equipo: el plan lo encuentra por SAP; un equipo con órdenes nunca se borra. El validador muestra las órdenes de cada equipo y avisa si el plan crearía uno nuevo parecido a uno con historial |
+| 2026-12-03 | Se eliminan los pilares: la empresa agrega sus plantas (los almacenes actuales) y todo cuelga de la planta. CDN 4 y CDN 6 se borran con sus equipos y órdenes. Habrá opciones de admin para eliminar una planta y para vaciar sus equipos y recargarlos |
