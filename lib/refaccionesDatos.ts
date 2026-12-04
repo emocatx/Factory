@@ -174,3 +174,26 @@ export async function consumoSemanal(almacen: string | undefined, semanas = 12) 
   }
   return { semanas: [...cubos].map(([desde, v]) => ({ desde, ...v })), falla: null as FallaRefacciones | null };
 }
+
+/** Piezas y número de salidas de los últimos `dias` por planta (para el resumen global del almacén). */
+export async function salidasPorPlanta(dias = 30) {
+  const supabase = await createClient();
+  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  const [bod, mov] = await Promise.all([
+    supabase.from("bodegas").select("id_bodega, id_almacen"),
+    todasLasPaginas<{ id: string; id_bodega: string; cantidad: number }>((d, h) =>
+      supabase.from("movimientos_refaccion").select("id, id_bodega, cantidad").eq("tipo", "salida").gte("fecha", desde)
+        .order("fecha").order("id").range(d, h)),
+  ]);
+  const error = bod.error ?? mov.error;
+  const planta = new Map((bod.data ?? []).map((b) => [b.id_bodega as string, b.id_almacen as string]));
+  const porPlanta = new Map<string, { piezas: number; salidas: number }>();
+  for (const m of mov.data) {
+    const p = planta.get(m.id_bodega);
+    if (!p) continue;
+    const c = porPlanta.get(p) ?? { piezas: 0, salidas: 0 };
+    c.piezas += Math.abs(Number(m.cantidad)); c.salidas += 1;
+    porPlanta.set(p, c);
+  }
+  return { porPlanta, falla: falla(error) };
+}

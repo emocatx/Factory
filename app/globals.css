@@ -109,6 +109,48 @@
   --color-reja: #23282b;
 }
 
+/*
+ * Factory Warehouse (espacio de Almacén): paleta de la app de inventario original, que usa los colores del sistema
+ * de iOS: azul #007aff, verde #34c759 y rojo coral; en oscuro, negro puro con capas #1c1c1e y #2c2c2e. El espacio de
+ * Almacén marca su contenedor con data-espacio="almacen"; :has() lleva la paleta a toda la página (también el
+ * encabezado de arriba) sin tocar los tokens de Operación.
+ */
+:root:has([data-espacio="almacen"]) {
+  --color-papel: #f4f4f6;
+  --color-panel-2: #ececf0;
+  --color-azul: #007aff;
+  --color-azul-hover: #0a6ee6;
+  --color-ok: #34c759;
+  --color-ok-texto: #1b7a38;
+  --color-ok-suave: #e4f8ea;
+  --color-paro: #ff5c61;
+  --color-paro-texto: #c4262d;
+  --color-paro-suave: #ffeaea;
+  --color-paro-hover: #ffdcdd;
+}
+:root[data-tema="oscuro"]:has([data-espacio="almacen"]) {
+  --color-papel: #000000;
+  --color-panel: #1c1c1e;
+  --color-panel-2: #2c2c2e;
+  --color-borde: #38383a;
+  --color-suave: #98989d;
+  --color-azul: #0a84ff;
+  --color-azul-hover: #409cff;
+  --color-enlace: #409cff;
+  --color-logo: #0a84ff;
+  --color-sobre-azul: #ffffff;
+  --color-ok: #30d158;
+  --color-ok-texto: #7ee89a;
+  --color-ok-suave: #12301c;
+  --color-paro: #ff453a;
+  --color-paro-texto: #ff8a82;
+  --color-paro-suave: #3a1a18;
+  --color-paro-hover: #4a2220;
+  --color-campo: #1c1c1e;
+  --color-borde-campo: #636366;
+  --color-reja: #2c2c2e;
+}
+
 html {
   color-scheme: light; accent-color: var(--color-azul);
   -webkit-tap-highlight-color: transparent; /* sin el destello gris al tocar en el celular */

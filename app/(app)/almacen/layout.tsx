@@ -16,8 +16,11 @@ export default async function LayoutAlmacen({ children }: { children: React.Reac
   if (!veAlmacen(perfil.rol, await modulosDe())) notFound();
   const abierto = (await cookies()).get(COOKIE_MENU)?.value === "abierto";
   return (
-    <MarcoApp abiertoInicial={abierto} barra={<BarraLateral perfil={perfil} espacio="almacen" />}>
-      <ContenidoPrincipal>{children}</ContenidoPrincipal>
-    </MarcoApp>
+    // data-espacio activa la paleta del almacén (ver globals.css).
+    <div data-espacio="almacen">
+      <MarcoApp abiertoInicial={abierto} barra={<BarraLateral perfil={perfil} espacio="almacen" />}>
+        <ContenidoPrincipal>{children}</ContenidoPrincipal>
+      </MarcoApp>
+    </div>
   );
 }
