@@ -1,5 +1,5 @@
 /**
- * Iconos de línea para la tira de secciones de cada pilar (trazo azul, como las ilustraciones de
+ * Iconos de línea para la barra de secciones (trazo azul, como las ilustraciones de
  * servicio de una tienda de producto). 56×44, sin relleno salvo un acento.
  */
 const p = { fill: "none", stroke: "var(--color-azul)", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };

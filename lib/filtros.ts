@@ -14,7 +14,7 @@ export type Filtros = { linea?: string; equipo?: string; periodo?: string; q?: s
 export const PERIODO_DEFECTO = "30d";
 
 /**
- * Filtros que viajan entre páginas del pilar (Resumen, Órdenes, Indicadores, Análisis…):
+ * Filtros que viajan entre páginas (Resumen, Órdenes, Indicadores, Análisis…):
  * el almacén y el periodo elegidos se conservan al moverse por el menú y por las tarjetas.
  */
 export const CONTEXTO = ["almacen", "periodo"] as const;

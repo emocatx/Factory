@@ -1,14 +1,14 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { catalogosPilar, todasLasPaginas } from "@/lib/datos";
+import { catalogos, todasLasPaginas } from "@/lib/datos";
 import { ESTADOS_ABIERTOS } from "@/lib/catalogos";
-import type { Indicadores, Pilar, Rol } from "@/lib/tipos";
+import type { Indicadores, Rol } from "@/lib/tipos";
 import { NAVES_EN_ESCENA, PERIODOS_HOME, SEP_CLASE } from "@/lib/homeComun";
 import { fichaDesdeEquipos, type EquipoNombre, type FichaNave } from "@/components/planta/ficha";
 
 /*
  * Datos del home visual (Resumen de Móviles). Todo se lee con la sesión del usuario, así que el RLS
- * decide qué ve cada quien (empresa y pilares); aquí no se escribe nada.
+ * decide qué ve cada quien (empresa y almacenes); aquí no se escribe nada.
  */
 
 const DIA = 86_400_000;
@@ -64,14 +64,14 @@ const top = (m: Map<string, number>): [string, number] | null => {
 const suma = (m: Map<string, number>, k: string | null | undefined) => { if (k) m.set(k, (m.get(k) ?? 0) + 1); };
 const aInd = (i: Indicadores | null): Ind => ({ disp: i?.disponibilidad_pct ?? null, mttr: i?.mttr_horas ?? null, mtbf: i?.mtbf_horas ?? null });
 
-export async function indicadoresDe(pilar: Pilar, desde: string, idAlmacen: string | null): Promise<Ind> {
+export async function indicadoresDe(desde: string, idAlmacen: string | null): Promise<Ind> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("indicadores", { p_pilar: pilar, p_id_linea: null, p_id_almacen: idAlmacen, p_desde: desde, p_hasta: null }).single();
+  const { data } = await supabase.rpc("indicadores", { p_id_linea: null, p_id_almacen: idAlmacen, p_desde: desde, p_hasta: null }).single();
   return aInd(data as Indicadores | null);
 }
 
-export async function datosHome({ pilar, periodo: pv, rol, idUsuario, metas }: {
-  pilar: Pilar; periodo?: string; rol: Rol; idUsuario: string;
+export async function datosHome({ periodo: pv, rol, idUsuario, metas }: {
+  periodo?: string; rol: Rol; idUsuario: string;
   metas: { disponibilidad: number | null; mttr: number | null; mtbf: number | null };
 }): Promise<DatosHome> {
   const periodo = PERIODOS_HOME.find((x) => x.v === pv) ?? PERIODOS_HOME[2];
@@ -82,18 +82,18 @@ export async function datosHome({ pilar, periodo: pv, rol, idUsuario, metas }: {
   const supabase = await createClient();
 
   const [cat, { data: abiertas }, { data: recientes }, indGlobal, { data: fichas }, { data: activos }] = await Promise.all([
-    catalogosPilar(pilar),
+    catalogos(),
     todasLasPaginas<OrdenAbierta>((a, b) => supabase.from("v_ordenes_detalle")
       .select("id_orden, folio_ticket, id_equipo, id_almacen, nombre_equipo, descripcion_falla, fecha_ingreso, estatus_orden, asignado_a")
-      .eq("pilar", pilar).in("estatus_orden", ESTADOS_ABIERTOS).order("fecha_ingreso").range(a, b)),
+      .in("estatus_orden", ESTADOS_ABIERTOS).order("fecha_ingreso").range(a, b)),
     todasLasPaginas<OrdenReciente>((a, b) => supabase.from("v_ordenes_detalle")
       .select("id_almacen, id_equipo, fecha_ingreso, nombre_origen, nombre_equipo")
-      .eq("pilar", pilar).neq("estatus_orden", "cancelada").gte("fecha_ingreso", new Date(Math.min(desde90, desdePrevio)).toISOString())
+      .neq("estatus_orden", "cancelada").gte("fecha_ingreso", new Date(Math.min(desde90, desdePrevio)).toISOString())
       .order("fecha_ingreso").range(a, b)),
-    indicadoresDe(pilar, new Date(desde).toISOString(), null),
+    indicadoresDe(new Date(desde).toISOString(), null),
     // solo los almacenes con ficha (si la consulta falla, la planta usa el interior genérico)
     supabase.from("almacenes").select("id_almacen, ficha").not("ficha", "is", null),
-    // equipos de todos los pilares (los que deje ver el RLS): de sus nombres y categorías sale la ficha de la nave
+    // equipos (los que deje ver el RLS): de sus nombres y categorías sale la ficha de la nave
     todasLasPaginas<{ id_almacen: string; nombre_equipo: string; categoria: string | null }>((a, b) =>
       supabase.from("equipos").select("id_almacen, nombre_equipo, categoria").neq("estatus", "baja").order("id_equipo").range(a, b)),
   ]);
@@ -111,9 +111,9 @@ export async function datosHome({ pilar, periodo: pv, rol, idUsuario, metas }: {
     if (derivada) fichaDe.set(id, derivada);
   }
 
-  // modelo y propiedad de cada equipo (catalogosPilar no trae modelo)
+  // modelo y propiedad de cada equipo (catalogos no trae modelo)
   const { data: extra } = await todasLasPaginas<{ id_equipo: string; modelo: string | null; categoria: string | null }>((a, b) =>
-    supabase.from("equipos").select("id_equipo, modelo, categoria").eq("tipo_pilar", pilar).neq("estatus", "baja").order("id_equipo").range(a, b));
+    supabase.from("equipos").select("id_equipo, modelo, categoria").neq("estatus", "baja").order("id_equipo").range(a, b));
   const modelo = new Map(extra.map((e) => [e.id_equipo, e.modelo]));
   // Para dibujarlo en 3D: categoría y modelo juntos (ver tipoDeModelo en components/home/Equipos3D.tsx)
   const clase = new Map(extra.map((e) => [e.id_equipo, e.categoria ? `${e.categoria}${SEP_CLASE}${e.modelo ?? ""}` : e.modelo ?? ""]));
@@ -197,7 +197,7 @@ export async function datosHome({ pilar, periodo: pv, rol, idUsuario, metas }: {
 
   // Indicadores oficiales de las naves que se dibujan (los demás se piden al elegirlos).
   const enEscena = almacenes.slice(0, NAVES_EN_ESCENA);
-  const inds = await Promise.all(enEscena.map((a) => indicadoresDe(pilar, new Date(desde).toISOString(), a.id)));
+  const inds = await Promise.all(enEscena.map((a) => indicadoresDe(new Date(desde).toISOString(), a.id)));
   enEscena.forEach((a, k) => { a.ind = inds[k]; });
 
   const global = {
@@ -216,7 +216,7 @@ export async function datosHome({ pilar, periodo: pv, rol, idUsuario, metas }: {
   };
 
   // Hallazgo y acción principal según el rol: lo que esa persona necesita ver primero.
-  const base = `/p/${pilar}`;
+  const base = "";
   const sinAsignar = abiertas.filter((o) => o.estatus_orden === "pendiente" && !o.asignado_a);
   const mias = abiertas.filter((o) => o.asignado_a === idUsuario);
   const peor = almacenes[0];

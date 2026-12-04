@@ -56,7 +56,7 @@ export function MenuUsuario({ nombre, correo, rol, empresa, enlaces }: {
 
         {/* navegación y ajustes */}
         <div className="mt-1.5 rounded-[18px] bg-panel p-1.5">
-          <Fila href="/" icono="inicio" texto="Pilares" />
+          <Fila href="/" icono="inicio" texto="Inicio" />
           {historial.map((e) => <Fila key={e.href} href={e.href} icono="historial" texto={e.texto} />)}
           <div className="mx-3 my-1.5 h-px bg-panel-2" aria-hidden="true" />
           {ajustes.map((e) => <Fila key={e.href} href={e.href} icono={e.href.slice(1)} texto={e.texto} />)}

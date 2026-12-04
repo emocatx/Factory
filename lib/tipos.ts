@@ -1,4 +1,3 @@
-export type Pilar = "moviles" | "dorsales" | "criticos" | "infraestructura";
 export type Rol = "admin" | "gerente" | "supervisor" | "coordinador" | "tecnico" | "operaciones" | "lector";
 export type EstatusEquipo = "activo" | "en_paro" | "baja";
 export type EstatusOrden = "pendiente" | "asignada" | "en_proceso" | "cerrada" | "cancelada";
@@ -10,7 +9,6 @@ export interface Perfil {
   nombre: string;
   correo: string;
   rol: Rol;
-  pilares: Pilar[];
   activo: boolean;
 }
 
@@ -18,7 +16,6 @@ export interface Tenant {
   id: string;
   nombre_empresa: string;
   zona_horaria: string;
-  pilares_activos: Pilar[];
   meta_mttr_horas: number;
   meta_mtbf_horas: number | null;
   meta_disponibilidad_pct: number;
@@ -27,21 +24,19 @@ export interface Tenant {
 export interface Sesion {
   perfil: Perfil;
   tenant: Tenant;
-  /** Pilares que este usuario puede abrir (admin: todos los activos del tenant) */
-  pilares: Pilar[];
   /** Ya vio el recorrido de bienvenida (se guarda en user_metadata de Supabase Auth). */
   tourVisto: boolean;
 }
 
 export interface Almacen { id_almacen: string; nombre_almacen: string; activo: boolean }
 export interface Linea { id_linea: string; nombre_linea: string; activo: boolean }
-export interface Origen { id_origen: string; nombre: string; pilares: Pilar[] | null; orden: number; activo: boolean }
+export interface Origen { id_origen: string; nombre: string; orden: number; activo: boolean }
 /** Componente o modo de falla (qué falló), separado de la causa (por qué). */
-export interface Modo { id_modo: string; nombre: string; pilares: Pilar[] | null; orden: number; activo: boolean }
+export interface Modo { id_modo: string; nombre: string; orden: number; activo: boolean }
 
 export type TipoPlan = "preventivo" | "inspeccion" | "proveedor";
 /** Plan de mantenimiento: servicio con frecuencia en días (los de proveedor pueden no tenerla), asignable a muchos equipos. */
-export interface PlanMantenimiento { id_plan: string; pilar: Pilar; nombre: string; tipo: TipoPlan; cada_dias: number | null; tareas: string | null; activo: boolean }
+export interface PlanMantenimiento { id_plan: string; nombre: string; tipo: TipoPlan; cada_dias: number | null; tareas: string | null; activo: boolean }
 /** Asignación plan–equipo con el próximo servicio ya calculado (vista v_plan_equipos; null sin frecuencia). */
 export interface PlanEquipo {
   id: string; id_plan: string; plan: string; tipo: TipoPlan; cada_dias: number | null; id_equipo: string; nombre_equipo: string; sap_id: string | null; serie: string | null;
@@ -64,13 +59,11 @@ export interface Equipo {
   fabricante: string | null;
   proveedor: string | null;
   nombre_equipo: string;
-  tipo_pilar: Pilar;
   estatus: EstatusEquipo;
 }
 
 export interface OrdenDetalle {
   id_orden: string;
-  pilar: Pilar;
   folio_ticket: string;
   id_equipo: string | null;
   id_linea: string | null;
@@ -162,7 +155,6 @@ export interface SaludLinea {
 export interface DisponibilidadAlmacen {
   id_almacen: string;
   nombre_almacen: string;
-  tipo_pilar: Pilar;
   total_equipos: number;
   equipos_parados: number;
   equipos_disponibles: number;
@@ -173,7 +165,6 @@ export interface PuntoTendencia { periodo: string; ingresadas: number; cerradas:
 
 export interface EventoBitacora {
   id: number;
-  pilar: Pilar | null;
   tabla: string;
   registro_id: string;
   accion: string;

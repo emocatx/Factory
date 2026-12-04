@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "./supabase/server";
-import type { Almacen, Equipo, Linea, Modo, Origen, Perfil, Pilar } from "./tipos";
+import type { Almacen, Equipo, Linea, Modo, Origen, Perfil } from "./tipos";
 
 /** Error de una consulta de Supabase (PostgREST): mensaje y código de Postgres o de PostgREST. */
 export type ErrorConsulta = { message: string; code?: string };
@@ -26,30 +26,27 @@ export async function todasLasPaginas<T>(
 }
 
 /**
- * Catálogos que casi todas las pantallas de un pilar necesitan.
+ * Catálogos que casi todas las pantallas necesitan.
  * `equipos: false` omite la lista de equipos (cientos de filas) en pantallas que no la usan.
  */
-export async function catalogosPilar(pilar: Pilar, { equipos = true }: { equipos?: boolean } = {}) {
+export async function catalogos({ equipos = true }: { equipos?: boolean } = {}) {
   const supabase = await createClient();
   const [a, l, e, o, m] = await Promise.all([
     supabase.from("almacenes").select("id_almacen, nombre_almacen, activo").eq("activo", true).order("nombre_almacen"),
-    pilar === "dorsales"
-      ? supabase.from("lineas_dorsales").select("id_linea, nombre_linea, activo").eq("activo", true).order("nombre_linea")
-      : Promise.resolve({ data: [] as Linea[] }),
+    Promise.resolve({ data: [] as Linea[] }),
     !equipos ? Promise.resolve({ data: [] as Equipo[] }) : todasLasPaginas<Equipo>((desde, hasta) =>
       supabase
         .from("equipos")
-        .select("id_equipo, id_almacen, id_linea, sap_id, serie, clave_id, nombre_equipo, tipo_pilar, estatus, propiedad")
-        .eq("tipo_pilar", pilar)
+        .select("id_equipo, id_almacen, id_linea, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad")
         .neq("estatus", "baja")
         .order("nombre_equipo")
         .order("id_equipo")
         .range(desde, hasta)),
-    supabase.from("origenes_falla").select("id_origen, nombre, pilares, orden, activo").eq("activo", true).order("orden"),
-    supabase.from("modos_falla").select("id_modo, nombre, pilares, orden, activo").eq("activo", true).order("orden"),
+    supabase.from("origenes_falla").select("id_origen, nombre, orden, activo").eq("activo", true).order("orden"),
+    supabase.from("modos_falla").select("id_modo, nombre, orden, activo").eq("activo", true).order("orden"),
   ]);
-  const origenes = ((o.data ?? []) as Origen[]).filter((x) => !x.pilares || x.pilares.includes(pilar));
-  const modos = ((m.data ?? []) as Modo[]).filter((x) => !x.pilares || x.pilares.includes(pilar));
+  const origenes = (o.data ?? []) as Origen[];
+  const modos = (m.data ?? []) as Modo[];
   return {
     almacenes: (a.data ?? []) as Almacen[],
     lineas: (l.data ?? []) as Linea[],
@@ -59,14 +56,14 @@ export async function catalogosPilar(pilar: Pilar, { equipos = true }: { equipos
   };
 }
 
-/** Personas que pueden atender órdenes de este pilar (para asignar). */
-export async function tecnicosPilar(pilar: Pilar) {
+/** Personas que pueden atender órdenes (para asignar); la RLS limita a las de la empresa. */
+export async function tecnicos() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("usuarios_perfiles")
-    .select("id, tenant_id, nombre, correo, rol, pilares, activo")
+    .select("id, tenant_id, nombre, correo, rol, activo")
     .in("rol", ["admin", "supervisor", "tecnico"])
     .eq("activo", true)
     .order("nombre");
-  return ((data ?? []) as Perfil[]).filter((p) => p.rol === "admin" || p.pilares.includes(pilar));
+  return (data ?? []) as Perfil[];
 }

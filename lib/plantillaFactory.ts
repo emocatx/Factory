@@ -166,15 +166,11 @@ export function leerPlantilla(tabla: string[][], filaEnc: number, m: Mapeo, hoja
 }
 
 // ── Plantilla para descargar ──────────────────────────────────────────────────────────────────────
-const EJEMPLO: Record<string, [string, string, string]> = {
-  moviles: ["102580", "Montacargas HP-ELE LI 01", "Montacargas"],
-  infraestructura: ["27751", "Andén CDNQ 12", "Andén"],
-  criticos: ["31044", "Mini split oficina 01", "Climatización"],
-};
+const EJEMPLO: [string, string, string] = ["102580", "Montacargas HP-ELE LI 01", "Montacargas"];
 
 /** Excel de la plantilla: hoja Programa (con listas desplegables), Listas e Instrucciones. */
-export function plantillaXlsx(pilar: string, almacenes: string[]) {
-  const [sap, den, cat] = EJEMPLO[pilar] ?? EJEMPLO.moviles;
+export function plantillaXlsx(almacenes: string[]) {
+  const [sap, den, cat] = EJEMPLO;
   const alm = almacenes[0] ?? "CDN 1";
   const col = (k: Campo) => CAMPOS.findIndex((c) => c.clave === k);
   const fila = (vals: Partial<Record<Campo, string>>) => CAMPOS.map((c) => vals[c.clave] ?? "");

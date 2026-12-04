@@ -1,9 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
-import { esPilar } from "./catalogos";
-import type { Pilar, Rol, Sesion, Tenant } from "./tipos";
+import type { Rol, Sesion, Tenant } from "./tipos";
 
 /**
  * Perfil + tenant del usuario autenticado. Redirige a login u onboarding si falta algo.
@@ -20,7 +19,7 @@ export const obtenerSesion = cache(async (): Promise<Sesion> => {
 
   const { data: fila } = await supabase
     .from("usuarios_perfiles")
-    .select("id, tenant_id, nombre, correo, rol, pilares, activo, tenant:tenants(id, nombre_empresa, zona_horaria, pilares_activos, meta_mttr_horas, meta_mtbf_horas, meta_disponibilidad_pct)")
+    .select("id, tenant_id, nombre, correo, rol, activo, tenant:tenants(id, nombre_empresa, zona_horaria, meta_mttr_horas, meta_mtbf_horas, meta_disponibilidad_pct)")
     .eq("id", claims.sub)
     .maybeSingle();
   if (!fila) redirect("/onboarding");
@@ -29,21 +28,11 @@ export const obtenerSesion = cache(async (): Promise<Sesion> => {
   const tenant = t as unknown as Tenant;
   if (!perfil.activo) redirect("/login?error=inactivo");
 
-  const activos = (tenant?.pilares_activos ?? []) as Pilar[];
-  const propios = perfil.rol === "admin" || perfil.rol === "gerente" ? activos : (perfil.pilares as Pilar[]).filter((p) => activos.includes(p));
-  return { perfil, tenant, pilares: propios, tourVisto: !!claims.user_metadata?.tour_visto } as Sesion;
+  return { perfil, tenant, tourVisto: !!claims.user_metadata?.tour_visto } as Sesion;
 });
 
 export async function exigirRol(roles: Rol[]) {
   const s = await obtenerSesion();
   if (!roles.includes(s.perfil.rol)) redirect("/?error=permiso");
   return s;
-}
-
-/** Valida el segmento [pilar] de la URL y que el usuario tenga acceso a él. */
-export async function sesionDePilar(valor: string) {
-  if (!esPilar(valor)) notFound();
-  const s = await obtenerSesion();
-  if (!s.pilares.includes(valor)) redirect("/?error=pilar");
-  return { ...s, pilar: valor as Pilar };
 }

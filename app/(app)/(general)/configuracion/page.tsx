@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
-import { esAdmin, esPilar, PILARES, etiquetaPilar } from "@/lib/catalogos";
+import { esAdmin } from "@/lib/catalogos";
 import { Aviso, Encabezado } from "@/components/ui";
-import type { Almacen, Modo, Origen, Pilar } from "@/lib/tipos";
+import type { Almacen, Modo, Origen } from "@/lib/tipos";
 import { alternarActivo, crearAlmacen, crearModo, crearOrigen, guardarMetas, importarAlmacenes } from "./acciones";
 import { ImportarAlmacenes } from "@/components/importar/ImportarAlmacenes";
 import { BotonEnviar } from "@/components/BotonEnviar";
@@ -18,21 +18,19 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
   const supabase = await createClient();
   const [a, o, m] = await Promise.all([
     supabase.from("almacenes").select("id_almacen, nombre_almacen, activo, ficha").order("nombre_almacen"),
-    supabase.from("origenes_falla").select("id_origen, nombre, pilares, orden, activo").order("orden").order("nombre"),
-    supabase.from("modos_falla").select("id_modo, nombre, pilares, orden, activo").order("orden").order("nombre"),
+    supabase.from("origenes_falla").select("id_origen, nombre, orden, activo").order("orden").order("nombre"),
+    supabase.from("modos_falla").select("id_modo, nombre, orden, activo").order("orden").order("nombre"),
   ]);
   const almacenes = (a.data ?? []) as (Almacen & { ficha: Ficha })[];
-  // Se ocultan los que solo aplicaban a pilares retirados (p. ej. Dorsales)
-  const vigente = (x: { pilares: Pilar[] | null }) => !x.pilares || x.pilares.some(esPilar);
-  const origenes = ((o.data ?? []) as Origen[]).filter(vigente);
-  const modos = ((m.data ?? []) as Modo[]).filter(vigente);
+  const origenes = (o.data ?? []) as Origen[];
+  const modos = (m.data ?? []) as Modo[];
   const diag = esAdmin(perfil.rol) ? await diagnosticarLlave() : null;
 
   return (
     <>
-      <Encabezado titulo="Configuración" sub="Catálogos compartidos por todos los pilares de tu organización." />
+      <Encabezado titulo="Configuración" sub="Catálogos compartidos por todas las plantas de tu organización." />
       {sp.bienvenida && (
-        <div className="mb-6"><Aviso tono="alerta">Organización creada. Primeros pasos: almacenes, revisa los orígenes de falla y después da de alta equipos en cada pilar.</Aviso></div>
+        <div className="mb-6"><Aviso tono="alerta">Organización creada. Primeros pasos: almacenes, revisa los orígenes de falla y después carga los equipos de cada planta.</Aviso></div>
       )}
       {sp.ok && <div className="mb-6"><Aviso tono="ok">{sp.ok}</Aviso></div>}
       {sp.error && <div className="mb-6"><Aviso tono="paro">{sp.error}</Aviso></div>}
@@ -71,16 +69,16 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
         <CatalogoFalla id="modos" titulo="Qué falla: componentes y modos" tabla="modos" accion={crearModo}
           sub="Se pide al cerrar cada orden. Responde qué parte del equipo falló (ruedas, hidráulico, banda…)."
           placeholder="Ej. Horquillas, Variador de frecuencia"
-          items={modos.map((x) => ({ id: x.id_modo, nombre: x.nombre, pilares: x.pilares, activo: x.activo }))} />
+          items={modos.map((x) => ({ id: x.id_modo, nombre: x.nombre, activo: x.activo }))} />
         <CatalogoFalla id="origenes" titulo="Por qué falla: causas" tabla="origenes" accion={crearOrigen}
           sub="Se pide al cerrar cada orden. Responde por qué falló, para decidir la acción (capacitación, preventivo, rediseño)."
           placeholder="Ej. Sobrecarga, Contaminación"
-          items={origenes.map((x) => ({ id: x.id_origen, nombre: x.nombre, pilares: x.pilares, activo: x.activo }))} />
+          items={origenes.map((x) => ({ id: x.id_origen, nombre: x.nombre, activo: x.activo }))} />
       </div>
 
       {esAdmin(perfil.rol) && (
         <section id="metas" className="caja-panel mt-6 scroll-mt-24 p-6">
-          <h2 className="text-xl font-semibold">Metas y pilares activos</h2>
+          <h2 className="text-xl font-semibold">Metas</h2>
           <p className="mt-1 text-[15px] text-suave">Las metas definen las insignias de Indicadores (Dentro de meta / Crítico).</p>
           <form action={guardarMetas} className="mt-5 grid gap-5 md:grid-cols-3">
             <label><span className="etiqueta">Meta de MTTR (horas, máximo)</span>
@@ -89,16 +87,6 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
               <input name="meta_disponibilidad_pct" type="number" step="0.1" min="1" max="100" required defaultValue={tenant.meta_disponibilidad_pct} className="campo" /></label>
             <label><span className="etiqueta">Meta de MTBF (horas, mínimo, opcional)</span>
               <input name="meta_mtbf_horas" type="number" step="0.1" min="0" defaultValue={tenant.meta_mtbf_horas ?? ""} className="campo" /></label>
-            <fieldset className="md:col-span-3">
-              <legend className="etiqueta">Pilares activos (los demás aparecen como Preparado)</legend>
-              <div className="flex flex-wrap gap-2">
-                {PILARES.map((p) => (
-                  <label key={p.valor} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-papel px-4 text-[15px]">
-                    <input type="checkbox" name="pilares_activos" value={p.valor} defaultChecked={tenant.pilares_activos.includes(p.valor)} className="h-4 w-4" /> {p.etiqueta}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
             <div className="md:col-span-3"><BotonEnviar>Guardar metas</BotonEnviar></div>
           </form>
         </section>
@@ -149,7 +137,7 @@ function Lista({ id, titulo, sub, tabla, items, accion, placeholder }: {
 
 function CatalogoFalla({ id, titulo, sub, tabla, items, accion, placeholder }: {
   id: string; titulo: string; sub: string; tabla: string; placeholder: string;
-  items: { id: string; nombre: string; pilares: Pilar[] | null; activo: boolean }[]; accion: (f: FormData) => Promise<void>;
+  items: { id: string; nombre: string; activo: boolean }[]; accion: (f: FormData) => Promise<void>;
 }) {
   return (
     <section id={id} className="caja-panel scroll-mt-24 p-6">
@@ -158,14 +146,6 @@ function CatalogoFalla({ id, titulo, sub, tabla, items, accion, placeholder }: {
       <form action={accion} className="mt-5 flex flex-wrap items-end gap-3">
         <label className="min-w-[220px] flex-1"><span className="etiqueta">Agregar</span>
           <input name="nombre" required className="campo min-h-11" placeholder={placeholder} /></label>
-        <fieldset className="flex flex-wrap gap-2">
-          <legend className="etiqueta">Aplica a</legend>
-          {PILARES.map((p) => (
-            <label key={p.valor} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-papel px-4 text-[15px]">
-              <input type="checkbox" name="pilares" value={p.valor} defaultChecked className="h-4 w-4" /> {p.etiqueta}
-            </label>
-          ))}
-        </fieldset>
         <BotonEnviar className="btn-primario min-h-11" pendiente="Agregando…">Agregar</BotonEnviar>
       </form>
       <ul className="mt-6 grid gap-2 md:grid-cols-2">
@@ -173,7 +153,6 @@ function CatalogoFalla({ id, titulo, sub, tabla, items, accion, placeholder }: {
           <li key={x.id} className="flex items-center justify-between gap-3 rounded-xl bg-papel px-4 py-3">
             <div className="min-w-0">
               <p className={x.activo ? "font-medium" : "text-suave line-through"}>{x.nombre}</p>
-              <p className="text-[13px] text-suave">{x.pilares ? x.pilares.filter(esPilar).map(etiquetaPilar).join(", ") || "Ningún pilar activo" : "Todos los pilares"}</p>
             </div>
             <Alternar tabla={tabla} id={x.id} activo={x.activo} />
           </li>

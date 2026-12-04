@@ -1,6 +1,6 @@
 /**
  * Hallazgos automáticos: frases con un número, su base y una acción, calculadas con reglas sobre las órdenes,
- * los equipos y los planes del pilar. Cada regla se calla si no hay evidencia suficiente. Funciones puras: la
+ * los equipos y los planes de la empresa. Cada regla se calla si no hay evidencia suficiente. Funciones puras: la
  * carga de datos vive en lib/hallazgosDatos.ts, así se pueden probar sin la base.
  */
 import { reincidencia, type FilaFalla } from "./analisis";
@@ -45,9 +45,9 @@ export type VencidoH = { id_almacen: string | null; nombre_almacen: string | nul
 
 export type EntradaHallazgos = {
   ahora: number;
-  /** Cómo se llama lo que se analiza: el pilar ("Móviles") o el almacén elegido. */
+  /** Cómo se llama lo que se analiza: toda la empresa o el almacén elegido. */
   alcance: string;
-  /** Ruta del pilar, por ejemplo "/p/moviles". */
+  /** Base de los enlaces ("" = rutas planas, por ejemplo "/ordenes"). */
   base: string;
   /** Almacén elegido, para que los enlaces lo conserven. */
   almacen: string | null;
@@ -58,7 +58,7 @@ export type EntradaHallazgos = {
   vencidos: VencidoH[];
   /** Categoría de cada equipo que la tiene (llega con el programa anual). */
   categorias: Map<string, string>;
-  /** Nombres de los planes del pilar. */
+  /** Nombres de los planes. */
   planes: string[];
   /** Admin, supervisor o coordinador: asignan órdenes, crean planes y cuidan el dato. */
   gestiona: boolean;

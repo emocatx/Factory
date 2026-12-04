@@ -14,7 +14,6 @@ const TIPOS: { tipo: Tipo; etiqueta: string; clase: string }[] = [
   { tipo: "posible-duplicado", etiqueta: "Posibles duplicados", clase: "bg-paro-suave text-paro-texto" },
   { tipo: "baja", etiqueta: "Dados de baja", clase: "bg-paro-suave text-paro-texto" },
   { tipo: "diferente", etiqueta: "Con diferencias", clase: "bg-alerta-suave text-alerta-texto" },
-  { tipo: "sap-otro-pilar", etiqueta: "SAP de otro pilar", clase: "bg-alerta-suave text-alerta-texto" },
   { tipo: "nuevo", etiqueta: "Nuevos", clase: "bg-info-suave text-info-texto" },
   { tipo: "igual", etiqueta: "Coinciden", clase: "bg-ok-suave text-ok-texto" },
 ];
@@ -30,7 +29,6 @@ function quePasa(c: Coincidencia) {
     case "baja": return "Ya existe pero está dado de baja: se le ligaría el plan igual.";
     case "nuevo": return "No existe en Factory: se da de alta.";
     case "posible-duplicado": return `No empata por SAP, clave ni nombre exacto, pero se parece a uno del mismo almacén${c.equipo?.ordenes ? ` que tiene ${ordenesTxt(c.equipo.ordenes)}` : ""}: se daría de alta otro y el historial no pasaría al nuevo.`;
-    case "sap-otro-pilar": return "Su SAP ya lo usa un equipo de otro pilar: se da de alta sin SAP.";
     case "repetido": return "Otra fila del archivo ya cae en este mismo equipo de Factory: se juntarían en uno.";
   }
 }
@@ -43,7 +41,7 @@ export function ValidacionEquipos({ estado, activos, nombreAlm, reintentar }: {
   reintentar: () => void;
 }) {
   const v = estado?.validacion;
-  const porRevisar = v ? v.conteo.repetido + v.conteo["posible-duplicado"] + v.conteo.baja + v.conteo["sap-otro-pilar"] : 0;
+  const porRevisar = v ? v.conteo.repetido + v.conteo["posible-duplicado"] + v.conteo.baja : 0;
   const primero = v ? TIPOS.find((t) => v.conteo[t.tipo] > 0)?.tipo : undefined;
   const [elegido, setElegido] = useState<Tipo | null>(null);
   const [todos, setTodos] = useState(false);

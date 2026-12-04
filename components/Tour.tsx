@@ -10,7 +10,7 @@ type Paso = { titulo: string; texto: string };
 /** Lo que cada rol necesita saber primero. */
 function pasosDe(rol: Rol, empresa: string, nombre: string): Paso[] {
   const inicio: Paso = { titulo: `Hola, ${nombre}`, texto: `Te damos la bienvenida a Factory de ${empresa}. Entraste como ${etiquetaRol(rol).toLowerCase()}. Este recorrido toma un minuto.` };
-  const pilares: Paso = { titulo: "Secciones", texto: "La barra de la izquierda te lleva a Resumen, Órdenes, Registro, Indicadores y Análisis. En cada pantalla puedes filtrar por planta." };
+  const secciones: Paso = { titulo: "Secciones", texto: "La barra de la izquierda te lleva a Resumen, Órdenes, Registro, Indicadores y Análisis. En cada pantalla puedes filtrar por planta." };
   const resumen: Paso = { titulo: "El Resumen", texto: "En la computadora verás la planta en 3D: los equipos en Mantto van en rojo, los que operan en verde y los de renta en amarillo. En el celular verás las mismas cifras en tarjetas. Toca \"En Mantto\" para ver qué equipos están detenidos." };
   const final: Paso = { titulo: "Listo", texto: "Puedes volver a ver este recorrido cuando quieras desde tu menú, arriba a la derecha." };
   const porRol: Record<Rol, Paso[]> = {
@@ -22,7 +22,7 @@ function pasosDe(rol: Rol, empresa: string, nombre: string): Paso[] {
     operaciones: [{ titulo: "Nueva solicitud", texto: "Cuando un equipo o instalación tenga un problema, levanta una solicitud. En Seguimiento ves en qué va cada una." }],
     lector: [resumen, { titulo: "Solo consulta", texto: "Puedes ver tableros, indicadores e historial; no se pueden modificar datos con este rol." }],
   };
-  return [inicio, ...(rol === "operaciones" ? [] : [pilares]), ...porRol[rol], final];
+  return [inicio, ...(rol === "operaciones" ? [] : [secciones]), ...porRol[rol], final];
 }
 
 /** Recorrido de bienvenida: se muestra en el primer ingreso y se puede repetir con ?tour=1. */

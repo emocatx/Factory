@@ -1,15 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { PILARES } from "@/lib/catalogos";
-import type { Pilar, Rol } from "@/lib/tipos";
+import type { Rol } from "@/lib/tipos";
 import { crearConContrasena, invitarUsuario } from "./actions";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoPersona } from "@/components/Iconos";
 
-type Props = { roles: { valor: Rol; etiqueta: string }[]; disponibles: Pilar[]; rolInicial: Rol; alcance: string; sitio: string };
+type Props = { roles: { valor: Rol; etiqueta: string }[]; rolInicial: Rol; alcance: string; sitio: string };
 
-export function FormAlta({ roles, disponibles, rolInicial, alcance, sitio }: Props) {
+export function FormAlta({ roles, rolInicial, alcance, sitio }: Props) {
   const [modo, setModo] = useState<"clave" | "correo">("clave");
   const [estado, accion, pend] = useActionState(crearConContrasena, undefined);
   const [copiado, setCopiado] = useState(false);
@@ -44,16 +43,6 @@ export function FormAlta({ roles, disponibles, rolInicial, alcance, sitio }: Pro
         <div><label htmlFor="alta-rol" className="etiqueta">Rol</label>
           <Desplegable id="alta-rol" name="rol" defaultValue={rolInicial} icono={<IcoPersona />}
             opciones={roles.map((r) => ({ valor: r.valor, etiqueta: r.etiqueta }))} /></div>
-        <fieldset className="md:col-span-2">
-          <legend className="etiqueta">Pilares (administrador y gerente ven todos)</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {PILARES.filter((p) => disponibles.includes(p.valor)).map((p) => (
-              <label key={p.valor} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-papel px-3 text-sm has-[:checked]:bg-tinta has-[:checked]:text-sobre-tinta">
-                <input type="checkbox" name="pilares" value={p.valor} defaultChecked className="sr-only" /> {p.etiqueta}
-              </label>
-            ))}
-          </div>
-        </fieldset>
         <div className="flex items-end">
           <button className="btn-primario w-full" disabled={pend} aria-busy={pend}>
             {pend ? "Creando…" : modo === "clave" ? "Crear cuenta" : "Enviar invitación"}

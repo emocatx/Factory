@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
-import { esPilar, PILARES } from "@/lib/catalogos";
 import { esUuid } from "@/lib/filtros";
 import { enteroFicha } from "@/lib/planAnual";
 import { andenesQueOperan, compactarDistribucion } from "@/lib/distribucion";
@@ -37,18 +36,16 @@ export async function crearLinea(form: FormData) {
 export async function crearOrigen(form: FormData) {
   await exigirRol(["admin"]);
   const nombre = String(form.get("nombre") ?? "").trim();
-  const pilares = form.getAll("pilares").map(String).filter(esPilar);
   if (!nombre) volver("Escribe el nombre de la causa", true, "origenes");
-  const { error } = await (await createClient()).from("origenes_falla").insert({ nombre, pilares: pilares.length >= PILARES.length || pilares.length === 0 ? null : pilares, orden: 100 });
+  const { error } = await (await createClient()).from("origenes_falla").insert({ nombre, orden: 100 });
   volver(error ? traducir(error.message) : `Causa "${nombre}" agregada`, !!error, "origenes");
 }
 
 export async function crearModo(form: FormData) {
   await exigirRol(["admin"]);
   const nombre = String(form.get("nombre") ?? "").trim();
-  const pilares = form.getAll("pilares").map(String).filter(esPilar);
   if (!nombre) volver("Escribe el nombre del componente o modo de falla", true, "modos");
-  const { error } = await (await createClient()).from("modos_falla").insert({ nombre, pilares: pilares.length >= PILARES.length || pilares.length === 0 ? null : pilares, orden: 100 });
+  const { error } = await (await createClient()).from("modos_falla").insert({ nombre, orden: 100 });
   volver(error ? traducir(error.message) : `Componente "${nombre}" agregado`, !!error, "modos");
 }
 
@@ -75,13 +72,11 @@ export async function guardarMetas(form: FormData) {
   const mttr = num("meta_mttr_horas");
   const disp = num("meta_disponibilidad_pct");
   const mtbf = num("meta_mtbf_horas");
-  const pilares = form.getAll("pilares_activos").map(String).filter(esPilar);
   if (mttr === null || mttr <= 0 || disp === null || disp <= 0 || disp > 100) volver("Revisa las metas: MTTR mayor a 0 y disponibilidad entre 0 y 100", true, "metas");
-  if (!pilares.length) volver("Deja al menos un pilar activo", true, "metas");
   const { error } = await (await createClient()).from("tenants")
-    .update({ meta_mttr_horas: mttr, meta_disponibilidad_pct: disp, meta_mtbf_horas: mtbf, pilares_activos: pilares })
+    .update({ meta_mttr_horas: mttr, meta_disponibilidad_pct: disp, meta_mtbf_horas: mtbf })
     .eq("id", tenant.id);
-  volver(error ? traducir(error.message) : "Metas y pilares guardados", !!error, "metas");
+  volver(error ? traducir(error.message) : "Metas guardadas", !!error, "metas");
 }
 
 /** Alta masiva de almacenes. Omite los que ya existen (sin distinguir mayúsculas ni espacios). */

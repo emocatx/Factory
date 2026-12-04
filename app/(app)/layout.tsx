@@ -18,22 +18,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 bg-papel/80 backdrop-blur-xl backdrop-saturate-150">
-        <Ancho pilar="flex items-center justify-between gap-x-6 gap-y-2 px-4 py-2 md:px-5"
+        <Ancho ancho="flex items-center justify-between gap-x-6 gap-y-2 px-4 py-2 md:px-5"
           normal="mx-auto flex max-w-[1240px] items-center justify-between gap-x-6 gap-y-2 px-4 py-2 md:px-8">
           <div className="flex items-center gap-4">
-            <Link href="/" aria-label="Inicio: elegir pilar"><Marca /></Link>
+            <Link href="/" aria-label="Inicio"><Marca /></Link>
             <span className="hidden max-w-[220px] truncate text-sm text-suave md:inline" title={tenant.nombre_empresa}>
               {tenant.nombre_empresa}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            {/* Historial, Configuración y Usuarios viven en el menú de cuenta y en la barra lateral del pilar */}
+            {/* Historial, Configuración y Usuarios viven en el menú de cuenta y en la barra lateral */}
             <EnVivo tenantId={tenant.id} />
             <MenuUsuario nombre={perfil.nombre} correo={perfil.correo} rol={perfil.rol} empresa={tenant.nombre_empresa} enlaces={enlaces} />
           </div>
         </Ancho>
       </header>
-      <Ancho como="main" pilar="px-3 pb-6 pt-3 md:px-4" normal="mx-auto max-w-[1240px] px-4 pb-24 pt-8 md:px-8 md:pt-12">{children}</Ancho>
+      <Ancho como="main" ancho="px-3 pb-6 pt-3 md:px-4" normal="mx-auto max-w-[1240px] px-4 pb-24 pt-8 md:px-8 md:pt-12">{children}</Ancho>
       <Tour rol={perfil.rol} empresa={tenant.nombre_empresa} nombre={perfil.nombre} visto={tourVisto} />
     </div>
   );

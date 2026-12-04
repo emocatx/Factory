@@ -7,7 +7,7 @@ import {
   COLUMNAS_LISTA, ESTATUS_ABIERTOS, rangoSemana, semanaDe,
   type EstatusPrograma, type FilaLista, type ResumenPrograma,
 } from "./programa";
-import type { Pilar, Rol } from "./tipos";
+import type { Rol } from "./tipos";
 
 const COLUMNAS = COLUMNAS_LISTA.join(", ");
 
@@ -35,16 +35,16 @@ function filtrar<Q extends { eq(c: string, v: string): Q; is(c: string, v: null)
 }
 
 /**
- * Servicios de una semana ISO (lunes a domingo) del pilar, con la RLS de quien consulta (pilar y almacenes).
+ * Servicios de una semana ISO (lunes a domingo) de la empresa, con la RLS de quien consulta (sus almacenes).
  * Filtra por fecha programada (la de hoy, ya reprogramada). Semana inválida → sin filas.
  */
-export async function programaSemana(pilar: Pilar, anio: number, semana: number, filtros: FiltrosPrograma = {}) {
+export async function programaSemana(anio: number, semana: number, filtros: FiltrosPrograma = {}) {
   const rango = rangoSemana(anio, semana);
   if (!rango) return { desde: null, hasta: null, filas: [] as FilaLista[], error: null };
   const supabase = await createClient();
   const { data, error } = await todasLasPaginas<FilaLista>((desde, hasta) => {
     let q = filtrar(
-      supabase.from("v_programa").select(COLUMNAS).eq("pilar", pilar).gte("fecha_programada", rango.desde).lte("fecha_programada", rango.hasta),
+      supabase.from("v_programa").select(COLUMNAS).gte("fecha_programada", rango.desde).lte("fecha_programada", rango.hasta),
       filtros,
     );
     if (filtros.estatus?.length) q = q.in("estatus", filtros.estatus);
@@ -57,13 +57,13 @@ export async function programaSemana(pilar: Pilar, anio: number, semana: number,
  * Vencidos: abiertos con fecha programada de una semana anterior a la actual, de cualquier año (los mismos que
  * cuenta resumen_programa). Los más viejos primero; `total` es cuántos hay aunque la lista se corte en `limite`.
  */
-export async function programaVencidos(pilar: Pilar, filtros: Omit<FiltrosPrograma, "estatus"> = {}, limite = 200) {
+export async function programaVencidos(filtros: Omit<FiltrosPrograma, "estatus"> = {}, limite = 200) {
   const tope = Math.min(Math.max(Math.trunc(limite) || 1, 1), 1000);
   const hoy = semanaDe(hoyMx());
   const lunes = rangoSemana(hoy.anio, hoy.semana)!.desde;
   const { data, error, count } = await filtrar(
     (await createClient()).from("v_programa").select(COLUMNAS, { count: "exact" })
-      .eq("pilar", pilar).in("estatus", [...ESTATUS_ABIERTOS]).lt("fecha_programada", lunes),
+      .in("estatus", [...ESTATUS_ABIERTOS]).lt("fecha_programada", lunes),
     filtros,
   ).order("fecha_programada").order("nombre_almacen").order("nombre_equipo").order("id").limit(tope);
   if (error) return { filas: [] as FilaLista[], total: 0, error: falla(error) };
@@ -76,10 +76,10 @@ export async function programaVencidos(pilar: Pilar, filtros: Omit<FiltrosProgra
  * total, por almacén y por responsable. Los porcentajes salen con cumplimiento() / porcentaje() de lib/programa.ts.
  */
 export async function resumenPrograma(
-  pilar: Pilar, desde: string, hasta: string, filtros: Omit<FiltrosPrograma, "estatus"> = {},
+  desde: string, hasta: string, filtros: Omit<FiltrosPrograma, "estatus"> = {},
 ): Promise<{ resumen: ResumenPrograma | null; error: FallaPrograma | null }> {
   const { data, error } = await (await createClient()).rpc("resumen_programa", {
-    p_pilar: pilar, p_desde: desde, p_hasta: hasta,
+    p_desde: desde, p_hasta: hasta,
     p_almacen: esUuid(filtros.almacen) ? filtros.almacen : null,
     p_responsable: esUuid(filtros.responsable) ? filtros.responsable : null,
   });
@@ -88,14 +88,13 @@ export async function resumenPrograma(
   return { resumen: data as ResumenPrograma, error: null };
 }
 
-/** A quién se le puede asignar un servicio del pilar: técnicos y supervisores activos con ese pilar. */
-export async function responsablesPrograma(pilar: Pilar) {
+/** A quién se le puede asignar un servicio: técnicos y supervisores activos de la empresa (RLS). */
+export async function responsablesPrograma() {
   const { data } = await (await createClient())
     .from("usuarios_perfiles")
     .select("id, nombre, rol")
     .in("rol", ["tecnico", "supervisor"])
     .eq("activo", true)
-    .contains("pilares", [pilar])
     .order("nombre");
   return (data ?? []) as { id: string; nombre: string; rol: Extract<Rol, "tecnico" | "supervisor"> }[];
 }

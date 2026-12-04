@@ -3,7 +3,7 @@
 //  · el traductor del formato CABLOMTO-F01 (este archivo): una fila por activo con almacén, número SAP,
 //    denominación, su plan por frecuencia (1M…12M), lanzamientos, horas y el calendario semanal;
 //  · la plantilla Factory (lib/plantillaFactory.ts): una fila por activo y frecuencia, con columnas fijas.
-// No guarda nada. Sirve igual para Infraestructura, Críticos, Móviles o cualquier pilar.
+// No guarda nada. Sirve igual para cualquier programa de cualquier planta.
 
 export const FRECUENCIAS = ["1M", "2M", "3M", "4M", "6M", "12M"] as const;
 export type Frecuencia = (typeof FRECUENCIAS)[number];
@@ -554,14 +554,14 @@ export type Carga = {
 
 /**
  * Arma lo que se manda a la base: solo activos de almacenes empatados; un SAP o una clave repetidos se conservan en
- * su primera aparición. El consecutivo de los activos sin SAP es su clave (INF-784) solo si no se repite en el
- * archivo: en Móviles cada almacén numera desde 1, y ahí esos activos se reconocen por almacén y nombre.
+ * su primera aparición. El consecutivo de los activos sin SAP es su clave (SRV-784) solo si no se repite en el
+ * archivo: si cada almacén numera desde 1, esos activos se reconocen por almacén y nombre.
  */
 /** Andenes y pasillos que la persona captura en la revisión, por almacén del archivo; mandan sobre lo leído. */
 export type AjustesFicha = Record<string, { andenes?: number; pasillos?: number }>;
 
 export function armarCarga(
-  l: Lectura, empates: Record<string, string>, hoy: string, archivo: string, pilar = "", ajustesFicha: AjustesFicha = {},
+  l: Lectura, empates: Record<string, string>, hoy: string, archivo: string, ajustesFicha: AjustesFicha = {},
 ): { carga: Carga; sinAlmacen: number; sapQuitados: number; clavesQuitadas: number; ajustesIgnorados: string[] } {
   const vistos = new Set<string>(), claves = new Set<string>();
   const consecutivos = l.activos.filter((a) => a.sinSap && /^\d+$/.test(a.sap)).map((a) => Number(a.sap));
@@ -580,9 +580,9 @@ export function armarCarga(
     if (clave && claves.has(clave)) { clave = null; clavesQuitadas++; }
     if (clave) claves.add(clave);
     const cons = consUnico && a.sinSap && /^\d+$/.test(a.sap) ? Number(a.sap) : null;
-    // Un servicio no se da de alta en SAP: su clave hace de número (INF-11) y no queda como pendiente
+    // Un servicio no se da de alta en SAP: su clave hace de número (SRV-11) y no queda como pendiente
     if (!sap && esServicio(a.denominacion)) {
-      const propia = clave ?? (cons !== null && pilar ? `${pilar.slice(0, 3).toUpperCase()}-${cons}` : null);
+      const propia = clave ?? (cons !== null ? `SRV-${cons}` : null);
       if (propia && !vistos.has(propia)) { sap = propia; vistos.add(propia); }
     }
     activos.push({ i, alm, sap, cons, clave, nombre: a.denominacion, cat: a.categoria });
@@ -599,7 +599,7 @@ export function armarCarga(
     n: p.nombre, d: p.cada_dias, t: p.tareas ?? (p.codigos.length ? `Códigos de plan SAP: ${p.codigos.join(", ")}` : ""),
   }));
   // La ficha solo se actualiza desde archivos que describen la nave (andenes o pasillos), o si la persona la
-  // ajustó en la revisión: así un programa de otro pilar no borra lo que dejó el de Infraestructura.
+  // ajustó en la revisión: así un programa que no describe la nave no borra lo que ya tenía la ficha.
   const ajustesIgnorados: string[] = [];
   const ajuste = (almacen: string) => {
     const a = ajustesFicha[almacen];

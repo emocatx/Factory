@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
-import { esPilar, etiquetaRol, ROLES_GESTORES, rolesQueOtorga, veTodosLosPilares } from "@/lib/catalogos";
+import { etiquetaRol, ROLES_GESTORES, rolesQueOtorga } from "@/lib/catalogos";
 import { randomInt } from "node:crypto";
-import type { Pilar, Rol } from "@/lib/tipos";
+import type { Rol } from "@/lib/tipos";
 
 /** Máximo de personas por alta en lote (también cuida el límite de correos de Supabase). */
 const MAX_LOTE = 20;
@@ -16,8 +16,6 @@ function volver(msg: string, error = false): never {
   redirect(`/usuarios?${error ? "error" : "ok"}=${encodeURIComponent(msg)}`);
 }
 
-const leerPilares = (form: FormData) => form.getAll("pilares").map(String).filter(esPilar) as Pilar[];
-
 /** Uno o varios correos separados por coma, punto y coma, espacio o renglón; sin repetidos. */
 function leerCorreos(form: FormData) {
   const crudo = String(form.get("correo") ?? "").toLowerCase();
@@ -26,15 +24,12 @@ function leerCorreos(form: FormData) {
 const correoValido = (c: string) => /^\S+@\S+\.\S+$/.test(c);
 
 /**
- * Valida rol y pilares contra lo que quien da de alta puede otorgar: altas en cascada y, salvo
- * administrador y gerente, solo con sus propios pilares. Devuelve el error o null.
+ * Valida el rol contra lo que quien da de alta puede otorgar (altas en cascada). Devuelve el error o null.
  * (La clave de servicio se salta el RLS, así que esta es la regla que protege el alta.)
  */
-function errorDeAlta(quien: Rol, misPilares: Pilar[], rol: Rol, pilares: Pilar[]) {
+function errorDeAlta(quien: Rol, rol: Rol) {
   const puede = rolesQueOtorga(quien);
   if (!puede.includes(rol)) return `Como ${etiquetaRol(quien).toLowerCase()} puedes dar de alta: ${puede.map((r) => etiquetaRol(r).toLowerCase()).join(", ")}.`;
-  if (rol !== "admin" && rol !== "gerente" && pilares.length === 0) return "Marca al menos un pilar para este usuario.";
-  if (!veTodosLosPilares(quien) && pilares.some((p) => !misPilares.includes(p))) return "Solo puedes asignar los pilares que tú tienes.";
   return null;
 }
 
@@ -47,14 +42,13 @@ function servicio() {
 }
 
 export async function invitarUsuario(form: FormData) {
-  const { perfil, pilares: misPilares } = await exigirRol(ROLES_GESTORES);
+  const { perfil } = await exigirRol(ROLES_GESTORES);
   const correos = leerCorreos(form);
   const nombre = String(form.get("nombre") ?? "").trim();
   const rol = String(form.get("rol") ?? "tecnico") as Rol;
-  const pilares = leerPilares(form);
   if (!correos.length || correos.some((c) => !correoValido(c))) volver("Escribe correos válidos, por ejemplo nombre@empresa.com", true);
   if (correos.length > MAX_LOTE) volver(`Máximo ${MAX_LOTE} personas por alta.`, true);
-  const err = errorDeAlta(perfil.rol, misPilares, rol, pilares);
+  const err = errorDeAlta(perfil.rol, rol);
   if (err) volver(err, true);
 
   const admin = servicio();
@@ -62,7 +56,7 @@ export async function invitarUsuario(form: FormData) {
 
   const enviadas: string[] = [];
   for (const correo of correos) {
-    // tenant_id, rol y pilares van en app_metadata (solo editable con service role), nunca en user_metadata.
+    // tenant_id y rol van en app_metadata (solo editable con service role), nunca en user_metadata.
     const { data, error } = await admin.auth.admin.inviteUserByEmail(correo, {
       data: { nombre: correos.length === 1 ? nombre : "" },
       redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/confirmar`,
@@ -76,7 +70,7 @@ export async function invitarUsuario(form: FormData) {
       volver(`${enviadas.length ? `Enviadas: ${enviadas.join(", ")}. ` : ""}No se pudo invitar a ${correo}: ${motivo}`, true);
     }
     const { error: e2 } = await admin.auth.admin.updateUserById(data.user.id, {
-      app_metadata: { tenant_id: perfil.tenant_id, rol, pilares },
+      app_metadata: { tenant_id: perfil.tenant_id, rol },
     });
     if (e2) volver(e2.message, true);
     // El trigger corre en el INSERT (antes de tener app_metadata), así que aseguramos el perfil aquí.
@@ -86,7 +80,6 @@ export async function invitarUsuario(form: FormData) {
       nombre: (correos.length === 1 && nombre) || correo.split("@")[0],
       correo,
       rol,
-      pilares,
     });
     if (e3) volver(e3.message, true);
     enviadas.push(correo);
@@ -95,19 +88,18 @@ export async function invitarUsuario(form: FormData) {
 }
 
 export async function actualizarUsuario(form: FormData) {
-  const { perfil, pilares: misPilares } = await exigirRol(ROLES_GESTORES);
+  const { perfil } = await exigirRol(ROLES_GESTORES);
   const id = String(form.get("id"));
   const rol = String(form.get("rol")) as Rol;
   const activo = form.get("activo") === "on";
-  const pilares = leerPilares(form);
   if (id === perfil.id) volver(perfil.rol === "admin" && (rol !== "admin" || !activo) ? "No puedes quitarte tu propio rol de administrador" : "Tu propio rol lo cambia un administrador", true);
-  const err = errorDeAlta(perfil.rol, misPilares, rol, pilares);
+  const err = errorDeAlta(perfil.rol, rol);
   if (err) volver(err, true);
 
   // RLS decide qué filas puede tocar cada quien (perfiles_update y perfiles_update_jerarquia);
   // si no devolvió fila, no tenía permiso sobre esa persona.
-  const { data, error } = await (await createClient()).from("usuarios_perfiles").update({ rol, activo, pilares }).eq("id", id).select("id");
-  if (error) volver(error.message.includes("row-level security") ? "No tienes permiso para dar ese rol o esos pilares." : error.message, true);
+  const { data, error } = await (await createClient()).from("usuarios_perfiles").update({ rol, activo }).eq("id", id).select("id");
+  if (error) volver(error.message.includes("row-level security") ? "No tienes permiso para dar ese rol." : error.message, true);
   if (!data?.length) volver("No tienes permiso para modificar a esta persona.", true);
   volver("Usuario actualizado");
 }
@@ -124,17 +116,16 @@ function claveTemporal() {
 /**
  * Alta sin correo: crea una o varias cuentas con contraseña temporal (o adopta una cuenta ya
  * registrada que aún no pertenece a ninguna organización) y las liga a la organización con su rol
- * y pilares. En su primer ingreso se les pide cambiar la contraseña.
+ En su primer ingreso se les pide cambiar la contraseña.
  */
 export async function crearConContrasena(_: EstadoAlta, form: FormData): Promise<EstadoAlta> {
-  const { perfil, pilares: misPilares } = await exigirRol(ROLES_GESTORES);
+  const { perfil } = await exigirRol(ROLES_GESTORES);
   const correos = leerCorreos(form);
   const nombreUnico = String(form.get("nombre") ?? "").trim();
   const rol = String(form.get("rol") ?? "tecnico") as Rol;
-  const pilares = leerPilares(form);
   if (!correos.length || correos.some((c) => !correoValido(c))) return { error: "Escribe correos válidos, por ejemplo nombre@empresa.com" };
   if (correos.length > MAX_LOTE) return { error: `Máximo ${MAX_LOTE} personas por alta.` };
-  const err = errorDeAlta(perfil.rol, misPilares, rol, pilares);
+  const err = errorDeAlta(perfil.rol, rol);
   if (err) return { error: err };
 
   const admin = servicio();
@@ -145,7 +136,7 @@ export async function crearConContrasena(_: EstadoAlta, form: FormData): Promise
   for (const correo of correos) {
     const nombre = (correos.length === 1 && nombreUnico) || correo.split("@")[0];
     const clave = claveTemporal();
-    const meta = { tenant_id: perfil.tenant_id, rol, pilares, cambiar_contrasena: true };
+    const meta = { tenant_id: perfil.tenant_id, rol, cambiar_contrasena: true };
     const { data: existente } = await admin.rpc("buscar_usuario_auth", { p_correo: correo });
     const fila = (existente as { id: string; tenant_id: string | null }[] | null)?.[0];
     let id: string;
@@ -163,7 +154,7 @@ export async function crearConContrasena(_: EstadoAlta, form: FormData): Promise
       id = data.user.id;
     }
 
-    const { error: e2 } = await admin.from("usuarios_perfiles").upsert({ id, tenant_id: perfil.tenant_id, nombre, correo, rol, pilares, activo: true });
+    const { error: e2 } = await admin.from("usuarios_perfiles").upsert({ id, tenant_id: perfil.tenant_id, nombre, correo, rol, activo: true });
     if (e2) { fallidas.push(`${correo} (${e2.message})`); continue; }
     cuentas.push({ correo, clave });
   }

@@ -13,7 +13,7 @@ import {
   ALMACENES_ELEGIDOS, CAMPOS, faltantes, filaEncabezados, firmaEncabezados, leerPlantilla, mapeoAutomatico, mapeoParaGuardar, plantillaXlsx,
   type Campo, type Mapeo, type MapeosGuardados,
 } from "@/lib/plantillaFactory";
-import type { Simulacion } from "@/app/(app)/p/[pilar]/planes/acciones";
+import type { Simulacion } from "@/app/(app)/(general)/planes/acciones";
 import { guardarFichaAlmacen } from "@/app/(app)/(general)/configuracion/acciones";
 import { Barra } from "@/components/ui";
 import type { Validacion } from "@/lib/validarEquipos";
@@ -57,13 +57,12 @@ async function leer(archivo: File): Promise<Fuente | "sin-encabezados" | null> {
   return fila < 0 ? "sin-encabezados" : { archivo: archivo.name, tipo: "tabla", tabla, fila };
 }
 
-export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, validar, recordar: recordarEnEmpresa }: {
-  pilar: string;
+export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, recordar: recordarEnEmpresa }: {
   almacenes: Almacen[];
   mapeos: MapeosGuardados;
-  cargar: (pilar: string, carga: Carga) => Promise<Respuesta>;
-  simular: (pilar: string, carga: Carga) => Promise<Respuesta & { simulacion?: Simulacion }>;
-  validar: (pilar: string, activos: Carga["activos"]) => Promise<Respuesta & { validacion?: Validacion }>;
+  cargar: (carga: Carga) => Promise<Respuesta>;
+  simular: (carga: Carga) => Promise<Respuesta & { simulacion?: Simulacion }>;
+  validar: (activos: Carga["activos"]) => Promise<Respuesta & { validacion?: Validacion }>;
   recordar: (firma: string | null, mapeo: Partial<Record<Campo, string>> | null, almacenes: Record<string, string>) => Promise<Respuesta>;
 }) {
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
@@ -104,8 +103,8 @@ export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, va
   }, [lectura]);
   const filtrados = useMemo(() => (lectura?.activos ?? []).filter((a) => (!filtroAlm || a.almacen === filtroAlm) && (!filtroCat || a.categoria === filtroCat)), [lectura, filtroAlm, filtroCat]);
   const nombreAlm = (id: string) => almacenes.find((a) => a.id === id)?.nombre;
-  const preparado = useMemo(() => (lectura && !sinEmpatar ? armarCarga(lectura, empates, hoy, fuente?.archivo ?? "", pilar, ajustes) : null),
-    [lectura, empates, sinEmpatar, hoy, fuente, pilar, ajustes]);
+  const preparado = useMemo(() => (lectura && !sinEmpatar ? armarCarga(lectura, empates, hoy, fuente?.archivo ?? "", ajustes) : null),
+    [lectura, empates, sinEmpatar, hoy, fuente, ajustes]);
   const fechas = useMemo(() => (preparado ? resumenFechas(preparado.carga) : null), [preparado]);
   const problemas = useMemo(() => [...(lectura?.problemas ?? [])].sort((a, b) => NIVEL[a.nivel].orden - NIVEL[b.nivel].orden), [lectura]);
   // Almacenes del archivo a los que les falta un dato de la nave, para resaltarlos en la tabla
@@ -128,11 +127,11 @@ export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, va
   useEffect(() => {
     if (!carga || sim?.carga === carga) return;
     let vigente = true;
-    simular(pilar, carga)
+    simular(carga)
       .catch(() => ({ ok: false, mensaje: "No se pudo simular la carga. Revisa tu conexión." }))
       .then((r) => { if (vigente) setSim({ carga, r }); });
     return () => { vigente = false; };
-  }, [carga, sim, simular, pilar]);
+  }, [carga, sim, simular]);
   const simulacion = sim && sim.carga === carga ? sim.r : null;
 
   // En Revisar se comparan los equipos del archivo con los de Factory (solo lectura); espera a que dejen de cambiar los almacenes
@@ -142,12 +141,12 @@ export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, va
     if (!activosCarga || val?.activos === activosCarga) return;
     let vigente = true;
     const t = setTimeout(() => {
-      validar(pilar, activosCarga)
+      validar(activosCarga)
         .catch(() => ({ ok: false, mensaje: "No se pudo comparar con los equipos de Factory. Revisa tu conexión." }))
         .then((r) => { if (vigente) setVal({ activos: activosCarga, r }); });
     }, 400);
     return () => { vigente = false; clearTimeout(t); };
-  }, [activosCarga, val, validar, pilar]);
+  }, [activosCarga, val, validar]);
   const validacion = val && val.activos === activosCarga ? val.r : null;
 
   function reiniciar() {
@@ -175,9 +174,9 @@ export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, va
   }
 
   function descargarPlantilla() {
-    const url = URL.createObjectURL(plantillaXlsx(pilar, almacenes.map((a) => a.nombre)));
+    const url = URL.createObjectURL(plantillaXlsx(almacenes.map((a) => a.nombre)));
     const a = document.createElement("a");
-    a.href = url; a.download = `plantilla-programa-${pilar}.xlsx`; a.click();
+    a.href = url; a.download = `plantilla-programa.xlsx`; a.click();
     URL.revokeObjectURL(url);
   }
 
@@ -185,7 +184,7 @@ export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, va
     if (!preparado) return;
     setResultado(null);
     iniciar(async () => {
-      const r = await cargar(pilar, preparado.carga);
+      const r = await cargar(preparado.carga);
       // lo capturado a mano queda como ficha manual: el siguiente programa ya no lo pisa
       if (r.ok && ajustados.length) {
         const fallas: string[] = [];
@@ -607,7 +606,6 @@ export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, va
                       <ul className="list-disc space-y-1 pl-5 text-[14px]">
                         {iguales > 0 && <li>{n(iguales)} {iguales === 1 ? "equipo ya está" : "equipos ya están"} en Factory igual que en el archivo: no cambian.</li>}
                         {fuera > 0 && <li>{n(fuera)} {fuera === 1 ? "equipo que ya está" : "equipos que ya están"} en Factory no {fuera === 1 ? "viene" : "vienen"} en el archivo: se {fuera === 1 ? "queda" : "quedan"} como {fuera === 1 ? "está" : "están"}.</li>}
-                        {s.sap_en_otro_pilar > 0 && <li>{n(s.sap_en_otro_pilar)} {s.sap_en_otro_pilar === 1 ? "activo trae un SAP que ya usa otro pilar: se carga" : "activos traen un SAP que ya usa otro pilar: se cargan"} sin SAP.</li>}
                         {preparado.sapQuitados > 0 && <li>{preparado.sapQuitados === 1 ? "1 activo con SAP repetido en el archivo se carga" : `${n(preparado.sapQuitados)} activos con SAP repetido en el archivo se cargan`} sin SAP.</li>}
                         {preparado.clavesQuitadas > 0 && <li>{preparado.clavesQuitadas === 1 ? "1 activo con clave repetida en el archivo se carga" : `${n(preparado.clavesQuitadas)} activos con clave repetida en el archivo se cargan`} sin clave.</li>}
                         {preparado.sinAlmacen > 0 && <li>{n(preparado.sinAlmacen)} activos de almacenes marcados “No cargar” se quedan fuera.</li>}
@@ -617,12 +615,12 @@ export function ImportarPrograma({ pilar, almacenes, mapeos, cargar, simular, va
                         )}
                         {s.programa && (
                           <li>
-                            Programa del pilar después de cargar: {n(s.programa.total)} fechas
+                            Programa después de cargar: {n(s.programa.total)} fechas
                             {s.programa.desde && s.programa.hasta ? `, del ${fechaCorta(s.programa.desde)} al ${fechaCorta(s.programa.hasta)}` : ""}.
                           </li>
                         )}
                         <li>
-                          Agenda del pilar después de cargar:{" "}
+                          Agenda después de cargar:{" "}
                           <span className={s.agenda.vencidos ? "font-medium text-paro-texto" : ""}>{n(s.agenda.vencidos)} servicios vencidos</span>,
                           {" "}{n(s.agenda.proximos_30)} en los próximos 30 días y {n(s.agenda.despues)} más adelante.
                         </li>

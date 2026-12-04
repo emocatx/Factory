@@ -1,0 +1,144 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { obtenerSesion } from "@/lib/sesion";
+import { puedeSolicitar } from "@/lib/catalogos";
+import { esUuid } from "@/lib/filtros";
+import type { Prioridad } from "@/lib/tipos";
+
+const PRIORIDADES_OK: string[] = ["baja", "media", "alta"];
+
+export type Resultado = { ok: true; mensaje: string; folio?: string } | { ok: false; error: string; campos?: Record<string, string> };
+
+function traducir(m: string): string {
+  if (m.includes("ordenes_equipo_abierta_unq")) return "Ese equipo ya está detenido con otra orden abierta. Libéralo primero desde Órdenes.";
+  if (m.includes("folio_ticket")) return "Ese folio ya existe en tu organización.";
+  if (m.includes("row-level security")) return "No tienes permiso para esta acción.";
+  if (m.includes("orden_cierre_completo")) return "Para cerrar hace falta el origen de falla.";
+  if (m.includes("orden_destino_valido")) return "Falta el equipo.";
+  if (m.includes("orden_fechas_validas")) return "La fecha de cierre no puede ser anterior al ingreso.";
+  return m;
+}
+
+function refrescar() {
+  revalidatePath("/", "layout");
+  revalidatePath("/");
+}
+
+// ------------------------------------------------------------------ registro
+export async function registrarSolicitud(d: {
+  folio: string;
+  id_almacen: string;
+  id_equipo: string;
+  id_origen: string;
+  prioridad: Prioridad;
+  fecha_ingreso: string;
+  solicitante_nombre: string;
+  solicitante_correo: string;
+  recibe_nombre: string;
+  descripcion: string;
+}): Promise<Resultado> {
+  const campos: Record<string, string> = {};
+  const { perfil } = await obtenerSesion();
+  if (!puedeSolicitar(perfil.rol)) return { ok: false, error: "No tienes permiso para registrar solicitudes." };
+  if (!esUuid(d.id_almacen)) campos.id_almacen = "Selecciona la planta.";
+  if (!esUuid(d.id_equipo)) campos.id_equipo = "Selecciona el equipo.";
+  if (d.id_origen && !esUuid(d.id_origen)) campos.id_origen = "Causa inválida.";
+  if (!PRIORIDADES_OK.includes(d.prioridad)) campos.prioridad = "Prioridad inválida.";
+  if (!d.solicitante_nombre.trim()) campos.solicitante_nombre = "Escribe quién solicita.";
+  if (!d.descripcion.trim()) campos.descripcion = "Describe la falla.";
+  if (d.folio && !/^[A-Za-z0-9][A-Za-z0-9 \-]{1,19}$/.test(d.folio.trim()))
+    campos.folio = "Solo letras, números, espacios y guiones (2 a 20).";
+  if (Object.keys(campos).length) return { ok: false, error: "Revisa los campos marcados.", campos };
+  const texto = (v: string, max: number) => v.trim().slice(0, max);
+
+  const supabase = await createClient();
+  if (d.folio.trim()) {
+    const { data: libre } = await supabase.rpc("folio_disponible", { p_folio: d.folio });
+    if (libre === false) return { ok: false, error: "Revisa los campos marcados.", campos: { folio: "Ese folio ya existe." } };
+  }
+  const { data, error } = await supabase
+    .from("ordenes_mantenimiento")
+    .insert({
+      folio_ticket: d.folio.trim() || null,
+      id_equipo: d.id_equipo,
+      id_almacen: d.id_almacen,
+      id_origen: d.id_origen || null,
+      prioridad: d.prioridad,
+      fecha_ingreso: d.fecha_ingreso || new Date().toISOString(),
+      solicitante_nombre: texto(d.solicitante_nombre, 200),
+      solicitante_correo: texto(d.solicitante_correo, 200) || null,
+      recibe_nombre: texto(d.recibe_nombre, 200) || null,
+      descripcion_falla: texto(d.descripcion, 2000),
+    })
+    .select("folio_ticket")
+    .single();
+  if (error) return { ok: false, error: traducir(error.message) };
+  refrescar();
+  return { ok: true, mensaje: "Solicitud registrada", folio: data.folio_ticket };
+}
+
+export async function validarFolio(folio: string): Promise<boolean> {
+  if (!folio.trim()) return true;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("folio_disponible", { p_folio: folio });
+  return data !== false;
+}
+
+// ------------------------------------------------------------------ flujo
+export async function asignarOrden(id: string, tecnico: string, prioridad: Prioridad): Promise<Resultado> {
+  if (!esUuid(id) || !esUuid(tecnico)) return { ok: false, error: "Elige a quién asignar." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("asignar_orden", { p_id_orden: id, p_tecnico: tecnico, p_prioridad: prioridad });
+  if (error) return { ok: false, error: traducir(error.message) };
+  refrescar();
+  return { ok: true, mensaje: "Orden asignada" };
+}
+
+export async function iniciarOrden(id: string): Promise<Resultado> {
+  if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("iniciar_orden", { p_id_orden: id });
+  if (error) return { ok: false, error: traducir(error.message) };
+  refrescar();
+  return { ok: true, mensaje: "Atención iniciada" };
+}
+
+export async function concluirOrden(id: string, d: {
+  id_origen: string;
+  id_modo: string;
+  notas: string;
+  fecha_cierre: string;
+}): Promise<Resultado> {
+  if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
+  const campos: Record<string, string> = {};
+  if (!d.id_modo) campos.id_modo = "Elige qué componente falló.";
+  if (!d.id_origen) campos.id_origen = "Elige la causa de la falla.";
+  if (Object.keys(campos).length) return { ok: false, error: "Faltan datos para cerrar.", campos };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("concluir_orden", {
+    p_id_orden: id,
+    p_id_origen: d.id_origen,
+    p_id_modo: d.id_modo,
+    p_id_almacen: null,
+    p_id_equipo: null,
+    p_notas: d.notas.trim() || null,
+    p_fecha_cierre: d.fecha_cierre || null,
+  });
+  if (error) return { ok: false, error: traducir(error.message) };
+  refrescar();
+  const o = data as { folio_ticket: string; tiempo_paro_horas: number };
+  return { ok: true, mensaje: `Orden ${o.folio_ticket} cerrada · ${Number(o.tiempo_paro_horas).toFixed(1)} h de paro` };
+}
+
+export async function cancelarOrden(id: string, motivo: string): Promise<Resultado> {
+  if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
+  if (!motivo.trim()) return { ok: false, error: "Escribe el motivo de la cancelación.", campos: { motivo: "Obligatorio." } };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancelar_orden", { p_id_orden: id, p_motivo: motivo });
+  if (error) return { ok: false, error: traducir(error.message) };
+  refrescar();
+  return { ok: true, mensaje: "Solicitud cancelada" };
+}

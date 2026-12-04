@@ -1,7 +1,7 @@
 "use client";
 
 // Escena 3D del home de Móviles (react-three-fiber). Se carga solo en escritorio y con carga diferida
-// (ver HomeMoviles): en celular no se descarga ni un byte de Three.js.
+// (ver HomeResumen): en celular no se descarga ni un byte de Three.js.
 // Vista general: todos los almacenes como edificios cerrados (geometría instanciada, muy ligera).
 // Al elegir uno se dibuja solo ese, por dentro, ampliado y con todos sus equipos.
 // Se dibuja a pedido (ver Movimiento.tsx): en reposo no gasta tarjeta gráfica.

@@ -3,10 +3,9 @@
 import { useCallback, useMemo } from "react";
 import { ImportarTabla, type ResultadoImport } from "@/components/ImportarTabla";
 
-export function ImportarEquipos({ pilar, almacenes, importar }: {
-  pilar: string;
+export function ImportarEquipos({ almacenes, importar }: {
   almacenes: string[];
-  importar: (pilar: string, filas: Record<string, string>[], crearAlmacenes: boolean) => Promise<ResultadoImport>;
+  importar: (filas: Record<string, string>[], crearAlmacenes: boolean) => Promise<ResultadoImport>;
 }) {
   const conocidos = useMemo(() => new Set(almacenes.map((a) => a.trim().replace(/\s+/g, " ").toLowerCase())), [almacenes]);
   const validar = useCallback((f: Record<string, string>, i: number, todas: Record<string, string>[]) => {
@@ -35,7 +34,7 @@ export function ImportarEquipos({ pilar, almacenes, importar }: {
         { clave: "almacen", etiqueta: "Almacén", requerida: true, alias: ["almacen", "cedis", "ubicacion", "ubicacion real", "sitio"], ejemplo: almacenes[0] ?? "CDN1" },
       ]}
       validar={validar}
-      importar={(filas, crear) => importar(pilar, filas, crear)}
+      importar={(filas, crear) => importar(filas, crear)}
       opcion={{ etiqueta: "Crear los almacenes que no existan", porDefecto: false }}
     />
   );

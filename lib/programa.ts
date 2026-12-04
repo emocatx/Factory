@@ -2,8 +2,6 @@
  * Programa de mantenimiento preventivo (tabla programa_mantenimiento, vista v_programa): estatus, tipos y semanas
  * ISO. Funciones puras, se pueden usar en el cliente; las consultas están en lib/programaDatos.ts.
  */
-import type { Pilar } from "./tipos";
-
 export const ESTATUS_PROGRAMA = ["programado", "asignado", "en_ejecucion", "completado", "reprogramado", "no_realizado"] as const;
 export type EstatusPrograma = (typeof ESTATUS_PROGRAMA)[number];
 export const esEstatusPrograma = (v: string): v is EstatusPrograma => (ESTATUS_PROGRAMA as readonly string[]).includes(v);
@@ -24,7 +22,7 @@ export const MAX_SERVICIOS = 2000;
 
 /** Una fila de v_programa. Fechas como "AAAA-MM-DD". */
 export type FilaPrograma = {
-  id: string; pilar: Pilar; id_plan: string; id_equipo: string;
+  id: string; id_plan: string; id_equipo: string;
   fecha_programada: string; fecha_original: string | null; fecha_plan: string;
   estatus: EstatusPrograma; id_responsable: string | null; responsable: string | null;
   fecha_realizada: string | null; motivo: string | null; origen: "programa-anual" | "manual";

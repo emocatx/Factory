@@ -4,9 +4,9 @@ import { useMemo, useState, useTransition } from "react";
 import { aFilas, leerArchivoTabla } from "@/lib/tabla";
 import { Desplegable } from "@/components/Desplegable";
 import { COLUMNAS_HISTORIAL, convertirHistorial, type Catalogo, type EquipoRef, type Fila, type OrdenFecha } from "@/lib/historial";
-import type { FallaImport } from "@/app/(app)/p/[pilar]/equipos/acciones";
+import type { FallaImport } from "@/app/(app)/(general)/equipos/acciones";
 
-type Importar = (pilar: string, fallas: FallaImport[]) => Promise<{ ok: boolean; mensaje: string; insertadas: number; omitidas: number }>;
+type Importar = (fallas: FallaImport[]) => Promise<{ ok: boolean; mensaje: string; insertadas: number; omitidas: number }>;
 
 const BLOQUE = 300;
 const fmt = (iso: string | null) => {
@@ -16,8 +16,7 @@ const fmt = (iso: string | null) => {
   return `${d}/${m}/${a} ${h.slice(0, 5)}`;
 };
 
-export function ImportarHistorial({ pilar, equipos, almacenes, origenes, modos, importar }: {
-  pilar: string;
+export function ImportarHistorial({ equipos, almacenes, origenes, modos, importar }: {
   equipos: EquipoRef[];
   almacenes: Catalogo[];
   origenes: Catalogo[];
@@ -66,7 +65,7 @@ export function ImportarHistorial({ pilar, equipos, almacenes, origenes, modos, 
       }));
       for (let i = 0; i < lote.length; i += BLOQUE) {
         setProgreso(`Importando ${Math.min(i + BLOQUE, lote.length)} de ${lote.length}…`);
-        const x = await importar(pilar, lote.slice(i, i + BLOQUE));
+        const x = await importar(lote.slice(i, i + BLOQUE));
         if (!x.ok) {
           setProgreso(undefined);
           return setRes({ ok: false, texto: `Se detuvo después de ${ins} importadas: ${x.mensaje}` });
