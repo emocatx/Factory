@@ -1,5 +1,5 @@
 /** Páginas con la barra lateral (ver app/(app)/(general)/layout.tsx). */
-export const SECCIONES = ["/resumen", "/ordenes", "/cerradas", "/registro", "/indicadores", "/analisis", "/planes", "/equipos", "/refacciones", "/historial", "/configuracion", "/usuarios"];
+export const SECCIONES = ["/resumen", "/ordenes", "/cerradas", "/registro", "/indicadores", "/analisis", "/planes", "/equipos", "/refacciones", "/almacen", "/historial", "/configuracion", "/usuarios"];
 export const conBarra = (ruta: string) => SECCIONES.some((g) => ruta === g || ruta.startsWith(g + "/"));
 
 /** Pantallas a las que se puede "regresar" con ?de=<clave> (ver components/Regreso.tsx). */
