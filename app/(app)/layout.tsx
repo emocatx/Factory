@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { obtenerSesion } from "@/lib/sesion";
-import { puedeAdministrar, puedeGestionarUsuarios } from "@/lib/catalogos";
+import { puedeAdministrar, puedeGestionarUsuarios, veHistorial } from "@/lib/catalogos";
 import { Marca } from "@/components/Marca";
 import { EnVivo } from "@/components/EnVivo";
 import { MenuUsuario } from "@/components/MenuUsuario";
@@ -10,7 +10,7 @@ import { Ancho } from "@/components/Ancho";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { perfil, tenant, tourVisto } = await obtenerSesion();
   const enlaces = [
-    { href: "/historial", texto: "Historial", ver: perfil.rol !== "operaciones" },
+    { href: "/historial", texto: "Historial", ver: veHistorial(perfil.rol) },
     { href: "/configuracion", texto: "Configuración", ver: puedeAdministrar(perfil.rol) },
     { href: "/usuarios", texto: "Usuarios", ver: puedeGestionarUsuarios(perfil.rol) },
   ].filter((e) => e.ver);

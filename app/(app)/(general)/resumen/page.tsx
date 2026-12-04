@@ -15,6 +15,7 @@ export default async function Resumen({
   const { tenant, perfil } = await obtenerSesion();
   // Operaciones no tiene Resumen (su espacio es Seguimiento), ni aunque escriba la dirección a mano.
   if (perfil.rol === "operaciones") redirect("/ordenes");
+  if (perfil.rol === "almacenista") redirect("/refacciones");
   const { periodo: pv, almacen } = await searchParams;
 
   // Dashboard general: planta 3D en escritorio, 2D en celular; de toda la empresa o del almacén elegido.
