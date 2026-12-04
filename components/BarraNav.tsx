@@ -141,8 +141,7 @@ export function BarraNav({ items, generales, abiertas, usuario, accion, espacios
  * del menú lateral (capa 40) ni del encabezado (capa 50).
  */
 export function ContenidoPrincipal({ children }: { children: React.ReactNode }) {
-  const ruta = usePathname();
-  const planta = ruta.endsWith("/resumen") || ruta === "/almacen";
+  const planta = usePathname().endsWith("/resumen");
   return (
     <div className={planta ? "isolate min-w-0" : "isolate min-w-0 lg:px-2 lg:pt-4"}>
       <Regreso />
