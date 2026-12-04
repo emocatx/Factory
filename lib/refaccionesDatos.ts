@@ -197,3 +197,29 @@ export async function salidasPorPlanta(dias = 30) {
   }
   return { porPlanta, falla: falla(error) };
 }
+
+/**
+ * Lo que entró y salió en los últimos días y los materiales que más salen, de toda la empresa o de una planta.
+ * Una sola lectura de movimientos para el resumen del almacén.
+ */
+export async function resumenMovimientos(almacen: string | undefined, dias = 30) {
+  const supabase = await createClient();
+  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  const [bod, mov] = await Promise.all([
+    supabase.from("bodegas").select("id_bodega, id_almacen"),
+    todasLasPaginas<{ id: string; id_bodega: string; id_material: string; tipo: string; cantidad: number }>((d, h) =>
+      supabase.from("movimientos_refaccion").select("id, id_bodega, id_material, tipo, cantidad").in("tipo", ["entrada", "salida", "devolucion"])
+        .gte("fecha", desde).order("fecha").order("id").range(d, h)),
+  ]);
+  const planta = new Map((bod.data ?? []).map((b) => [b.id_bodega as string, b.id_almacen as string]));
+  const r = { entradas: { piezas: 0, movs: 0 }, salidas: { piezas: 0, movs: 0 }, porMaterial: new Map<string, number>() };
+  for (const m of mov.data) {
+    if (esUuid(almacen) && planta.get(m.id_bodega) !== almacen) continue;
+    const piezas = Math.abs(Number(m.cantidad));
+    if (m.tipo === "salida") {
+      r.salidas.piezas += piezas; r.salidas.movs += 1;
+      r.porMaterial.set(m.id_material, (r.porMaterial.get(m.id_material) ?? 0) + piezas);
+    } else { r.entradas.piezas += piezas; r.entradas.movs += 1; }
+  }
+  return { ...r, falla: falla(bod.error ?? mov.error) };
+}
