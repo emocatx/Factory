@@ -30,7 +30,7 @@ function Elemento({ href, texto, clave, activo, etiqueta }: { href: string; text
     <Link href={href} aria-current={activo ? "page" : undefined} title={texto}
       className={`relative flex min-h-10 items-center gap-3 rounded-xl px-2.5 transition-colors ${activo ? "bg-papel text-tinta" : "text-suave hover:bg-papel hover:text-tinta"}`}>
       {/* marca de la sección activa en el borde */}
-      {activo && <span className="absolute -left-1.5 top-2 bottom-2 w-[3px] rounded-r-full bg-azul" aria-hidden="true" />}
+      {activo && <span className="absolute -left-1.5 top-2 bottom-2 w-[3px] rounded-r-full bg-marca" aria-hidden="true" />}
       <span className="shrink-0"><IconoSeccion clave={clave} chico /></span>
       <span className={`whitespace-nowrap text-[13px] ${VISIBLE} ${activo ? "font-semibold" : "font-medium"}`}>{texto}</span>
       {etiqueta && (

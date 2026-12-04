@@ -21,6 +21,7 @@
   --color-tinta: #1d1d1f;
   --color-suave: #6e6e73;      /* 4.6:1 sobre #f5f5f7, 5.1:1 sobre blanco */
   --color-azul: #0071e3;       /* botón principal */
+  --color-marca: #f26b1d;      /* naranja de marca: logotipo y marca del menú activo; nunca en botones ni enlaces (el naranja de estado es alerta) */
   --color-enlace: #0066cc;     /* enlaces de texto */
   --color-nuevo: #b64400;      /* etiqueta pequeña bajo iconos ("3 abiertas") */
 
@@ -63,7 +64,7 @@
 
 /*
  * Modo oscuro (el que se definió en el prototipo): carbón neutro, un tono más claro por capa,
- * acento menta solo en lo interactivo y los mismos estados (detenido, alerta, operando) más suaves.
+ * acento azul claro solo en lo interactivo y los mismos estados (detenido, alerta, operando) más suaves.
  * Se activa con <html data-tema="oscuro"> (cookie "tema", interruptor en el menú de cuenta).
  */
 :root[data-tema="oscuro"] {
@@ -74,8 +75,9 @@
   --color-borde: #2e3439;
   --color-tinta: #f2f4f3;
   --color-suave: #a3aba8;              /* 7.6:1 sobre #15181a */
-  --color-azul: #3dd6ac;
-  --color-enlace: #3dd6ac;
+  --color-azul: #5aaeff;               /* azul claro: acción (antes menta, que se confundía con el verde de "opera") */
+  --color-enlace: #5aaeff;
+  --color-marca: #ff7a2f;
   --color-nuevo: #ff8a8e;
   --color-paro: #ff5a5f;
   --color-paro-texto: #ff8a8e;
@@ -83,7 +85,7 @@
   --color-alerta: #fb923c;
   --color-alerta-texto: #fdba74;
   --color-alerta-suave: #3a2212;
-  --color-ok: #4ade80;                 /* verde de estado; el menta queda solo para acción y selección */
+  --color-ok: #4ade80;                 /* verde de estado; el azul claro queda solo para acción y selección */
   --color-ok-texto: #86efac;
   --color-ok-suave: #10301c;
   --color-info-texto: #9db8ff;
@@ -95,8 +97,8 @@
   --color-vidrio-brillo: rgb(255 255 255 / 0.07);
   --color-vidrio-sombra: rgb(0 0 0 / 0.45);
   --color-sobre-tinta: #0b0c0d;
-  --color-sobre-azul: #06140f;
-  --color-azul-hover: #5be0bb;
+  --color-sobre-azul: #04101f;
+  --color-azul-hover: #7dbbff;
   --color-tinta-hover: #d9dedc;
   --color-sec-hover: #2a2f33;
   --color-paro-hover: #4a2226;
