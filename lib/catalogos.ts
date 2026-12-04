@@ -35,8 +35,9 @@ export const puedeAlmacen = (r: Rol) => ROLES_ALMACEN.includes(r);
 /** Registrar movimientos y dar de alta o editar materiales. Debe coincidir con las políticas y funciones de la base. */
 export const puedeMoverAlmacen = (r: Rol) => puedeAlmacen(r);
 /**
- * Bandera de publicación del módulo de refacciones: mientras sea false, la sección no aparece en el menú
- * (la ruta /refacciones ya funciona para quien tenga permiso). Cambiar a true al publicarlo.
+ * Bandera de publicación del módulo de refacciones: mientras sea false, la sección solo aparece en el menú del
+ * administrador (para probarla); los demás roles no la ven. La ruta /refacciones ya funciona para quien tenga
+ * permiso. Cambiar a true al publicarlo a todos.
  */
 export const REFACCIONES_VISIBLES = false;
 /** Quienes ven Historial en el menú: Operaciones y el almacenista tienen su propio espacio. */
@@ -82,7 +83,7 @@ export function pestanas(rol: Rol) {
     { href: `${base}/analisis`, texto: "Análisis de falla" },
     { href: `${base}/planes`, texto: "Planes" },
   ];
-  if (REFACCIONES_VISIBLES && puedeAlmacen(rol)) t.push({ href: `${base}/refacciones`, texto: "Refacciones" });
+  if ((REFACCIONES_VISIBLES || rol === "admin") && puedeAlmacen(rol)) t.push({ href: `${base}/refacciones`, texto: "Refacciones" });
   if (puedeAdministrar(rol)) t.push({ href: `${base}/equipos`, texto: "Equipos" });
   return t;
 }
