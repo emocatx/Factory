@@ -47,7 +47,7 @@ function Medidor({ etiqueta, texto, meta, frac, tono, href }: { etiqueta: string
   return (
     <Link href={href} className={`flex items-center gap-3 p-2.5 pr-4 transition-colors hover:bg-vidrio-fuerte ${VIDRIO}`}>
       <svg viewBox="0 0 64 64" className="h-14 w-14 shrink-0" aria-hidden="true">
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-panel-2" strokeDasharray={`${arco} ${c}`} transform="rotate(135 32 32)" />
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-borde" strokeDasharray={`${arco} ${c}`} transform="rotate(135 32 32)" />
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className={`${trazo} transition-[stroke-dasharray] duration-500`} strokeDasharray={`${arco * f} ${c}`} transform="rotate(135 32 32)" />
       </svg>
       <span className="min-w-0 flex-1">
@@ -261,7 +261,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
   const panelFlota = (
     <div className={`p-5 ${VIDRIO}`} aria-live="polite" data-tour="flota">
       <div className="flex items-center gap-2">
-        <h2 className="flex-1 text-[15px] font-semibold">{alm ? `Equipos en ${alm.nombre}` : "Equipos en flota"}</h2>
+        <h2 className="flex-1 text-[15px] font-semibold">{alm ? `Equipos en ${alm.nombre}` : "Equipos"}</h2>
         {alm && <button type="button" onClick={() => elegir(null)} className="chip cursor-pointer bg-papel text-tinta hover:bg-panel-2" aria-label="Quitar filtro de almacén">{alm.nombre} ×</button>}
       </div>
       <p className="mt-1 text-[38px] font-semibold leading-none tracking-tight tabular-nums">{num(v.total)}</p>
@@ -275,7 +275,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
           className="-mx-2 grid w-[calc(100%+16px)] cursor-pointer grid-cols-[12px_1fr_44px_52px_10px] items-center gap-1 rounded-xl bg-paro-suave px-2 py-1 text-left hover:bg-paro-hover">
           <span className="h-2 w-2 rounded-full bg-paro" /><span className="text-paro-texto">En Mantto</span><span className="text-right tabular-nums">{v.paro}</span><span className="text-right tabular-nums">{pct(pTaller)}</span><span className="text-suave" aria-hidden="true">›</span>
         </button>
-        <div className="grid grid-cols-[12px_1fr_44px_52px] items-center gap-1 py-1"><span className="h-2 w-2 rounded-full bg-renta" /><dt className="text-suave">Renta / leasing</dt><dd className="text-right tabular-nums">{v.externos}</dd><dd className="text-right tabular-nums">{pct(pExt)}</dd></div>
+        <div className="grid grid-cols-[12px_1fr_44px_52px] items-center gap-1 py-1"><span className="h-2 w-2 rounded-full bg-suave" /><dt className="text-suave">En renta</dt><dd className="text-right tabular-nums">{v.externos}</dd><dd className="text-right tabular-nums">{pct(pExt)}</dd></div>
       </dl>
       <button type="button" onClick={() => setTaller(true)} aria-haspopup="dialog" className="enlace mt-3 cursor-pointer text-[14px]">Ver equipos en Mantto ›</button>
     </div>

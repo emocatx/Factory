@@ -30,9 +30,9 @@
   --color-paro: #e5484d;
   --color-paro-texto: #b3262b;
   --color-paro-suave: #fdecec;
-  --color-alerta: #c2410c;      /* naranja: alerta (distinto del ámbar de renta) */
-  --color-alerta-texto: #9a3412;
-  --color-alerta-suave: #ffedd5;
+  --color-alerta: #d97706;      /* ámbar único: atención y renta (el naranja se retiró: se confundía con el rojo y el amarillo) */
+  --color-alerta-texto: #92400e;
+  --color-alerta-suave: #fef3c7;
   --color-ok: #1f9d55;          /* verde: opera / bien (el mismo de los equipos en 3D) */
   --color-ok-texto: #166534;
   --color-ok-suave: #e6f6ec;
@@ -55,7 +55,7 @@
   --color-placeholder: #86868b;
   --color-borde-hover: #8e8e93;
   --color-borde-campo: #8e8e93;        /* contorno de campos (3.3:1 contra blanco) */
-  --color-renta: #a16207;               /* ámbar: equipos de renta (4.9:1 sobre blanco) */
+  --color-renta: #d97706;               /* el mismo ámbar de alerta: equipos de renta en el 3D */
   --color-reja: #f0f0f2;               /* rejilla de gráficas */
 
   /* Movimiento: salida fuerte para lo que entra o sale, sin "ease-in" en la interfaz */
@@ -82,9 +82,9 @@
   --color-paro: #ff5a5f;
   --color-paro-texto: #ff8a8e;
   --color-paro-suave: #3a1c1f;
-  --color-alerta: #fb923c;
-  --color-alerta-texto: #fdba74;
-  --color-alerta-suave: #3a2212;
+  --color-alerta: #fbbf24;
+  --color-alerta-texto: #fcd34d;
+  --color-alerta-suave: #33290c;
   --color-ok: #4ade80;                 /* verde de estado; el azul claro queda solo para acción y selección */
   --color-ok-texto: #86efac;
   --color-ok-suave: #10301c;
@@ -105,7 +105,7 @@
   --color-placeholder: #6f7774;
   --color-borde-hover: #4a5257;
   --color-borde-campo: #626b70;
-  --color-renta: #facc15;
+  --color-renta: #fbbf24;
   --color-reja: #23282b;
 }
 

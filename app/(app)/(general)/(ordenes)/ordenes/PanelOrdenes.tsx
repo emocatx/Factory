@@ -38,7 +38,7 @@ export function PanelOrdenes(props: Props) {
   if (ordenes.length === 0) {
     return (
       <Vacio titulo="No hay órdenes abiertas">
-        Toda la flota está operando con estos filtros.
+        Todos los equipos están operando con estos filtros.
       </Vacio>
     );
   }
