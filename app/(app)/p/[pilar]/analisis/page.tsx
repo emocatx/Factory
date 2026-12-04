@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { sesionDePilar } from "@/lib/sesion";
 import { catalogosPilar } from "@/lib/datos";
 import { esUuid, ordenesDelAlmacen, PERIODO_DEFECTO, rangoPeriodo } from "@/lib/filtros";
-import { infoPilar } from "@/lib/catalogos";
 import { fechaHora, horas } from "@/lib/formato";
 import { Encabezado, Seccion, Segmentado, Vacio } from "@/components/ui";
 import { BarraFiltros } from "@/components/BarraFiltros";
@@ -34,7 +33,6 @@ export default async function Analisis({ params, searchParams }: { params: Promi
   const metrica: Metrica = f.metrica === "fallas" ? "fallas" : "horas";
   const cruce = f.cruce === "causa" ? "causa" : "modo";
   const porLinea = pilar === "dorsales" && !linea;
-  const info = infoPilar(pilar);
   const unidad = porLinea ? "línea" : "equipo";
 
   const supabase = await createClient();
@@ -63,7 +61,7 @@ export default async function Analisis({ params, searchParams }: { params: Promi
     cat.lineas.find((l) => l.id_linea === linea)?.nombre_linea,
     almacenes.find((a) => a.id_almacen === almacen)?.nombre_almacen,
     equipo ? cat.equipos.find((e) => e.id_equipo === equipo)?.nombre_equipo ?? "Un equipo" : null,
-  ].filter(Boolean).join(" · ") || (pilar === "dorsales" ? "Todas las líneas" : info.etiqueta);
+  ].filter(Boolean).join(" · ") || (pilar === "dorsales" ? "Todas las líneas" : "Todos los equipos");
   const qs = (extra: Partial<Filtros>) =>
     "?" + new URLSearchParams(Object.entries({ ...f, ...extra }).filter(([, v]) => v) as [string, string][]).toString();
 

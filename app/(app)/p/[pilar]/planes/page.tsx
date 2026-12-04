@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sesionDePilar } from "@/lib/sesion";
 import { catalogosPilar, todasLasPaginas } from "@/lib/datos";
 import { esUuid } from "@/lib/filtros";
-import { infoPilar, puedeAsignar } from "@/lib/catalogos";
+import { puedeAsignar } from "@/lib/catalogos";
 import { aDia, etiquetaTipo, familia, frecuencia, hoyMx, nTareas, ocurrencias, sumarDias } from "@/lib/planes";
 import { hallazgosDe } from "@/lib/hallazgosDatos";
 import { Encabezado, Seccion, Segmentado, Tarjeta } from "@/components/ui";
@@ -62,7 +62,7 @@ export default async function Planes({
   // Alcance: un almacén o todo el pilar.
   const equipos = almacen ? cat.equipos.filter((e) => e.id_almacen === almacen) : cat.equipos;
   const asig = almacen ? todas.filter((a) => a.id_almacen === almacen) : todas;
-  const nombreAlcance = cat.almacenes.find((a) => a.id_almacen === almacen)?.nombre_almacen ?? infoPilar(pilar).etiqueta;
+  const nombreAlcance = cat.almacenes.find((a) => a.id_almacen === almacen)?.nombre_almacen ?? "Todas las plantas";
   const porAlmacen = new Map<string, number>();
   for (const e of cat.equipos) porAlmacen.set(e.id_almacen, (porAlmacen.get(e.id_almacen) ?? 0) + 1);
   const opcionesAlmacen = [
@@ -112,7 +112,7 @@ export default async function Planes({
 
   return (
     <>
-      <Encabezado titulo="Planes de mantenimiento" sub={`Preventivos e inspecciones de ${infoPilar(pilar).etiqueta}, por almacén.`}>
+      <Encabezado titulo="Planes de mantenimiento" sub={"Preventivos e inspecciones, por almacén."}>
         <SelectorAlmacen valor={almacen} vista={vista} opciones={opcionesAlmacen} />
         {segmentado(vista)}
       </Encabezado>

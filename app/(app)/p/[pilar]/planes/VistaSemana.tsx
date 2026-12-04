@@ -7,7 +7,7 @@ import {
   cumplimiento, cumplimientoATiempo, esEstatusPrograma, ETIQUETA_ESTATUS, porcentaje, rangoSemana, semanaDe,
   ESTATUS_PROGRAMA, type EstatusPrograma, type MetricasPrograma,
 } from "@/lib/programa";
-import { infoPilar, puedeAsignar } from "@/lib/catalogos";
+import { puedeAsignar } from "@/lib/catalogos";
 import { Aviso, Barra, Encabezado, Kpi, Vacio } from "@/components/ui";
 import { Desplegable } from "@/components/Desplegable";
 import { FormFiltros } from "@/components/FormFiltros";
@@ -55,7 +55,7 @@ export async function VistaSemana({ pilar, perfil, f, segmentado }: {
     estatus === "abiertos" || estatus === "vencidos" ? ABIERTOS : estatus ? [estatus as EstatusPrograma] : undefined;
 
   const anio = +hoy.slice(0, 4);
-  const sub = `Programa semanal de ${infoPilar(pilar).etiqueta}: qué toca, quién lo hace y qué falta.`;
+  const sub = "Programa semanal: qué toca, quién lo hace y qué falta.";
   // Los vencidos van arriba de la semana actual (en otra semana se repetirían o no vendrían al caso), salvo que el
   // filtro de estatus pida algo que no puede estar vencido o un estatus abierto en particular.
   const conVencidos = esActual && (estatus === "" || estatus === "abiertos" || estatus === "vencidos");

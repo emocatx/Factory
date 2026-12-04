@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
 import { Encabezado, ChipEstado, Segmentado, Vacio } from "@/components/ui";
-import { ESTADOS, etiquetaPilar, PILARES } from "@/lib/catalogos";
+import { ESTADOS } from "@/lib/catalogos";
 import { fechaHora, horas } from "@/lib/formato";
 import type { EventoBitacora, Linea, OrdenDetalle } from "@/lib/tipos";
 import { Desplegable } from "@/components/Desplegable";
@@ -11,7 +11,7 @@ export const metadata = { title: "Historial" };
 
 const POR_PAGINA = 50;
 
-type Filtros = { vista?: string; mes?: string; semana?: string; linea?: string; estado?: string; pilar?: string; p?: string };
+type Filtros = { vista?: string; mes?: string; semana?: string; linea?: string; estado?: string; p?: string };
 
 /** "2026-W42" → [lunes, lunes siguiente] en UTC-ish (fechas YYYY-MM-DD) */
 function rangoSemana(s: string): [string, string] | null {
@@ -81,7 +81,6 @@ export default async function Historial({ searchParams }: { searchParams: Promis
     if (f.linea) q = q.eq("id_linea", f.linea);
     if (f.estado === "abiertas") q = q.in("estatus_orden", ["pendiente", "asignada", "en_proceso"]);
     else if (f.estado) q = q.eq("estatus_orden", f.estado);
-    if (f.pilar) q = q.eq("pilar", f.pilar);
     const { data, count } = await q
       .order("fecha_ingreso", { ascending: false })
       .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
@@ -108,7 +107,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
           opciones={[{ v: "ordenes", t: "Órdenes", href: qs({ vista: "ordenes", p: "" }) }, { v: "bitacora", t: "Movimientos", href: qs({ vista: "bitacora", p: "" }) }]} />
       </Encabezado>
 
-      <form className="caja-panel mb-6 grid gap-4 p-5 sm:grid-cols-3 lg:grid-cols-6" method="get">
+      <form className="caja-panel mb-6 grid gap-4 p-5 sm:grid-cols-3 lg:grid-cols-5" method="get">
         <input type="hidden" name="vista" value={vista} />
         <div>
           <label className="etiqueta" htmlFor="mes">Mes</label>
@@ -129,11 +128,6 @@ export default async function Historial({ searchParams }: { searchParams: Promis
               <label className="etiqueta" htmlFor="estado">Estado</label>
               <Desplegable id="estado" name="estado" defaultValue={f.estado ?? ""}
                 opciones={[{ valor: "", etiqueta: "Todos" }, { valor: "abiertas", etiqueta: "Abiertas (todas)" }, ...Object.entries(ESTADOS).map(([v, e]) => ({ valor: v, etiqueta: e.etiqueta }))]} />
-            </div>
-            <div>
-              <label className="etiqueta" htmlFor="pilar">Pilar</label>
-              <Desplegable id="pilar" name="pilar" defaultValue={f.pilar ?? ""}
-                opciones={[{ valor: "", etiqueta: "Todos" }, ...PILARES.map((p) => ({ valor: p.valor, etiqueta: p.etiqueta }))]} />
             </div>
           </>
         )}
@@ -167,7 +161,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
                     <td className="px-5 py-3"><span className="folio">{o.folio_ticket}</span></td>
                     <td className="px-5 py-3">
                       <p className="font-medium">{o.nombre_equipo ?? o.nombre_linea}</p>
-                      <p className="text-xs text-suave">{etiquetaPilar(o.pilar)}{o.nombre_almacen ? ` · ${o.nombre_almacen}` : ""}</p>
+                      <p className="text-xs text-suave">{o.nombre_almacen ?? "Sin almacén"}</p>
                     </td>
                     <td className="px-5 py-3">{[o.nombre_modo, o.nombre_origen].filter(Boolean).join(" · ") || "—"}</td>
                     <td className="px-5 py-3 tabular-nums">{fechaHora(o.fecha_ingreso, tenant.zona_horaria)}</td>

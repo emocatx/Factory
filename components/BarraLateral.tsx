@@ -1,4 +1,4 @@
-import { pestanasPilar, puedeAdministrar, puedeGestionarUsuarios, puedeSolicitar, infoPilar } from "@/lib/catalogos";
+import { pestanasPilar, puedeAdministrar, puedeGestionarUsuarios, puedeSolicitar } from "@/lib/catalogos";
 import { createClient } from "@/lib/supabase/server";
 import { BarraPilar } from "./BarraPilar";
 import type { Pilar, Sesion } from "@/lib/tipos";
@@ -23,7 +23,7 @@ export async function BarraLateral({ pilar, perfil }: { pilar: Pilar; perfil: Se
   ].filter((e) => e.ver).map(({ href, texto }) => ({ href, texto }));
 
   return (
-    <BarraPilar items={pestanasPilar(pilar, perfil.rol)} generales={generales} abiertas={count ?? 0} pilar={infoPilar(pilar).etiqueta}
+    <BarraPilar items={pestanasPilar(pilar, perfil.rol)} generales={generales} abiertas={count ?? 0} pilar="Inicio"
       slug={pilar} usuario={perfil.nombre}
       accion={puedeSolicitar(perfil.rol) ? { href: `/p/${pilar}/registro`, texto: perfil.rol === "operaciones" ? "Nueva solicitud" : "Registrar falla" } : null} />
   );

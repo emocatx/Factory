@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { sesionDePilar } from "@/lib/sesion";
 import { catalogosPilar } from "@/lib/datos";
 import { esUuid, ordenesDelAlmacen, rangoPeriodo } from "@/lib/filtros";
-import { infoPilar } from "@/lib/catalogos";
 import { horas, pct } from "@/lib/formato";
 import { Encabezado, Kpi, Seccion, Vacio, ChipEstado } from "@/components/ui";
 import { BarraFiltros } from "@/components/BarraFiltros";
@@ -27,7 +26,6 @@ export default async function PaginaIndicadores({
   const { periodo, desde } = rangoPeriodo(f.periodo);
   const linea = esUuid(f.linea) ? f.linea : null;
   const almacen = esUuid(f.almacen) ? f.almacen : null;
-  const info = infoPilar(pilar);
 
   const supabase = await createClient();
   const cat = await catalogosPilar(pilar);
@@ -48,7 +46,7 @@ export default async function PaginaIndicadores({
   const nombreLinea = cat.lineas.find((l) => l.id_linea === linea)?.nombre_linea;
   const nombreAlmacen = almacenes.find((a) => a.id_almacen === almacen)?.nombre_almacen;
   const alcance = [nombreLinea, nombreAlmacen].filter(Boolean).join(" · ")
-    || (pilar === "dorsales" ? "Todas las líneas" : `Todos los equipos de ${info.etiqueta}`);
+    || (pilar === "dorsales" ? "Todas las líneas" : "Todos los equipos");
 
   const mttrOk = i?.mttr_horas != null && i.meta_mttr_horas != null ? i.mttr_horas <= i.meta_mttr_horas : null;
   const disp = i?.disponibilidad_pct ?? null;

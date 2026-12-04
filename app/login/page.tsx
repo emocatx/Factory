@@ -3,8 +3,6 @@ import { Marca } from "@/components/Marca";
 
 export const metadata = { title: "Iniciar sesión" };
 
-const PILARES = ["Móviles", "Sistemas Críticos", "Infraestructura"];
-
 export default async function LoginPage({
   searchParams,
 }: {
@@ -19,13 +17,8 @@ export default async function LoginPage({
           <section>
             <h1 className="text-[44px] font-semibold leading-[1.05] tracking-[-0.03em] md:text-[64px]">Cada paro, registrado. Cada cierre, medido.</h1>
             <p className="mt-5 max-w-lg text-[19px] text-suave md:text-[21px]">
-              Seguimiento de fallas de tus pilares, con MTTR, MTBF y disponibilidad al momento.
+              Seguimiento de fallas de tus plantas, con MTTR, MTBF y disponibilidad al momento.
             </p>
-            <ul className="mt-8 flex flex-wrap gap-2">
-              {PILARES.map((p) => (
-                <li key={p} className="rounded-full bg-panel px-4 py-1.5 text-[15px] font-medium">{p}</li>
-              ))}
-            </ul>
           </section>
           <section className="caja-panel p-8">
             <FormLogin siguiente={next ?? "/"} errorInicial={error === "inactivo" ? "Tu usuario está desactivado. Pide a tu administrador que lo reactive." : error === "enlace" ? "Ese enlace ya se usó o venció. Si ya confirmaste, inicia sesión; si no, pide un correo nuevo." : undefined} />

@@ -66,12 +66,12 @@ export function BarraPilar({ items, generales, abiertas, pilar, slug, usuario, a
   });
 
   return (
-    <nav aria-label={`Secciones de ${pilar}`} className="lg:sticky lg:top-[72px] lg:z-30 lg:self-start">
+    <nav aria-label="Secciones" className="lg:sticky lg:top-[72px] lg:z-30 lg:self-start">
       {/* Escritorio: riel plegado que se despliega encima del contenido */}
       <div className="relative hidden lg:block" style={{ width: ANCHO_BARRA }}>
         <div className="group absolute left-0 top-0 flex w-14 flex-col overflow-hidden rounded-[22px] bg-panel/90 p-1.5 backdrop-blur-xl transition-[width,box-shadow] duration-200 ease-out hover:w-[200px] hover:shadow-[0_12px_32px_rgb(0_0_0/0.12)] focus-within:w-[200px] focus-within:shadow-[0_12px_32px_rgb(0_0_0/0.12)]">
-          {/* quién soy y en qué pilar estoy */}
-          <Link href="/" title="Volver a pilares" className="flex min-h-12 items-center gap-2.5 rounded-xl px-1.5 hover:bg-papel">
+          {/* quién soy y volver al inicio */}
+          <Link href="/" title="Ir al inicio" className="flex min-h-12 items-center gap-2.5 rounded-xl px-1.5 hover:bg-papel">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tinta text-[12px] font-semibold text-sobre-tinta" aria-hidden="true">{iniciales}</span>
             <span className="min-w-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
               <span className="block truncate text-[13px] font-semibold leading-tight">{usuario}</span>

@@ -6,7 +6,6 @@ import { esUuid } from "@/lib/filtros";
 import { HomeMoviles } from "@/components/home/HomeMoviles";
 import { sesionDePilar } from "@/lib/sesion";
 import { todasLasPaginas } from "@/lib/datos";
-import { infoPilar } from "@/lib/catalogos";
 import { horas, pct } from "@/lib/formato";
 import type { OrdenDetalle } from "@/lib/tipos";
 import { Encabezado, Segmentado, Tarjeta } from "@/components/ui";
@@ -62,7 +61,7 @@ export default async function Resumen({
         pilar, periodo: pv, rol: perfil.rol, idUsuario: perfil.id,
         metas: { disponibilidad: tenant.meta_disponibilidad_pct ?? null, mttr: tenant.meta_mttr_horas ?? null, mtbf: tenant.meta_mtbf_horas ?? null },
       }),
-      hallazgosDe({ pilar, rol: perfil.rol, alcance: infoPilar(pilar).etiqueta }),
+      hallazgosDe({ pilar, rol: perfil.rol, alcance: "Todas las plantas" }),
     ]);
     return <HomeMoviles datos={datos} hallazgos={hallazgos} base={`/p/${pilar}`} almacenInicial={esUuid(almacen) ? almacen : null} />;
   }
@@ -83,7 +82,7 @@ export default async function Resumen({
         .order("fecha_ingreso").range(a, b)),
     supabase.from("v_ordenes_detalle").select("id_orden, folio_ticket, fecha_cierre, notas_cierre, nombre_equipo, nombre_almacen, nombre_linea")
       .eq("pilar", pilar).eq("estatus_orden", "cerrada").order("fecha_cierre", { ascending: false }).limit(5),
-    hallazgosDe({ pilar, rol: perfil.rol, alcance: infoPilar(pilar).etiqueta }),
+    hallazgosDe({ pilar, rol: perfil.rol, alcance: "Todas las plantas" }),
     // null mientras no esté aplicada la migración del programa: entonces no se muestra la tarjeta
     resumenPrograma(pilar, `${anio}-01-01`, `${anio}-12-31`),
   ]);
@@ -134,7 +133,7 @@ export default async function Resumen({
 
   return (
     <>
-      <Encabezado titulo={`Resumen de ${infoPilar(pilar).etiqueta}`} sub={`${num(nActivos)} equipos activos · se actualiza solo cuando alguien registra o libera`}>
+      <Encabezado titulo="Resumen" sub={`${num(nActivos)} equipos activos · se actualiza solo cuando alguien registra o libera`}>
         <Segmentado etiqueta="Periodo" actual={periodo.v} scroll={false}
           opciones={PERIODOS.map((x) => ({ v: x.v, t: x.t, href: x.v === "30d" ? "?" : `?periodo=${x.v}` }))} />
       </Encabezado>
@@ -178,7 +177,7 @@ export default async function Resumen({
 
       {hallazgos.length > 0 && (
         <div className="entrar entrar-3 mt-6">
-          <TarjetaHallazgos hallazgos={hallazgos} alcance={infoPilar(pilar).etiqueta} />
+          <TarjetaHallazgos hallazgos={hallazgos} alcance="Todas las plantas" />
         </div>
       )}
 
@@ -270,7 +269,7 @@ export default async function Resumen({
       <div className="entrar entrar-4 mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <section className="caja-panel p-5">
           <h2 className="text-[17px] font-semibold">Fallas por semana</h2>
-          <p className="mt-0.5 text-[13px] text-suave">{infoPilar(pilar).etiqueta} · últimas {SEMANAS} semanas (la última va en curso)</p>
+          <p className="mt-0.5 text-[13px] text-suave">Todas las plantas · últimas {SEMANAS} semanas (la última va en curso)</p>
           <div className="mt-6 flex h-48 items-end gap-2 border-b border-papel sm:gap-3">
             {semanas.map((s, i) => (
               <div key={s.inicio} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
