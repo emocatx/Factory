@@ -138,7 +138,7 @@ function PanelHallazgos({ abierto, onCerrar, hallazgos }: { abierto: boolean; on
       <div className="flex items-start gap-3 p-5 pb-3">
         <div className="min-w-0 flex-1">
           <h2 id="hallazgos-panel-tit" className="text-[20px] font-semibold">Hallazgos</h2>
-          <p className="text-[13px] text-suave">Todo Móviles · últimos 30 días · del más urgente al menos</p>
+          <p className="text-[13px] text-suave">Todas las plantas · últimos 30 días · del más urgente al menos</p>
         </div>
         <button type="button" onClick={onCerrar} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-papel text-[20px] hover:bg-panel-2" aria-label="Cerrar hallazgos">×</button>
       </div>
@@ -219,7 +219,7 @@ export function HomeMoviles({ datos, hallazgos, base, almacenInicial }: { datos:
   // ── Piezas (las mismas en 3D y en 2D; cambia dónde van) ──────────────────────────────────
   const titulo = (
     <div className="min-w-0">
-      <h1 className="text-[28px] font-semibold leading-[1.05] tracking-tight lg:text-[34px]">Resumen<br className="hidden lg:block" /><span className="lg:hidden"> · </span>Móviles</h1>
+      <h1 className="text-[28px] font-semibold leading-[1.05] tracking-tight lg:text-[34px]">Resumen<br className="hidden lg:block" /><span className="lg:hidden"> · </span>general</h1>
       <p className="mt-2 max-w-[340px] text-[15px] font-semibold text-paro-texto" data-tour="hallazgo">{hallazgo}</p>
       <p className="mt-0.5 text-[12px] text-suave">Actualizado {new Date(datos.actualizado).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })} · se actualiza al registrar o liberar</p>
     </div>
@@ -313,7 +313,7 @@ export function HomeMoviles({ datos, hallazgos, base, almacenInicial }: { datos:
   if (modo === "3d") {
     // Escritorio: la planta ocupa todo; título, filtros, paneles y medidores flotan encima.
     return (
-      <section className="relative h-[calc(100dvh-96px)] min-h-[680px] overflow-hidden rounded-caja bg-papel" aria-label="Resumen de Móviles: planta">
+      <section className="relative h-[calc(100dvh-96px)] min-h-[680px] overflow-hidden rounded-caja bg-papel" aria-label="Resumen general: planta">
         <Escena3D naves={naves} seleccion={seleccion} onSelect={elegir} onTaller={abrirTaller} quieto={quieto} oscuro={oscuro} />
         <div className="pointer-events-none absolute inset-x-5 top-5 z-[2] flex items-start gap-4">
           <div className="pointer-events-auto w-[320px] shrink-0">{titulo}</div>

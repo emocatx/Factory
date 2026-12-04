@@ -10,13 +10,13 @@ type Paso = { titulo: string; texto: string };
 /** Lo que cada rol necesita saber primero. */
 function pasosDe(rol: Rol, empresa: string, nombre: string): Paso[] {
   const inicio: Paso = { titulo: `Hola, ${nombre}`, texto: `Te damos la bienvenida a Factory de ${empresa}. Entraste como ${etiquetaRol(rol).toLowerCase()}. Este recorrido toma un minuto.` };
-  const pilares: Paso = { titulo: "Pilares y secciones", texto: "Arriba eliges el pilar (Móviles, Críticos, Infraestructura). Dentro de cada uno, las pestañas te llevan a Resumen, Órdenes, Registro, Indicadores y Análisis." };
+  const pilares: Paso = { titulo: "Secciones", texto: "La barra de la izquierda te lleva a Resumen, Órdenes, Registro, Indicadores y Análisis. En cada pantalla puedes filtrar por planta." };
   const resumen: Paso = { titulo: "El Resumen", texto: "En la computadora verás la planta en 3D: los equipos en Mantto van en rojo, los que operan en verde y los de renta en amarillo. En el celular verás las mismas cifras en tarjetas. Toca \"En Mantto\" para ver qué equipos están detenidos." };
   const final: Paso = { titulo: "Listo", texto: "Puedes volver a ver este recorrido cuando quieras desde tu menú, arriba a la derecha." };
   const porRol: Record<Rol, Paso[]> = {
     admin: [resumen, { titulo: "Administración", texto: "En Configuración defines almacenes, equipos, catálogos de falla y metas. En Usuarios das de alta a cualquier rol." }],
-    gerente: [resumen, { titulo: "Indicadores", texto: "Disponibilidad, MTTR y MTBF de todos los pilares están en Indicadores; el detalle de fallas, en Análisis. En Usuarios puedes dar de alta coordinadores y su equipo." }],
-    coordinador: [resumen, { titulo: "Tu equipo", texto: "En Órdenes asignas el trabajo. En Usuarios das de alta supervisores, técnicos, operaciones y lectores de tus pilares." }],
+    gerente: [resumen, { titulo: "Indicadores", texto: "Disponibilidad, MTTR y MTBF de todas las plantas están en Indicadores; el detalle de fallas, en Análisis. En Usuarios puedes dar de alta coordinadores y su equipo." }],
+    coordinador: [resumen, { titulo: "Tu equipo", texto: "En Órdenes asignas el trabajo. En Usuarios das de alta supervisores, técnicos, operaciones y lectores de tus plantas." }],
     supervisor: [resumen, { titulo: "Asignar y cerrar", texto: "Cuando haya órdenes sin asignar, el Resumen te lo dirá arriba con un botón para asignarlas. En Usuarios puedes dar de alta técnicos, uno o varios a la vez." }],
     tecnico: [{ titulo: "Registrar una falla", texto: "Cuando un equipo falle, entra a Registro: eliges el equipo, describes la falla y queda el folio. En el celular el botón está arriba, a la vista." }, { titulo: "Tus órdenes", texto: "En Órdenes ves las que tienes asignadas: las inicias y las cierras cuando el equipo queda liberado." }],
     operaciones: [{ titulo: "Nueva solicitud", texto: "Cuando un equipo o instalación tenga un problema, levanta una solicitud. En Seguimiento ves en qué va cada una." }],
