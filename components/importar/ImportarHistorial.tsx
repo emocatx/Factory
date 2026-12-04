@@ -100,7 +100,7 @@ export function ImportarHistorial({ equipos, almacenes, origenes, modos, importa
           </div>
         </div>
         <p className="text-[14px] text-suave">
-          El equipo se busca por <strong className="font-medium text-tinta">Serie SAP</strong>, clave o nombre: da de alta los equipos antes. También se leen Almacén, Causa (origen de falla),
+          El equipo se busca por <strong className="font-medium text-tinta">Serie SAP</strong>, clave o nombre: da de alta los equipos antes. También se leen Planta, Causa (origen de falla),
           Componente, Descripción, Solicitante, Recibe y Folio. Si importas el mismo archivo dos veces, las fallas repetidas se omiten.
         </p>
 
@@ -154,7 +154,7 @@ export function ImportarHistorial({ equipos, almacenes, origenes, modos, importa
               <div className="max-h-80 overflow-auto rounded-[14px] bg-papel">
                 <table className="w-full min-w-[760px] text-[14px]">
                   <thead className="sticky top-0 bg-papel text-left text-suave">
-                    <tr>{["Equipo", "Almacén", "Ingreso", "Salida", "Horas", "Causa", "Descripción"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
+                    <tr>{["Equipo", "Planta", "Ingreso", "Salida", "Horas", "Causa", "Descripción"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {[...r.cerradas, ...r.abiertas].slice(0, 200).map((o, i) => (

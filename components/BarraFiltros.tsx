@@ -56,7 +56,7 @@ export function BarraFiltros({
             opciones={[{ valor: "", etiqueta: "Todas" }, ...lineas.map((l) => ({ valor: l.id_linea, etiqueta: l.nombre_linea }))]} />
         )}
         {almacenes && almacenes.length > 0 && (
-          <Desplegable key={`almacen-${valores.almacen ?? ""}`} id="f-almacen" name="almacen" etiqueta="Almacén" compacto autoEnviar defaultValue={valores.almacen ?? ""} className="max-w-[300px]"
+          <Desplegable key={`almacen-${valores.almacen ?? ""}`} id="f-almacen" name="almacen" etiqueta="Planta" compacto autoEnviar defaultValue={valores.almacen ?? ""} className="max-w-[300px]"
             opciones={[{ valor: "", etiqueta: "Todos" }, ...almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))]} />
         )}
         {equipos && equipos.length > 0 && (

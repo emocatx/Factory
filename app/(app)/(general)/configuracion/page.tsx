@@ -30,7 +30,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
     <>
       <Encabezado titulo="Configuración" sub="Catálogos compartidos por todas las plantas de tu organización." />
       {sp.bienvenida && (
-        <div className="mb-6"><Aviso tono="alerta">Organización creada. Primeros pasos: almacenes, revisa los orígenes de falla y después carga los equipos de cada planta.</Aviso></div>
+        <div className="mb-6"><Aviso tono="alerta">Organización creada. Primeros pasos: plantas, revisa los orígenes de falla y después carga los equipos de cada planta.</Aviso></div>
       )}
       {sp.ok && <div className="mb-6"><Aviso tono="ok">{sp.ok}</Aviso></div>}
       {sp.error && <div className="mb-6"><Aviso tono="paro">{sp.error}</Aviso></div>}
@@ -52,7 +52,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
 
       <ImportarAlmacenes importar={importarAlmacenes} />
       <div className="grid gap-6">
-        <Lista id="almacenes" titulo="Almacenes" sub="CEDIS y sitios donde están los equipos. La ficha de la nave (andenes y pasillos) arma la planta en 3D." tabla="almacenes"
+        <Lista id="almacenes" titulo="Plantas" sub="CEDIS y sitios donde están los equipos. La ficha de la nave (andenes y pasillos) arma la planta en 3D." tabla="almacenes"
           items={almacenes.map((x) => ({
             id: x.id_almacen, nombre: x.nombre_almacen, activo: x.activo,
             detalle: (

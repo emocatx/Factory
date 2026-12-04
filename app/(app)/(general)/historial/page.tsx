@@ -161,7 +161,7 @@ export default async function Historial({ searchParams }: { searchParams: Promis
                     <td className="px-5 py-3"><span className="folio">{o.folio_ticket}</span></td>
                     <td className="px-5 py-3">
                       <p className="font-medium">{o.nombre_equipo ?? o.nombre_linea}</p>
-                      <p className="text-xs text-suave">{o.nombre_almacen ?? "Sin almacén"}</p>
+                      <p className="text-xs text-suave">{o.nombre_almacen ?? "Sin planta"}</p>
                     </td>
                     <td className="px-5 py-3">{[o.nombre_modo, o.nombre_origen].filter(Boolean).join(" · ") || "—"}</td>
                     <td className="px-5 py-3 tabular-nums">{fechaHora(o.fecha_ingreso, tenant.zona_horaria)}</td>

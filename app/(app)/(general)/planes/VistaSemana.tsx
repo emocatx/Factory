@@ -73,7 +73,7 @@ export async function VistaSemana({ perfil, f, segmentado }: {
     <FormFiltros className="relative z-30 flex flex-wrap items-center gap-2">
       <input type="hidden" name="vista" value="semana" />
       {!esActual && <input type="hidden" name="semana" value={clave(elegida)} />}
-      <Desplegable key={`a${almacen}`} id="semana-almacen" name="almacen" etiqueta="Almacén" compacto autoEnviar defaultValue={almacen}
+      <Desplegable key={`a${almacen}`} id="semana-almacen" name="almacen" etiqueta="Planta" compacto autoEnviar defaultValue={almacen}
         opciones={[{ valor: "", etiqueta: "Todos" }, ...cat.almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))]} />
       <Desplegable key={`r${resp}`} id="semana-responsable" name="resp" etiqueta="Responsable" compacto autoEnviar defaultValue={resp}
         opciones={[
@@ -214,8 +214,8 @@ export async function VistaSemana({ perfil, f, segmentado }: {
       </section>
 
       <div className="entrar entrar-4 mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <Desglose titulo="Por almacén" sub={`Cumplimiento ${anio} a la fecha`}
-          filas={resumen.por_almacen.map((x) => ({ clave: x.id_almacen, nombre: x.nombre_almacen ?? "Sin almacén", m: x }))} />
+        <Desglose titulo="Por planta" sub={`Cumplimiento ${anio} a la fecha`}
+          filas={resumen.por_almacen.map((x) => ({ clave: x.id_almacen, nombre: x.nombre_almacen ?? "Sin planta", m: x }))} />
         <Desglose titulo="Por responsable" sub={`Cumplimiento ${anio} a la fecha`}
           filas={resumen.por_responsable.map((x) => ({ clave: x.id_responsable ?? "sin", nombre: x.responsable ?? "Sin asignar", m: x }))} />
       </div>

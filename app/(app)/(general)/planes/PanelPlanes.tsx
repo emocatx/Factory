@@ -110,9 +110,9 @@ export function PanelPlanes({ planes, equipos, almacenes, asignados, almacenInic
                   opciones={planes.map((p) => ({ valor: p.id_plan, etiqueta: p.nombre, detalle: frecuencia(p.cada_dias) }))} />
               </div>
               <div>
-                <label htmlFor="asignar-almacen" className="etiqueta">Almacén</label>
+                <label htmlFor="asignar-almacen" className="etiqueta">Planta</label>
                 <Desplegable id="asignar-almacen" value={almacen} onChange={setAlmacen} icono={<IcoAlmacen />}
-                  opciones={[{ valor: "", etiqueta: "Todos los almacenes" }, ...almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))]} />
+                  opciones={[{ valor: "", etiqueta: "Todas las plantas" }, ...almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))]} />
               </div>
               <label>
                 <span className="etiqueta">Buscar</span>

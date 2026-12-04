@@ -68,7 +68,7 @@ export function PruebaPlanta() {
         </div>
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-2 rounded-full vidrio py-1 pl-4 pr-1">
-            <label htmlFor="ficha" className="text-[13px] text-suave">Almacén</label>
+            <label htmlFor="ficha" className="text-[13px] text-suave">Planta</label>
             <select id="ficha" value={id} onChange={(e) => setId(e.target.value)} className="selector min-h-9 w-auto rounded-full border-0 bg-panel-2 py-0 pl-3.5 text-[14px] font-semibold">
               {fichas.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
             </select>

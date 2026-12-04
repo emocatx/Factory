@@ -147,7 +147,7 @@ function columnas(tabla: Celda[][]) {
   // almacén: la columna marcada "ALMACEN" en las filas de arriba, a la izquierda del número
   const izquierda = num >= 0 ? num : den;
   let alm = -1;
-  for (let r = 0; r <= fEnc && alm < 0; r++) alm = tabla[r].findIndex((c, i) => normalizar(c) === "almacen" && i < izquierda);
+  for (let r = 0; r <= fEnc && alm < 0; r++) alm = tabla[r].findIndex((c, i) => ["almacen", "planta"].includes(normalizar(c)) && i < izquierda);
   // sin encabezado (versión de Móviles): la columna de la izquierda que trae texto en casi todas las filas
   if (alm < 0) {
     const muestra = tabla.slice(fEnc + 1, fEnc + 81).filter((r) => normalizar(r[den]));

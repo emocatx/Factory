@@ -23,7 +23,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         <div>
           <h1 className="text-[34px] font-semibold leading-tight">Da de alta tu organización</h1>
           <p className="mt-1 text-sm text-suave">
-            Serás el administrador. Tus almacenes, equipos y folios quedarán aislados de cualquier otra empresa.
+            Serás el administrador. Tus plantas, equipos y folios quedarán aislados de cualquier otra empresa.
           </p>
         </div>
         <div>

@@ -227,7 +227,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
 
   const filtros = (
     <div className="flex flex-wrap items-center gap-2">
-      <Filtro id="home-almacen" etiqueta="Almacén" value={seleccion ?? ""} onChange={(v) => elegir(v || null)}>
+      <Filtro id="home-almacen" etiqueta="Planta" value={seleccion ?? ""} onChange={(v) => elegir(v || null)}>
         <option value="">Todos</option>
         {ordenados.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
       </Filtro>
@@ -262,7 +262,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
     <div className={`p-5 ${VIDRIO}`} aria-live="polite" data-tour="flota">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-[15px] font-semibold">{alm ? `Equipos en ${alm.nombre}` : "Equipos"}</h2>
-        {alm && <button type="button" onClick={() => elegir(null)} className="chip cursor-pointer bg-papel text-tinta hover:bg-panel-2" aria-label="Quitar filtro de almacén">{alm.nombre} ×</button>}
+        {alm && <button type="button" onClick={() => elegir(null)} className="chip cursor-pointer bg-papel text-tinta hover:bg-panel-2" aria-label="Quitar filtro de planta">{alm.nombre} ×</button>}
       </div>
       <p className="mt-1 text-[38px] font-semibold leading-none tracking-tight tabular-nums">{num(v.total)}</p>
       <div className="mt-4 flex h-1.5 gap-[3px] overflow-hidden rounded-full bg-panel-2" role="img" aria-label={`${pct(pOp)} operando, ${pct(pTaller)} en Mantto`}>
@@ -352,7 +352,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
       <div className="grid gap-4 md:grid-cols-2">
         {panelFlota}
         <section className={`p-5 ${VIDRIO}`} aria-labelledby="alm-tit">
-          <h2 id="alm-tit" className="text-[15px] font-semibold">Almacenes con equipos en Mantto</h2>
+          <h2 id="alm-tit" className="text-[15px] font-semibold">Plantas con equipos en Mantto</h2>
           <ul className="mt-3 space-y-1">
             {almacenes.filter((a) => a.paro > 0).slice(0, 12).map((a) => (
               <li key={a.id}>

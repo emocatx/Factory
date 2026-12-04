@@ -119,7 +119,7 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
     ["Equipo", o.nombre_equipo ?? "Por definir"],
     ...(o.sap_id ? [["SAP", <span key="s" className="font-mono">{o.sap_id}</span>] as [string, React.ReactNode]] : []),
     ...(o.serie ? [["Serie", <span key="n" className="font-mono">{o.serie}</span>] as [string, React.ReactNode]] : []),
-    ["Almacén", o.nombre_almacen ?? "—"],
+    ["Planta", o.nombre_almacen ?? "—"],
     ["Ingreso", fechaHora(o.fecha_ingreso, tz)],
     ["Tiempo abierta", horas(o.horas_transcurridas)],
     ["Solicitante", [o.solicitante_nombre, o.solicitante_correo].filter(Boolean).join(" · ")],

@@ -53,7 +53,7 @@ export const COLUMNAS_HISTORIAL = [
   { clave: "tipo", etiqueta: "Tipo de evento", alias: ["tipoevento", "tipo evento", "evento", "movimiento"] },
   { clave: "fecha", etiqueta: "Fecha", alias: ["fechahora", "fecha hora", "fecha ingreso", "fecha_ingreso", "fecha de ingreso", "inicio", "fecha paro"] },
   { clave: "fecha_cierre", etiqueta: "Fecha de cierre", alias: ["fecha cierre", "fecha de cierre", "fecha salida", "fecha liberacion", "cierre", "fin"] },
-  { clave: "almacen", etiqueta: "Almacén", alias: ["almacen", "almacenlookup", "cedis", "sitio", "ubicacion"] },
+  { clave: "almacen", etiqueta: "Planta", alias: ["planta", "almacen", "almacenlookup", "cedis", "sitio", "ubicacion"] },
   { clave: "origen", etiqueta: "Causa", alias: ["origen_falla", "origen falla", "origen", "causa", "tipo falla", "origenfallalookup"] },
   { clave: "modo", etiqueta: "Componente", alias: ["componente", "modo", "modo falla", "que fallo"] },
   { clave: "descripcion", etiqueta: "Descripción", alias: ["descripcion_falla", "descripcion falla", "descripcion", "falla", "detalle"] },
@@ -167,7 +167,7 @@ export function convertirHistorial(
     const f = ing.f;
     const textoAlm = (f.almacen ?? "").trim();
     let alm = textoAlm ? almacenes.get(suave(textoAlm)) ?? almacenesN.get(norm(textoAlm)) : undefined;
-    if (textoAlm && !alm) avisos.push({ fila: ing.n, grave: false, texto: `Almacén "${textoAlm}" no existe; se usa el del equipo.` });
+    if (textoAlm && !alm) avisos.push({ fila: ing.n, grave: false, texto: `Planta "${textoAlm}" no existe; se usa el del equipo.` });
     if (!alm) alm = { id: ing.eq.id_almacen, nombre: nombreAlm.get(ing.eq.id_almacen) ?? "" };
     const textoCausa = (f.origen ?? "").trim();
     const causa = textoCausa ? origenes.get(norm(textoCausa)) : undefined;

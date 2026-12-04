@@ -24,7 +24,7 @@ export async function GET() {
   const ddmmaaaa = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
   const celda = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
-  const filas = [["SAP", "Serie", "Equipo", "Almacén", "Servicio", "Tipo", "Cada (días)", "Último servicio", "Tareas", "Próximo (calculado)"]];
+  const filas = [["SAP", "Serie", "Equipo", "Planta", "Servicio", "Tipo", "Cada (días)", "Último servicio", "Tareas", "Próximo (calculado)"]];
   for (const e of equipos) {
     const base = [e.sap_id ?? "", e.serie ?? "", e.nombre_equipo, e.almacenes?.nombre_almacen ?? ""];
     const suyas = porEquipo.get(e.id_equipo) ?? [];

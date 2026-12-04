@@ -142,7 +142,7 @@ function vencidos(e: EntradaHallazgos): Hallazgo[] {
   const n = e.vencidos.length;
   if (!n) return [];
   const porAlmacen = new Map<string, number>();
-  for (const v of e.vencidos) { const k = v.nombre_almacen ?? "sin almacén"; porAlmacen.set(k, (porAlmacen.get(k) ?? 0) + 1); }
+  for (const v of e.vencidos) { const k = v.nombre_almacen ?? "sin planta"; porAlmacen.set(k, (porAlmacen.get(k) ?? 0) + 1); }
   const [top, nTop] = [...porAlmacen].sort((a, b) => b[1] - a[1])[0];
   const donde = e.almacen ? "" : porAlmacen.size === 1 ? ` en ${top}` : `; ${num(nTop)} en ${top}`;
   return [{

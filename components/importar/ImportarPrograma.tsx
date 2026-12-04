@@ -161,7 +161,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
     try {
       const f = await leer(archivo);
       if (!f) setError("No se pudo leer el archivo. Revisa que no esté protegido con contraseña.");
-      else if (f === "sin-encabezados") setError("No se encontró una fila de títulos (Almacén, Denominación, Frecuencia…). Usa la plantilla Factory o agrega los títulos a tu Excel.");
+      else if (f === "sin-encabezados") setError("No se encontró una fila de títulos (Planta, Denominación, Frecuencia…). Usa la plantilla Factory o agrega los títulos a tu Excel.");
       else {
         if (f.tipo === "tabla") { const enc = f.tabla[f.fila]; setMapeo(mapeoAutomatico(enc, mapeos[firmaEncabezados(enc)] as Partial<Record<Campo, string>> | undefined)); }
         setFuente(f); setPaso(2);
@@ -234,7 +234,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-[18px] bg-papel p-4">
                 <p className="font-semibold">Plantilla Factory</p>
-                <p className="mt-1 text-[14px] text-suave">Una fila por activo y frecuencia, con tus almacenes y las frecuencias en listas para elegir. Es el formato recomendado.</p>
+                <p className="mt-1 text-[14px] text-suave">Una fila por activo y frecuencia, con tus plantas y las frecuencias en listas para elegir. Es el formato recomendado.</p>
                 <button type="button" onClick={descargarPlantilla} className="btn-sec mt-3 min-h-10 px-4 text-[14px]">Descargar plantilla</button>
               </div>
               <div className="rounded-[18px] bg-papel p-4">
@@ -290,7 +290,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
             )}
 
             {fuente.tipo === "tabla" && !sinColumna.length && !lectura && (
-              <p role="alert" className="rounded-[14px] bg-paro-suave px-4 py-3 text-[14px] text-paro-texto">Con esas columnas no sale ningún activo: revisa que Almacén y Denominación apunten a las columnas correctas.</p>
+              <p role="alert" className="rounded-[14px] bg-paro-suave px-4 py-3 text-[14px] text-paro-texto">Con esas columnas no sale ningún activo: revisa que Planta y Denominación apunten a las columnas correctas.</p>
             )}
 
             {lectura && (
@@ -298,7 +298,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                 <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {[
                     ["Activos", n(lectura.activos.length)],
-                    ["Almacenes", `${lectura.fichas.length}${sinEmpatar ? ` · ${sinEmpatar} sin elegir` : ""}`],
+                    ["Plantas", `${lectura.fichas.length}${sinEmpatar ? ` · ${sinEmpatar} sin elegir` : ""}`],
                     ["Planes", n(lectura.planes.length)],
                     ["Avisos", n(lectura.problemas.length)],
                   ].map(([t, v]) => (
@@ -344,10 +344,10 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                 )}
 
                 <section aria-labelledby="imp-almacenes">
-                  <h3 id="imp-almacenes" className="mb-1 text-[17px] font-semibold">{conNave ? "Almacenes y su ficha" : "Almacenes"}</h3>
+                  <h3 id="imp-almacenes" className="mb-1 text-[17px] font-semibold">{conNave ? "Plantas y su ficha" : "Plantas"}</h3>
                   <p className="mb-3 text-[14px] text-suave">{conNave
                     ? "Andenes y pasillos salen de las denominaciones (“Andén CDNQ 12”, “racks pasillo 05”) y arman la nave en 3D. Si faltan o no cuadran, escríbelos: lo capturado aquí queda como ficha manual y el programa ya no lo cambia."
-                    : "Elige a qué almacén de Factory corresponde cada uno del archivo."}</p>
+                    : "Elige a qué planta de Factory corresponde cada uno del archivo."}</p>
                   {preparado && preparado.ajustesIgnorados.length > 0 && (
                     <p role="alert" className="mb-3 rounded-[14px] bg-paro-suave px-4 py-3 text-[14px] text-paro-texto">
                       No se usan estos valores (deben ser enteros de 0 a 500): {preparado.ajustesIgnorados.join(", ")}.
@@ -355,7 +355,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                   )}
                   {sinEmpatar > 1 && (
                     <p className="mb-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-papel px-4 py-3 text-[14px]">
-                      <span>{sinEmpatar} almacenes del archivo no existen en Factory (o tienen varias opciones).</span>
+                      <span>{sinEmpatar} plantas del archivo no existen en Factory (o tienen varias opciones).</span>
                       <button type="button" className="btn-sec min-h-9 px-4 text-[14px]"
                         onClick={() => setElegidos((x) => ({ ...x, ...Object.fromEntries(lectura.fichas.filter((f) => !empates[f.almacen]).map((f) => [f.almacen, OMITIR])) }))}>
                         No cargar los {sinEmpatar} sin elegir
@@ -365,7 +365,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                   <div className="relative overflow-x-auto">
                     <table className={`w-full text-[14px] ${conNave ? "min-w-[860px]" : "min-w-[520px]"}`}>
                       <thead className="text-left text-[13px] text-suave">
-                        <tr>{["Archivo", "Almacén en Factory", "Activos", ...(conNave ? ["Andenes", "Pasillos", "Zonas", "Louvers · extractores · inyectores"] : [])].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>
+                        <tr>{["Archivo", "Planta en Factory", "Activos", ...(conNave ? ["Andenes", "Pasillos", "Zonas", "Louvers · extractores · inyectores"] : [])].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>
                       </thead>
                       <tbody>
                         {lectura.fichas.map((f) => {
@@ -374,11 +374,11 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                             <tr key={f.almacen} className="border-t border-papel align-middle">
                               <td className="px-3 py-2 font-mono font-semibold">{f.almacen}</td>
                               <td className="px-3 py-2">
-                                <label className="sr-only" htmlFor={`imp-alm-${f.almacen}`}>Almacén de Factory para {f.almacen}</label>
+                                <label className="sr-only" htmlFor={`imp-alm-${f.almacen}`}>Planta de Factory para {f.almacen}</label>
                                 <select id={`imp-alm-${f.almacen}`} value={empates[f.almacen] ?? ""} onChange={(e) => setElegidos((x) => ({ ...x, [f.almacen]: e.target.value }))}
                                   className={`selector min-h-9 w-full rounded-full py-0 pl-3.5 text-[14px] ${!empates[f.almacen] ? "bg-paro-suave text-paro-texto" : empates[f.almacen] === OMITIR ? "bg-panel-2 text-suave" : "bg-papel"}`}>
                                   <option value="">{sug.opciones.length ? "Elige…" : "Sin empatar"}</option>
-                                  <option value={OMITIR}>No cargar este almacén</option>
+                                  <option value={OMITIR}>No cargar esta planta</option>
                                   {[...sug.opciones.map((id) => almacenes.find((a) => a.id === id)!).filter(Boolean),
                                     ...almacenes.filter((a) => !sug.opciones.includes(a.id))].map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                                 </select>
@@ -417,7 +417,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                   {conNave && (
                     <p className="mt-2 text-[13px] text-suave">
                       {ajustados.length
-                        ? `${ajustados.length === 1 ? "1 almacén lleva" : `${ajustados.length} almacenes llevan`} andenes o pasillos capturados a mano (en azul).`
+                        ? `${ajustados.length === 1 ? "1 planta lleva" : `${ajustados.length} plantas llevan`} andenes o pasillos capturados a mano (en azul).`
                         : "En rojo, lo que falta; en azul, lo que captures a mano."}
                     </p>
                   )}
@@ -465,7 +465,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                     ))}
                   </div>
                   <label className="mb-3 inline-flex items-center gap-2 text-[14px]">
-                    <span className="text-suave">Almacén</span>
+                    <span className="text-suave">Planta</span>
                     <select value={filtroAlm} onChange={(e) => setFiltroAlm(e.target.value)} className="selector min-h-9 w-auto rounded-full bg-papel py-0 pl-3.5 text-[14px]">
                       <option value="">Todos</option>
                       {lectura.fichas.map((f) => <option key={f.almacen} value={f.almacen}>{f.almacen}{empates[f.almacen] && empates[f.almacen] !== OMITIR ? ` · ${nombreAlm(empates[f.almacen])}` : ""}</option>)}
@@ -474,7 +474,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[760px] text-[14px]">
                       <thead className="text-left text-[13px] text-suave">
-                        <tr>{["Fila", "Almacén", "SAP", "Denominación", "Categoría", "Frecuencia", "Próximo programado", ...(conHoras ? ["Horas por servicio"] : [])].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>
+                        <tr>{["Fila", "Planta", "SAP", "Denominación", "Categoría", "Frecuencia", "Próximo programado", ...(conHoras ? ["Horas por servicio"] : [])].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>
                       </thead>
                       <tbody>
                         {filtrados.slice(0, 60).map((a) => (
@@ -501,7 +501,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
               <button type="button" onClick={reiniciar} className="btn-sec min-h-11">Subir otro archivo</button>
               <div className="flex flex-wrap items-center gap-3">
                 {lectura && sinEmpatar > 0 && (
-                  <p className="text-[14px] text-suave">Elige el almacén de Factory para {sinEmpatar === 1 ? "el almacén marcado en rojo" : `los ${sinEmpatar} almacenes marcados en rojo`}.</p>
+                  <p className="text-[14px] text-suave">Elige la planta de Factory para {sinEmpatar === 1 ? "la planta marcada en rojo" : `las ${sinEmpatar} plantas marcadas en rojo`}.</p>
                 )}
                 <button type="button" onClick={() => setPaso(3)} disabled={!preparado} className="btn-primario min-h-11 disabled:cursor-not-allowed disabled:opacity-50">Continuar</button>
               </div>
@@ -557,7 +557,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                               </ul>
                             </div>
                             <div>
-                              <h4 className="mb-2 text-[14px] font-medium">Por almacén</h4>
+                              <h4 className="mb-2 text-[14px] font-medium">Por planta</h4>
                               <ul className="max-h-80 divide-y divide-panel-2 overflow-y-auto pr-3 text-[14px]">
                                 {porAlm.map(([id, v]) => (
                                   <li key={id} className="flex items-baseline justify-between gap-3 py-1.5">
@@ -608,10 +608,10 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                         {fuera > 0 && <li>{n(fuera)} {fuera === 1 ? "equipo que ya está" : "equipos que ya están"} en Factory no {fuera === 1 ? "viene" : "vienen"} en el archivo: se {fuera === 1 ? "queda" : "quedan"} como {fuera === 1 ? "está" : "están"}.</li>}
                         {preparado.sapQuitados > 0 && <li>{preparado.sapQuitados === 1 ? "1 activo con SAP repetido en el archivo se carga" : `${n(preparado.sapQuitados)} activos con SAP repetido en el archivo se cargan`} sin SAP.</li>}
                         {preparado.clavesQuitadas > 0 && <li>{preparado.clavesQuitadas === 1 ? "1 activo con clave repetida en el archivo se carga" : `${n(preparado.clavesQuitadas)} activos con clave repetida en el archivo se cargan`} sin clave.</li>}
-                        {preparado.sinAlmacen > 0 && <li>{n(preparado.sinAlmacen)} activos de almacenes marcados “No cargar” se quedan fuera.</li>}
-                        <li>{s.fichas ? `${n(s.fichas)} fichas de almacén (andenes, pasillos y zonas) se actualizan.` : "Las fichas de almacén no se tocan."}</li>
+                        {preparado.sinAlmacen > 0 && <li>{n(preparado.sinAlmacen)} activos de plantas marcadas “No cargar” se quedan fuera.</li>}
+                        <li>{s.fichas ? `${n(s.fichas)} fichas de planta (andenes, pasillos y zonas) se actualizan.` : "Las fichas de planta no se tocan."}</li>
                         {ajustados.length > 0 && (
-                          <li>Andenes o pasillos capturados a mano en {ajustados.length === 1 ? "1 almacén" : `${ajustados.length} almacenes`} ({ajustados.map((a) => a.alm).join(", ")}): se guardan como ficha manual y los siguientes programas no los cambian.</li>
+                          <li>Andenes o pasillos capturados a mano en {ajustados.length === 1 ? "1 planta" : `${ajustados.length} plantas`} ({ajustados.map((a) => a.alm).join(", ")}): se guardan como ficha manual y los siguientes programas no los cambian.</li>
                         )}
                         {s.programa && (
                           <li>
@@ -630,11 +630,11 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                         <section aria-labelledby="imp-cambios">
                           <h3 id="imp-cambios" className="mb-1 text-[17px] font-semibold">Equipos que cambian</h3>
                           <p className="mb-3 text-[14px] text-suave">Ya existen en Factory (mismo SAP o clave) y toman los datos del archivo:
-                            {" "}{n(s.cambios_por.nombre)} cambian de nombre, {n(s.cambios_por.categoria)} de categoría y {n(s.cambios_por.almacen)} de almacén.</p>
+                            {" "}{n(s.cambios_por.nombre)} cambian de nombre, {n(s.cambios_por.categoria)} de categoría y {n(s.cambios_por.almacen)} de planta.</p>
                           <div className="overflow-x-auto">
                             <table className="w-full min-w-[760px] text-[14px]">
                               <thead className="text-left text-[13px] text-suave">
-                                <tr>{["SAP", "Nombre", "Categoría", "Almacén"].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>
+                                <tr>{["SAP", "Nombre", "Categoría", "Planta"].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>
                               </thead>
                               <tbody>
                                 {(todosCambios ? s.cambios : s.cambios.slice(0, 15)).map((c, i) => (
@@ -661,7 +661,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
 
                 <label className="flex items-center gap-2 text-[14px]">
                   <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} className="h-5 w-5" />
-                  Recordar {fuente.tipo === "tabla" ? "las columnas y " : ""}los almacenes elegidos para la próxima importación
+                  Recordar {fuente.tipo === "tabla" ? "las columnas y " : ""}las plantas elegidas para la próxima importación
                 </label>
                 <div className="flex flex-wrap gap-2 border-t border-papel pt-4">
                   <button type="button" onClick={cargarAhora} disabled={guardando || !simulacion?.ok} aria-busy={guardando}

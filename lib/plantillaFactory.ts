@@ -9,10 +9,10 @@ import {
 import { libroXlsx } from "./xlsx";
 
 export const CAMPOS = [
-  { clave: "almacen", etiqueta: "Almacén", requerido: true, alias: ["almacen", "cedis", "sitio", "ubicacion", "sucursal", "planta", "centro"], ayuda: "Nombre o código del almacén. En la revisión se empata con los de Factory." },
+  { clave: "almacen", etiqueta: "Planta", requerido: true, alias: ["almacen", "cedis", "sitio", "ubicacion", "sucursal", "planta", "centro"], ayuda: "Nombre o código de la planta. En la revisión se empata con los de Factory." },
   { clave: "sap", etiqueta: "SAP", alias: ["sap", "numero sap", "no sap", "num sap", "equipo sap", "n", "no", "numero"], ayuda: "Número SAP del activo. Si no tiene, déjalo vacío o pon su consecutivo." },
   { clave: "clave", etiqueta: "Clave", alias: ["clave", "clave interna", "consecutivo", "codigo", "id"], ayuda: "Tu código interno (p. ej. MC-04), si lo usan." },
-  { clave: "denominacion", etiqueta: "Denominación", requerido: true, alias: ["denominacion", "denominacion del equipo", "equipo", "activo", "nombre", "nombre del equipo", "descripcion"], ayuda: "Nombre del activo como lo conocen en el almacén." },
+  { clave: "denominacion", etiqueta: "Denominación", requerido: true, alias: ["denominacion", "denominacion del equipo", "equipo", "activo", "nombre", "nombre del equipo", "descripcion"], ayuda: "Nombre del activo como lo conocen en la planta." },
   { clave: "categoria", etiqueta: "Categoría", alias: ["categoria", "tipo", "tipo de equipo", "tipo de activo", "familia"], ayuda: "Si va vacía, Factory la deduce de la denominación." },
   { clave: "frecuencia", etiqueta: "Frecuencia", requerido: true, alias: ["frecuencia", "frecuencia del mantenimiento", "frecuencia de mantenimiento", "periodicidad", "cada", "cada dias"], ayuda: "1M, 2M, 3M, 4M, 6M o 12M (también «mensual», «bimestral»…). Una fila por frecuencia." },
   { clave: "proxima", etiqueta: "Próxima fecha", alias: ["proxima", "proxima fecha", "fecha programada", "fecha inicio", "fecha de inicio", "programado", "fecha"], ayuda: "Cuándo toca el próximo servicio (dd/mm/aaaa)." },
@@ -161,7 +161,7 @@ export function leerPlantilla(tabla: string[][], filaEnc: number, m: Mapeo, hoja
     texto: `Frecuencias que no se reconocen: ${[...desconocidas].slice(0, 6).map(([t, n]) => `«${t}» (${n})`).join(", ")}. Usa 1M, 2M, 3M, 4M, 6M o 12M; esas filas no crean plan.`,
   });
   if (fechasMalas) extra.push({ tipo: "fecha-invalida", nivel: "aviso", texto: `${fechasMalas} fila${fechasMalas === 1 ? "" : "s"} con una fecha que no se entiende (usa dd/mm/aaaa): ese plan arranca a partir de hoy.` });
-  if (incompletas) extra.push({ tipo: "fila-incompleta", nivel: "error", texto: `${incompletas} fila${incompletas === 1 ? "" : "s"} sin almacén o sin denominación: no se leen.` });
+  if (incompletas) extra.push({ tipo: "fila-incompleta", nivel: "error", texto: `${incompletas} fila${incompletas === 1 ? "" : "s"} sin planta o sin denominación: no se leen.` });
   return armarLectura("plantilla", hoja, [...activos.values()], extra, tareas);
 }
 
@@ -192,7 +192,7 @@ export function plantillaXlsx(almacenes: string[]) {
     },
     {
       nombre: "Listas", fijarEncabezado: true, anchos: [24, 12, 16, 26],
-      filas: [["Almacenes", "Frecuencia", "Equivale a", "Categorías"],
+      filas: [["Plantas", "Frecuencia", "Equivale a", "Categorías"],
         ...Array.from({ length: Math.max(almacenes.length, FRECUENCIAS.length, categorias.length) }, (_, i) => [
           almacenes[i] ?? "", FRECUENCIAS[i] ?? "", FRECUENCIAS[i] ? NOMBRE_FRECUENCIA[FRECUENCIAS[i]] : "", categorias[i] ?? "",
         ])],
@@ -202,7 +202,7 @@ export function plantillaXlsx(almacenes: string[]) {
       filas: [["Columna", "Obligatoria", "Qué poner"],
         ...CAMPOS.map((c) => [c.etiqueta, "requerido" in c && c.requerido ? "Sí" : "No", c.ayuda]),
         ["", "", ""],
-        ["Una fila por frecuencia", "", "Si un activo lleva servicio bimestral y anual, van dos filas con el mismo SAP y almacén."],
+        ["Una fila por frecuencia", "", "Si un activo lleva servicio bimestral y anual, van dos filas con el mismo SAP y planta."],
         ["Volver a cargar", "", "Puedes subir el mismo archivo otra vez: los activos se reconocen por SAP o clave y no se duplican."],
       ],
     },

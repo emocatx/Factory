@@ -14,7 +14,7 @@ function pasosDe(rol: Rol, empresa: string, nombre: string): Paso[] {
   const resumen: Paso = { titulo: "El Resumen", texto: "En la computadora verás la planta en 3D: los equipos en Mantto van en rojo, los que operan en verde y los de renta en amarillo. En el celular verás las mismas cifras en tarjetas. Toca \"En Mantto\" para ver qué equipos están detenidos." };
   const final: Paso = { titulo: "Listo", texto: "Puedes volver a ver este recorrido cuando quieras desde tu menú, arriba a la derecha." };
   const porRol: Record<Rol, Paso[]> = {
-    admin: [resumen, { titulo: "Administración", texto: "En Configuración defines almacenes, equipos, catálogos de falla y metas. En Usuarios das de alta a cualquier rol." }],
+    admin: [resumen, { titulo: "Administración", texto: "En Configuración defines plantas, equipos, catálogos de falla y metas. En Usuarios das de alta a cualquier rol." }],
     gerente: [resumen, { titulo: "Indicadores", texto: "Disponibilidad, MTTR y MTBF de todas las plantas están en Indicadores; el detalle de fallas, en Análisis. En Usuarios puedes dar de alta coordinadores y su equipo." }],
     coordinador: [resumen, { titulo: "Tu equipo", texto: "En Órdenes asignas el trabajo. En Usuarios das de alta supervisores, técnicos, operaciones y lectores de tus plantas." }],
     supervisor: [resumen, { titulo: "Asignar y cerrar", texto: "Cuando haya órdenes sin asignar, el Resumen te lo dirá arriba con un botón para asignarlas. En Usuarios puedes dar de alta técnicos, uno o varios a la vez." }],

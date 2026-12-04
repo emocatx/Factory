@@ -109,7 +109,7 @@ export default async function Planes({
 
   return (
     <>
-      <Encabezado titulo="Planes de mantenimiento" sub={"Preventivos e inspecciones, por almacén."}>
+      <Encabezado titulo="Planes de mantenimiento" sub={"Preventivos e inspecciones, por planta."}>
         <SelectorAlmacen valor={almacen} vista={vista} opciones={opcionesAlmacen} />
         {segmentado(vista)}
       </Encabezado>
@@ -153,7 +153,7 @@ export default async function Planes({
           <div className="entrar entrar-3 mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <section className="caja-panel overflow-x-auto">
               {filasPlan.length === 0 ? (
-                <p className="px-6 py-12 text-center text-suave">Aún no hay planes{almacen ? " en este almacén" : ""}. {editar ? "Créalos o cárgalos desde Excel abajo." : ""}</p>
+                <p className="px-6 py-12 text-center text-suave">Aún no hay planes{almacen ? " en esta planta" : ""}. {editar ? "Créalos o cárgalos desde Excel abajo." : ""}</p>
               ) : (
                 <table className="w-full min-w-[720px] text-[14px]">
                   <thead className="text-left text-[13px] text-suave">

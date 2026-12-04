@@ -40,7 +40,7 @@ export async function guardarEquipo(form: FormData) {
   const id = String(form.get("id_equipo") ?? "");
   if (id && !esUuid(id)) volver("Equipo inválido", true);
   const fila = leer(form);
-  if (!fila.nombre_equipo || !esUuid(fila.id_almacen)) volver("Captura nombre y almacén del equipo", true);
+  if (!fila.nombre_equipo || !esUuid(fila.id_almacen)) volver("Captura nombre y planta del equipo", true);
   const supabase = await createClient();
   const { error } = id
     ? await supabase.from("equipos").update(fila).eq("id_equipo", id)
@@ -69,7 +69,7 @@ export async function moverEquipos(form: FormData) {
   const ids = form.getAll("sel").map(String).filter(esUuid);
   const almacen = String(form.get("destino_almacen") ?? "");
   if (!ids.length) volver("Selecciona al menos un equipo", true);
-  if (!esUuid(almacen)) volver("Elige el almacén destino", true);
+  if (!esUuid(almacen)) volver("Elige la planta destino", true);
   const supabase = await createClient();
   const { error } = await supabase.from("equipos").update({ id_almacen: almacen }).in("id_equipo", ids);
   volver(error ? traducir(error.message) : `${ids.length} equipo${ids.length === 1 ? "" : "s"} actualizado${ids.length === 1 ? "" : "s"}`, !!error);
@@ -132,8 +132,8 @@ export async function importarEquipos(
     const ref = nombre ?? serie ?? sap ?? "";
     if (ya && cambios.has(ya.id_equipo)) { detalle.push(`Fila ${n} (${ref}): el equipo viene repetido en la lista; se omitió.`); return; }
     const idAlm = a ? almacenes.get(clave(a)) : undefined;
-    if (a && !idAlm) { detalle.push(`Fila ${n} (${ref}): el almacén "${a}" no existe.`); return; }
-    if (!ya && (!nombre || !idAlm)) { detalle.push(`Fila ${n}: falta nombre o almacén.`); return; }
+    if (a && !idAlm) { detalle.push(`Fila ${n} (${ref}): la planta "${a}" no existe.`); return; }
+    if (!ya && (!nombre || !idAlm)) { detalle.push(`Fila ${n}: falta nombre o planta.`); return; }
     // El SAP o la clave no pueden ser de otro equipo.
     const otro = (m: Map<string, Existente>, v: string | null) => (v ? m.get(clave(v)) : undefined);
     const delSap = otro(porSap, sap), deClave = otro(porClave, cl);
@@ -169,7 +169,7 @@ export async function importarEquipos(
     if (error) return { ok: false, mensaje: `Se detuvo en el bloque ${i / 500 + 1}: ${traducir(error.message)}`, detalle };
   }
   revalidatePath("/", "layout");
-  const creadosAlm = crearAlmacenes && faltan.length ? ` y ${faltan.length} almacén(es) nuevos` : "";
+  const creadosAlm = crearAlmacenes && faltan.length ? ` y ${faltan.length} planta(s) nueva(s)` : "";
   return {
     ok: true,
     mensaje: `${nuevos.length} equipo(s) dados de alta, ${actualizar.length} actualizado(s)${creadosAlm}${detalle.length ? `; ${detalle.length} fila(s) omitidas` : ""}.`,

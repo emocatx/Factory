@@ -103,7 +103,7 @@ export default async function Equipos({
                     <tr>
                       <th className="w-10 px-5 pb-2 pt-4"><span className="sr-only">Seleccionar</span></th>
                       <th className="px-3 pb-2 pt-4 font-medium">Equipo</th>
-                      <th className="px-3 pb-2 pt-4 font-medium">Almacén</th>
+                      <th className="px-3 pb-2 pt-4 font-medium">Planta</th>
                       <th className="px-3 pb-2 pt-4 font-medium">Estatus</th>
                       <th className="px-5 pb-2 pt-4" />
                     </tr>
@@ -136,7 +136,7 @@ export default async function Equipos({
                 <legend className="sr-only">Cambio masivo</legend>
                 <p className="w-full text-[15px] font-semibold">Cambio masivo a los seleccionados</p>
                 <div>
-                  <label htmlFor="destino-almacen" className="etiqueta">Mover a almacén</label>
+                  <label htmlFor="destino-almacen" className="etiqueta">Mover a planta</label>
                   <Desplegable id="destino-almacen" name="destino_almacen" defaultValue="" compacto icono={<IcoAlmacen />}
                     opciones={[{ valor: "", etiqueta: "Sin cambio" }, ...cat.almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))]} />
                 </div>
@@ -179,11 +179,11 @@ export default async function Equipos({
             </div>
             <label className="block"><span className="etiqueta">Clave interna (opcional)</span>
               <input name="clave_id" defaultValue={editar?.clave_id ?? ""} className="campo font-mono" /></label>
-            <div><label htmlFor="equipo-almacen" className="etiqueta">Almacén</label>
+            <div><label htmlFor="equipo-almacen" className="etiqueta">Planta</label>
               <Desplegable key={`alm-${editar?.id_equipo ?? "nuevo"}`} id="equipo-almacen" name="id_almacen" required defaultValue={editar?.id_almacen ?? ""}
-                placeholder="Selecciona almacén" icono={<IcoAlmacen />}
+                placeholder="Selecciona planta" icono={<IcoAlmacen />}
                 opciones={cat.almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))} /></div>
-            {cat.almacenes.length === 0 && <Aviso tono="alerta">Primero da de alta almacenes en Configuración.</Aviso>}
+            {cat.almacenes.length === 0 && <Aviso tono="alerta">Primero da de alta plantas en Configuración.</Aviso>}
             <BotonEnviar className="btn-primario w-full">{editar ? "Guardar cambios" : "Dar de alta"}</BotonEnviar>
           </form>
           {editar && (

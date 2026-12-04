@@ -115,7 +115,7 @@ export default async function PaginaIndicadores({
         sub="Abiertas = detenidos ahora; cerradas = métricas históricas e indicadores."
       >
         {lista.length === 0 ? (
-          <Vacio titulo="Nada detenido con este filtro">Cambia la línea, el almacén o el periodo para ampliar la búsqueda.</Vacio>
+          <Vacio titulo="Nada detenido con este filtro">Cambia la línea, la planta o el periodo para ampliar la búsqueda.</Vacio>
         ) : (
           <div className="caja-panel overflow-x-auto">
             <table className="w-full min-w-[720px] text-[15px]">

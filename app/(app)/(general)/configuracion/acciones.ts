@@ -20,9 +20,9 @@ const traducir = (m: string) =>
 export async function crearAlmacen(form: FormData) {
   await exigirRol(["admin"]);
   const nombre = String(form.get("nombre") ?? "").trim();
-  if (!nombre) volver("Escribe el nombre del almacén", true, "almacenes");
+  if (!nombre) volver("Escribe el nombre de la planta", true, "almacenes");
   const { error } = await (await createClient()).from("almacenes").insert({ nombre_almacen: nombre });
-  volver(error ? traducir(error.message) : `Almacén ${nombre} creado`, !!error, "almacenes");
+  volver(error ? traducir(error.message) : `Planta ${nombre} creada`, !!error, "almacenes");
 }
 
 export async function crearLinea(form: FormData) {
@@ -104,7 +104,7 @@ export async function importarAlmacenes(filas: Record<string, string>[]): Promis
   revalidatePath("/", "layout");
   return {
     ok: true,
-    mensaje: `${nuevos.length} almacén(es) creados${omitidos.length ? `, ${omitidos.length} ya existían y se omitieron` : ""}.`,
+    mensaje: `${nuevos.length} planta(s) creada(s)${omitidos.length ? `, ${omitidos.length} ya existían y se omitieron` : ""}.`,
     detalle: omitidos.length ? omitidos.slice(0, 50).map((o) => `Ya existía: ${o}`) : undefined,
   };
 }
@@ -116,7 +116,7 @@ export async function importarAlmacenes(filas: Record<string, string>[]): Promis
  */
 export async function guardarDistribucionAlmacen(idAlmacen: string, texto: string): Promise<{ ok: boolean; mensaje: string }> {
   await exigirRol(["admin"]);
-  if (!esUuid(idAlmacen)) return { ok: false, mensaje: "Almacén no válido." };
+  if (!esUuid(idAlmacen)) return { ok: false, mensaje: "Planta no válida." };
   if (typeof texto !== "string" || !texto.length || texto.length > 300_000) return { ok: false, mensaje: "El archivo está vacío o pesa más de 300 KB." };
   let crudo: unknown;
   try { crudo = JSON.parse(texto); } catch { return { ok: false, mensaje: "El archivo no es un JSON válido." }; }
@@ -128,7 +128,7 @@ export async function guardarDistribucionAlmacen(idAlmacen: string, texto: strin
   const supabase = await createClient();
   const { data, error: e1 } = await supabase.from("almacenes").select("ficha, nombre_almacen").eq("id_almacen", idAlmacen).maybeSingle();
   if (e1) return { ok: false, mensaje: traducir(e1.message) };
-  if (!data) return { ok: false, mensaje: "No se encontró el almacén." };
+  if (!data) return { ok: false, mensaje: "No se encontró la planta." };
   const actual = data.ficha && typeof data.ficha === "object" && !Array.isArray(data.ficha) ? (data.ficha as Record<string, unknown>) : {};
   const previas = Array.isArray(actual.manual) ? actual.manual.filter((x): x is string => typeof x === "string") : [];
   const { error } = await supabase.from("almacenes")
@@ -150,7 +150,7 @@ export type FichaManual = { andenes?: number; pasillos?: number; dosLados?: bool
  */
 export async function guardarFichaAlmacen(idAlmacen: string, ficha: FichaManual): Promise<{ ok: boolean; mensaje: string }> {
   await exigirRol(["admin"]);
-  if (!esUuid(idAlmacen)) return { ok: false, mensaje: "Almacén no válido." };
+  if (!esUuid(idAlmacen)) return { ok: false, mensaje: "Planta no válida." };
   const nueva: FichaManual = {};
   for (const k of ["andenes", "pasillos"] as const) {
     if (ficha?.[k] === undefined) continue;
@@ -167,7 +167,7 @@ export async function guardarFichaAlmacen(idAlmacen: string, ficha: FichaManual)
   const supabase = await createClient();
   const { data, error: e1 } = await supabase.from("almacenes").select("ficha, nombre_almacen").eq("id_almacen", idAlmacen).maybeSingle();
   if (e1) return { ok: false, mensaje: traducir(e1.message) };
-  if (!data) return { ok: false, mensaje: "No se encontró el almacén." };
+  if (!data) return { ok: false, mensaje: "No se encontró la planta." };
   const actual = data.ficha && typeof data.ficha === "object" && !Array.isArray(data.ficha) ? (data.ficha as Record<string, unknown>) : {};
   const previas = Array.isArray(actual.manual) ? actual.manual.filter((x): x is string => typeof x === "string") : [];
   const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });

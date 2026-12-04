@@ -10,11 +10,11 @@ export function ImportarEquipos({ almacenes, importar }: {
   const conocidos = useMemo(() => new Set(almacenes.map((a) => a.trim().replace(/\s+/g, " ").toLowerCase())), [almacenes]);
   const validar = useCallback((f: Record<string, string>, i: number, todas: Record<string, string>[]) => {
     if (!f.nombre?.trim()) return "Falta el nombre";
-    if (!f.almacen?.trim()) return "Falta el almacén";
+    if (!f.almacen?.trim()) return "Falta la planta";
     if (!f.serie?.trim() && !f.sap?.trim()) return "Falta la serie o el SAP";
     const serie = f.serie?.trim().toLowerCase();
     if (serie && todas.findIndex((x) => x.serie?.trim().toLowerCase() === serie) !== i) return "Serie repetida en la lista";
-    if (!conocidos.has(f.almacen.trim().replace(/\s+/g, " ").toLowerCase())) return "!Almacén nuevo: se crea si marcas la casilla de abajo";
+    if (!conocidos.has(f.almacen.trim().replace(/\s+/g, " ").toLowerCase())) return "!Planta nueva: se crea si marcas la casilla de abajo";
     return null;
   }, [conocidos]);
   return (
@@ -31,11 +31,11 @@ export function ImportarEquipos({ almacenes, importar }: {
         { clave: "fabricante", etiqueta: "Fabricante", alias: ["marca"], ejemplo: "EP EQUIPMENT" },
         { clave: "proveedor", etiqueta: "Proveedor", ejemplo: "NOBLEMAQ" },
         { clave: "clave", etiqueta: "Clave", alias: ["clave interna", "id", "codigo"], ejemplo: "MC-04" },
-        { clave: "almacen", etiqueta: "Almacén", requerida: true, alias: ["almacen", "cedis", "ubicacion", "ubicacion real", "sitio"], ejemplo: almacenes[0] ?? "CDN1" },
+        { clave: "almacen", etiqueta: "Planta", requerida: true, alias: ["planta", "almacen", "cedis", "ubicacion", "ubicacion real", "sitio"], ejemplo: almacenes[0] ?? "CDN1" },
       ]}
       validar={validar}
       importar={(filas, crear) => importar(filas, crear)}
-      opcion={{ etiqueta: "Crear los almacenes que no existan", porDefecto: false }}
+      opcion={{ etiqueta: "Crear las plantas que no existan", porDefecto: false }}
     />
   );
 }

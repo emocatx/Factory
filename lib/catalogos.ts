@@ -16,7 +16,7 @@ export const PRIORIDADES: { valor: Prioridad; etiqueta: string }[] = [
 ];
 
 export const ROLES: { valor: Rol; etiqueta: string; descripcion: string }[] = [
-  { valor: "admin", etiqueta: "Administrador", descripcion: "Todo: usuarios, almacenes, equipos, catálogos y metas" },
+  { valor: "admin", etiqueta: "Administrador", descripcion: "Todo: usuarios, plantas, equipos, catálogos y metas" },
   { valor: "gerente", etiqueta: "Gerente", descripcion: "Consulta indicadores, análisis e historial de todas las plantas" },
   { valor: "supervisor", etiqueta: "Supervisor", descripcion: "Registra, asigna, atiende y cierra órdenes" },
   { valor: "coordinador", etiqueta: "Coordinador", descripcion: "Registra, asigna y da seguimiento; da de alta a su equipo" },

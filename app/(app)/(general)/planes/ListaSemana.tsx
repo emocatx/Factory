@@ -249,7 +249,7 @@ function Fila({ f, elegible, marcada, alternar }: { f: FilaLista; elegible: bool
           {f.nombre_equipo}
           {ref && <span className="ml-2 font-mono text-[13px] font-normal text-suave">{ref}</span>}
         </p>
-        <p className="text-[13px] text-suave">{[f.plan, f.nombre_almacen ?? "Sin almacén"].join(" · ")}</p>
+        <p className="text-[13px] text-suave">{[f.plan, f.nombre_almacen ?? "Sin planta"].join(" · ")}</p>
         {detalle && <p className="truncate text-[13px] text-suave" title={detalle}>{detalle}</p>}
       </div>
       <div className={`flex flex-wrap items-center gap-2 sm:w-auto sm:justify-end sm:pl-0 ${elegible ? "w-full pl-8" : "w-full"}`}>

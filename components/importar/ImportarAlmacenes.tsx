@@ -12,10 +12,10 @@ export function ImportarAlmacenes({ importar }: { importar: (filas: Record<strin
   }, []);
   return (
     <ImportarTabla
-      titulo="Carga masiva de almacenes"
+      titulo="Carga masiva de plantas"
       ayuda="Pega una columna con los nombres o sube un archivo. Los que ya existen se omiten."
       nombrePlantilla="plantilla-almacenes.csv"
-      columnas={[{ clave: "nombre", etiqueta: "Almacén", requerida: true, alias: ["nombre", "almacen", "cedis", "nombre almacen"], ejemplo: "CDN4" }]}
+      columnas={[{ clave: "nombre", etiqueta: "Planta", requerida: true, alias: ["nombre", "planta", "almacen", "cedis", "nombre planta", "nombre almacen"], ejemplo: "CDN4" }]}
       validar={validar}
       importar={(filas) => importar(filas)}
     />

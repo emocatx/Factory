@@ -14,7 +14,7 @@ export function SelectorAlmacen({ valor, vista, opciones }: {
   return (
     <FormFiltros className="relative z-30">
       {vista !== "planes" && <input type="hidden" name="vista" value={vista} />}
-      <Desplegable key={valor} id="planes-almacen" name="almacen" etiqueta="Almacén" compacto autoEnviar defaultValue={valor} opciones={opciones} />
+      <Desplegable key={valor} id="planes-almacen" name="almacen" etiqueta="Planta" compacto autoEnviar defaultValue={valor} opciones={opciones} />
       <button className="sr-only">Aplicar</button>
     </FormFiltros>
   );
