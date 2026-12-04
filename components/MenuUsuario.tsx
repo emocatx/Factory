@@ -40,7 +40,7 @@ export function MenuUsuario({ nombre, correo, rol, empresa, enlaces }: {
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-tinta text-[13px] font-semibold text-sobre-tinta" aria-hidden="true">{iniciales}</span>
         <span className="hidden font-medium sm:inline">{nombre.split(" ")[0]}</span>
       </summary>
-      <div className="absolute right-0 z-40 mt-2 w-[min(320px,calc(100vw-24px))] rounded-[24px] bg-papel p-1.5 shadow-[0_16px_40px_rgb(17_18_20/0.18)]">
+      <div className="absolute right-0 z-40 mt-2 w-[min(320px,calc(100vw-24px))] origin-top-right rounded-[24px] bg-papel p-1.5 shadow-[0_16px_40px_rgb(17_18_20/0.18)] motion-safe:animate-[abrir_150ms_var(--ease-salida)]">
         {/* tarjeta de perfil */}
         <div className="flex items-center gap-3 rounded-[18px] bg-panel p-3">
           <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tinta text-[15px] font-semibold text-sobre-tinta" aria-hidden="true">

@@ -64,7 +64,7 @@ export function BarraNav({ items, generales, abiertas, usuario, accion }: {
   });
 
   return (
-    <nav aria-label="Secciones" className="lg:sticky lg:top-[72px] lg:z-30 lg:self-start">
+    <nav aria-label="Secciones" className="lg:sticky lg:top-[72px] lg:z-40 lg:self-start">
       {/* Escritorio: riel plegado que se despliega encima del contenido (o fijo, ocupando su columna) */}
       <div className="group/barra relative hidden lg:block" style={{ width: fijo ? ANCHO_FIJO : ANCHO_PLEGADO }}>
         {/* Al desplegarse sobre el contenido, lo demás se atenúa para que el menú se lea como una capa propia */}
@@ -122,8 +122,12 @@ export function BarraNav({ items, generales, abiertas, usuario, accion }: {
   );
 }
 
-/** Todas las páginas usan el ancho completo junto a la barra lateral; el resumen (planta 3D), además, sin margen arriba. */
+/**
+ * Todas las páginas usan el ancho completo junto a la barra lateral; el resumen (planta 3D), además, sin margen arriba.
+ * `isolate` encierra las capas del contenido (paneles de la planta, filtros, listas) para que nunca queden por encima
+ * del menú lateral (capa 40) ni del encabezado (capa 50).
+ */
 export function ContenidoPrincipal({ children }: { children: React.ReactNode }) {
   const planta = usePathname().endsWith("/resumen");
-  return <div className={planta ? "min-w-0" : "min-w-0 lg:px-2 lg:pt-4"}>{children}</div>;
+  return <div className={planta ? "isolate min-w-0" : "isolate min-w-0 lg:px-2 lg:pt-4"}>{children}</div>;
 }
