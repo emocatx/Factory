@@ -111,6 +111,27 @@ plan (el programa semanal) y la gente asignada a ella.
   bitácora de quién las hizo y cuánto se borró: **eliminar planta** (equipos, planes, programa y órdenes) y **vaciar
   equipos de una planta** (borra también sus órdenes) para volver a cargarlos con el importador.
 
+#### Plan para quitar el pilar por completo (2026-12-03)
+
+Inventario de lo que sigue ligado al pilar. Base: columnas `equipos.tipo_pilar`, `ordenes_mantenimiento.pilar`,
+`planes_mantenimiento.pilar`, `programa_mantenimiento.pilar`, `bitacora.pilar`, `modos_falla.pilares`,
+`origenes_falla.pilares`, `usuarios_perfiles.pilares`, `tenants.pilares_activos`, `private.folio_secuencias.pilar`;
+el tipo `public.pilar`; 4 vistas (`v_ordenes_detalle`, `v_programa`, `v_plan_equipos`, `v_disponibilidad_almacen`);
+10 políticas RLS (órdenes, bitácora, planes, programa y la jerarquía de perfiles); 2 reglas (`orden_destino_valido`,
+`orden_cierre_completo`); 7 índices; y 28 funciones, entre ellas `pilares_actuales`, `siguiente_folio`,
+`cargar_programa_anual`, `simular_programa_anual`, `importar_historial_fallas`, `indicadores`, `resumen_ordenes`,
+`resumen_programa`, `tendencia_ordenes`, `top_fallas` y `distribucion_origen`. Código: 64 archivos (24 de las páginas
+del pilar, 6 de las generales, 14 de `lib/` y 18 de `components/`), más la ruta `/p/[pilar]`.
+Sin pilar, la planta (almacén) es el único eje:
+- Equipos: un equipo es de una planta. Si ya existe (por SAP, clave o nombre en esa planta) no se vuelve a cargar; el
+  importador solo crea los nuevos y evalúa el plan.
+- Permisos: rol + plantas asignadas (`usuarios_almacenes`); desaparece `pilares_actuales()`.
+- Modos y orígenes de falla, y planes: de la empresa, iguales en todas las plantas.
+- Folio de órdenes: un solo consecutivo por empresa.
+Se hace en tres pasos para no romper producción: (1) expandir: funciones nuevas sin pilar, políticas por planta y
+columnas de pilar opcionales, compatible con el código actual; (2) subir el código sin pilar; (3) contraer: borrar
+columnas, vistas viejas, funciones con pilar y el tipo. Cada paso se simula antes de aplicarlo.
+
 ### Programa semanal de mantenimiento preventivo (2026-10-31)
 
 Cada fecha programada de cada plan en cada equipo es un servicio del programa (`programa_mantenimiento`), con su
