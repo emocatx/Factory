@@ -213,7 +213,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
     ? `${alm.nombre}: ${alm.paro} de ${alm.total} equipos en Mantto${masAntiguo ? `; el más antiguo lleva ${masAntiguo.dias} días` : ""}`
     : datos.hallazgo;
   // Contexto que viaja a las demás páginas: el mismo almacén y el mismo periodo que se ven aquí.
-  const qs = new URLSearchParams({ periodo: periodo.v, ...(alm ? { almacen: alm.id } : {}) }).toString();
+  const qs = new URLSearchParams({ periodo: periodo.v, ...(alm ? { almacen: alm.id } : {}), de: "resumen" }).toString();
   const enlaceInd = `${base}/indicadores?${qs}`;
 
   // ── Piezas (las mismas en 3D y en 2D; cambia dónde van) ──────────────────────────────────

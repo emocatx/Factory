@@ -131,7 +131,7 @@ export default async function PaginaIndicadores({
               <tbody>
                 {lista.map((o) => (
                   <tr key={o.id_orden} className="odd:bg-papel/60">
-                    <td className="px-5 py-3"><Link className="folio hover:underline" href={`/ordenes?orden=${o.id_orden}`}>{o.folio_ticket}</Link></td>
+                    <td className="px-5 py-3"><Link className="folio hover:underline" href={`/ordenes?orden=${o.id_orden}&de=indicadores`}>{o.folio_ticket}</Link></td>
                     <td className="px-5 py-3">
                       <span className="font-medium">{o.nombre_equipo}</span>
                     </td>

@@ -7,9 +7,9 @@ import { COOKIE_MENU, MarcoApp } from "@/components/MarcoApp";
 /** Todas las páginas de la app (Resumen, Órdenes, Planes…, Historial, Configuración y Usuarios) comparten la barra lateral. */
 export default async function LayoutGeneral({ children }: { children: React.ReactNode }) {
   const { perfil } = await obtenerSesion();
-  const fijo = (await cookies()).get(COOKIE_MENU)?.value === "fijo";
+  const abierto = (await cookies()).get(COOKIE_MENU)?.value === "abierto";
   return (
-    <MarcoApp fijoInicial={fijo} barra={<BarraLateral perfil={perfil} />}>
+    <MarcoApp abiertoInicial={abierto} barra={<BarraLateral perfil={perfil} />}>
       <ContenidoPrincipal>{children}</ContenidoPrincipal>
     </MarcoApp>
   );

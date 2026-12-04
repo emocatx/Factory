@@ -83,7 +83,7 @@ export default async function Planes({
       .slice(0, 2).map(([pl, n]) => `${n} ${pl.toLowerCase()}`).join(" · ");
 
   // Lo que el análisis de falla sugiere convertir en preventivo (motor de hallazgos, lib/hallazgos.ts).
-  const sugerencias = (await hallazgosDe({ rol: perfil.rol, alcance: nombreAlcance, almacen: almacen || null }))
+  const sugerencias = (await hallazgosDe({ rol: perfil.rol, alcance: nombreAlcance, almacen: almacen || null, de: "planes" }))
     .filter((h) => h.regla === "repetitiva");
 
   // Tabla de planes con alcance: los que tienen equipos aquí, más los nuevos sin asignar.

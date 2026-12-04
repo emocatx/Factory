@@ -49,6 +49,8 @@ export type EntradaHallazgos = {
   alcance: string;
   /** Base de los enlaces ("" = rutas planas, por ejemplo "/ordenes"). */
   base: string;
+  /** Pantalla desde la que se abren los enlaces (para el "‹ Regresar"); por omisión el Resumen. */
+  de?: string;
   /** Almacén elegido, para que los enlaces lo conserven. */
   almacen: string | null;
   /** Fallas de los últimos 90 días, sin canceladas (la reincidencia mira hacia atrás). */
@@ -78,7 +80,7 @@ const horasDe = (f: FallaH) => Number(f.estatus_orden === "cerrada" ? f.tiempo_p
 const sumaHoras = (fs: FallaH[]) => fs.reduce((s, f) => s + horasDe(f), 0);
 
 function enlace(e: EntradaHallazgos, ruta: string, extra: Record<string, string> = {}, ancla?: string) {
-  const qs = new URLSearchParams({ ...(e.almacen ? { almacen: e.almacen } : {}), ...extra }).toString();
+  const qs = new URLSearchParams({ ...(e.almacen ? { almacen: e.almacen } : {}), ...extra, de: e.de ?? "resumen" }).toString();
   return `${e.base}/${ruta}${qs ? `?${qs}` : ""}${ancla ? `#${ancla}` : ""}`;
 }
 

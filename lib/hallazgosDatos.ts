@@ -12,8 +12,8 @@ const COLUMNAS_FALLA = "id_orden, id_equipo, nombre_equipo, sap_id, serie, id_li
  * Hallazgos de la empresa, o de un almacén, para la persona según su rol (ver lib/hallazgos.ts). Lee con los permisos de
  * quien mira la página. Si algo falla al leer, no muestra ninguno en lugar de romper la página.
  */
-export async function hallazgosDe({ rol, alcance, almacen = null }: {
-  rol: Rol; alcance: string; almacen?: string | null;
+export async function hallazgosDe({ rol, alcance, almacen = null, de }: {
+  rol: Rol; alcance: string; almacen?: string | null; de?: string;
 }): Promise<Hallazgo[]> {
   try {
     const supabase = await createClient();
@@ -41,6 +41,7 @@ export async function hallazgosDe({ rol, alcance, almacen = null }: {
       ahora,
       alcance,
       base: "",
+      de,
       almacen,
       fallas: fallas.filter(enAlcance),
       abiertas: abiertas.filter(enAlcance),
