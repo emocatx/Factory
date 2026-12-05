@@ -126,25 +126,6 @@ export async function destinosDe(almacen: string) {
   return { ordenes, equipos: equipos.map((x) => ({ id: x.id_equipo, nombre: x.nombre_equipo, sap: x.sap_id })) };
 }
 
-/** Movimientos registrados hoy (en la zona horaria de la empresa), de una planta o de todas. */
-export async function movimientosHoy(zona: string, almacen?: string) {
-  const supabase = await createClient();
-  const ahora = new Date();
-  // Medianoche local: se resta lo que lleva transcurrido el día en la zona de la empresa.
-  const partes = new Intl.DateTimeFormat("en-GB", { timeZone: zona, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(ahora);
-  const n = (t: string) => Number(partes.find((p) => p.type === t)?.value ?? 0) % 24;
-  const desde = new Date(ahora.getTime() - ((n("hour") * 60 + n("minute")) * 60 + n("second")) * 1000);
-  let ids: string[] | null = null;
-  if (esUuid(almacen)) {
-    const { data } = await supabase.from("bodegas").select("id_bodega").eq("id_almacen", almacen);
-    ids = (data ?? []).map((b) => b.id_bodega as string);
-    if (!ids.length) return { total: 0, falla: null as FallaRefacciones | null };
-  }
-  let q = supabase.from("movimientos_refaccion").select("id", { count: "exact", head: true }).gte("fecha", desde.toISOString());
-  if (ids) q = q.in("id_bodega", ids);
-  const { count, error } = await q;
-  return { total: count ?? 0, falla: falla(error) };
-}
 
 /** Piezas que salieron por semana (lunes a domingo) en las últimas `semanas`, para la gráfica de consumo. */
 export async function consumoSemanal(almacen: string | undefined, semanas = 12) {
@@ -175,51 +156,38 @@ export async function consumoSemanal(almacen: string | undefined, semanas = 12) 
   return { semanas: [...cubos].map(([desde, v]) => ({ desde, ...v })), falla: null as FallaRefacciones | null };
 }
 
-/** Piezas y número de salidas de los últimos `dias` por planta (para el resumen global del almacén). */
-export async function salidasPorPlanta(dias = 30) {
+
+
+/**
+ * Movimientos de los últimos días por planta: entradas, salidas, los de hoy y lo que más sale (por material).
+ * Una sola lectura para el Resumen del almacén; la suma de todas las plantas se arma en quien la llama.
+ */
+export async function movimientosPorPlanta(zona: string, dias = 30) {
   const supabase = await createClient();
-  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  const ahora = new Date();
+  const desde = new Date(ahora.getTime() - dias * 86_400_000).toISOString();
+  const partes = new Intl.DateTimeFormat("en-GB", { timeZone: zona, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(ahora);
+  const n = (t: string) => Number(partes.find((p) => p.type === t)?.value ?? 0) % 24;
+  const medianoche = ahora.getTime() - ((n("hour") * 60 + n("minute")) * 60 + n("second")) * 1000;
   const [bod, mov] = await Promise.all([
     supabase.from("bodegas").select("id_bodega, id_almacen"),
-    todasLasPaginas<{ id: string; id_bodega: string; cantidad: number }>((d, h) =>
-      supabase.from("movimientos_refaccion").select("id, id_bodega, cantidad").eq("tipo", "salida").gte("fecha", desde)
+    todasLasPaginas<{ id: string; id_bodega: string; id_material: string; tipo: string; cantidad: number; fecha: string }>((d, h) =>
+      supabase.from("movimientos_refaccion").select("id, id_bodega, id_material, tipo, cantidad, fecha").gte("fecha", desde)
         .order("fecha").order("id").range(d, h)),
   ]);
-  const error = bod.error ?? mov.error;
   const planta = new Map((bod.data ?? []).map((b) => [b.id_bodega as string, b.id_almacen as string]));
-  const porPlanta = new Map<string, { piezas: number; salidas: number }>();
+  type Acum = { entradas: number; movsEntradas: number; salidas: number; movsSalidas: number; hoy: number; porMaterial: Map<string, number> };
+  const nuevo = (): Acum => ({ entradas: 0, movsEntradas: 0, salidas: 0, movsSalidas: 0, hoy: 0, porMaterial: new Map() });
+  const porPlanta = new Map<string, Acum>();
   for (const m of mov.data) {
     const p = planta.get(m.id_bodega);
     if (!p) continue;
-    const c = porPlanta.get(p) ?? { piezas: 0, salidas: 0 };
-    c.piezas += Math.abs(Number(m.cantidad)); c.salidas += 1;
-    porPlanta.set(p, c);
-  }
-  return { porPlanta, falla: falla(error) };
-}
-
-/**
- * Lo que entró y salió en los últimos días y los materiales que más salen, de toda la empresa o de una planta.
- * Una sola lectura de movimientos para el resumen del almacén.
- */
-export async function resumenMovimientos(almacen: string | undefined, dias = 30) {
-  const supabase = await createClient();
-  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
-  const [bod, mov] = await Promise.all([
-    supabase.from("bodegas").select("id_bodega, id_almacen"),
-    todasLasPaginas<{ id: string; id_bodega: string; id_material: string; tipo: string; cantidad: number }>((d, h) =>
-      supabase.from("movimientos_refaccion").select("id, id_bodega, id_material, tipo, cantidad").in("tipo", ["entrada", "salida", "devolucion"])
-        .gte("fecha", desde).order("fecha").order("id").range(d, h)),
-  ]);
-  const planta = new Map((bod.data ?? []).map((b) => [b.id_bodega as string, b.id_almacen as string]));
-  const r = { entradas: { piezas: 0, movs: 0 }, salidas: { piezas: 0, movs: 0 }, porMaterial: new Map<string, number>() };
-  for (const m of mov.data) {
-    if (esUuid(almacen) && planta.get(m.id_bodega) !== almacen) continue;
+    const a = porPlanta.get(p) ?? nuevo();
+    porPlanta.set(p, a);
     const piezas = Math.abs(Number(m.cantidad));
-    if (m.tipo === "salida") {
-      r.salidas.piezas += piezas; r.salidas.movs += 1;
-      r.porMaterial.set(m.id_material, (r.porMaterial.get(m.id_material) ?? 0) + piezas);
-    } else { r.entradas.piezas += piezas; r.entradas.movs += 1; }
+    if (new Date(m.fecha).getTime() >= medianoche) a.hoy += 1;
+    if (m.tipo === "salida") { a.salidas += piezas; a.movsSalidas += 1; a.porMaterial.set(m.id_material, (a.porMaterial.get(m.id_material) ?? 0) + piezas); }
+    else if (m.tipo === "entrada" || m.tipo === "devolucion") { a.entradas += piezas; a.movsEntradas += 1; }
   }
-  return { ...r, falla: falla(bod.error ?? mov.error) };
+  return { porPlanta, falla: falla(bod.error ?? mov.error) };
 }

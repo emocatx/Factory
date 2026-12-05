@@ -194,9 +194,15 @@ function Proyector({ naves, refs, punto, seleccion }: { naves: NaveEscena[]; ref
   return null;
 }
 
-export default function Escena3D({ naves, seleccion, onSelect, onTaller, quieto, oscuro = false }: {
-  naves: NaveEscena[]; seleccion: string | null; onSelect: (id: string | null) => void; onTaller: (id: string) => void; quieto: boolean; oscuro?: boolean;
+/**
+ * `modo="almacen"`: la misma planta para el inventario. Cada nave lleva en `paro` sus refacciones bajo mínimo
+ * (rojo) y en `total` sus materiales; las etiquetas dicen "críticos" en lugar de "en Mantto".
+ */
+export default function Escena3D({ naves, seleccion, onSelect, onTaller, quieto, oscuro = false, modo = "operacion" }: {
+  naves: NaveEscena[]; seleccion: string | null; onSelect: (id: string | null) => void; onTaller: (id: string) => void; quieto: boolean; oscuro?: boolean; modo?: "operacion" | "almacen";
 }) {
+  const unidad = modo === "almacen" ? "críticos" : "en Mantto";
+  const masAlerta = modo === "almacen" ? "Más críticos" : "Más equipos en Mantto";
   const p: Paleta = { ...(oscuro ? PALETA_OSCURA : PALETA), quieto, oscuro };
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const [alta, setAlta] = useState(true);
@@ -282,8 +288,8 @@ export default function Escena3D({ naves, seleccion, onSelect, onTaller, quieto,
             className={`pointer-events-auto absolute left-0 top-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-vidrio-fuerte py-0.5 pl-0.5 pr-2.5 font-medium text-tinta shadow-[0_4px_16px_rgb(0_0_0/0.08)] hover:z-10 hover:border-azul ${n.paro > 0 ? "text-[12px]" : "text-[11px] text-suave"} ${seleccion === n.id ? "z-10 border-azul" : i === peor && n.paro > 0 ? "border-paro/60" : "border-borde/50"}`}>
             <span className={`rounded-full ring-inset ring-panel ${n.paro > 0 ? "h-5 w-5 bg-paro ring-[5px]" : "h-4 w-4 bg-ok ring-[4px]"}`} aria-hidden="true" />
             <span>
-              {i === peor && n.paro > 0 && <small className="block text-[10px] font-semibold leading-none text-paro-texto">Más equipos en Mantto</small>}
-              {n.nombre}{n.paro > 0 ? ` · ${n.paro} en Mantto` : ""}
+              {i === peor && n.paro > 0 && <small className="block text-[10px] font-semibold leading-none text-paro-texto">{masAlerta}</small>}
+              {n.nombre}{n.paro > 0 ? ` · ${n.paro} ${unidad}` : ""}
             </span>
           </button>
         ))}
