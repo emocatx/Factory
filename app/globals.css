@@ -33,9 +33,9 @@
   --color-alerta: #d97706;      /* ámbar único: atención y renta (el naranja se retiró: se confundía con el rojo y el amarillo) */
   --color-alerta-texto: #92400e;
   --color-alerta-suave: #fef3c7;
-  --color-ok: #1f9d55;          /* verde: opera / bien (el mismo de los equipos en 3D) */
-  --color-ok-texto: #166534;
-  --color-ok-suave: #e6f6ec;
+  --color-ok: #34c759;          /* verde: opera / bien (el mismo de los equipos en 3D y del almacén) */
+  --color-ok-texto: #1b7a38;
+  --color-ok-suave: #e4f8ea;
   --color-info-texto: #1d4fa8;
   --color-info-suave: #e8eefb;
 
@@ -85,9 +85,9 @@
   --color-alerta: #fbbf24;
   --color-alerta-texto: #fcd34d;
   --color-alerta-suave: #33290c;
-  --color-ok: #4ade80;                 /* verde de estado; el azul claro queda solo para acción y selección */
-  --color-ok-texto: #86efac;
-  --color-ok-suave: #10301c;
+  --color-ok: #30d158;                 /* verde de estado; el azul claro queda solo para acción y selección */
+  --color-ok-texto: #7ee89a;
+  --color-ok-suave: #12301c;
   --color-info-texto: #9db8ff;
   --color-info-suave: #1c2440;
   --color-campo: #111416;
