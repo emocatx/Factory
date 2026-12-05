@@ -13,7 +13,7 @@ export const metadata = { title: "Inventario" };
 
 /** Inventario: existencias por material y catálogo (alta, edición y baja). Carga de existencias y materiales por Excel. */
 export default async function Inventario({ searchParams }: { searchParams: Promise<ParamsAlmacen & { nuevo?: string }> }) {
-  const { plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams);
+  const { plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const vista = f.vista === "materiales" ? "materiales" : "existencias";
   const [{ materiales }, { bodega }] = await Promise.all([materialesDe(), almacen ? bodegaDe(almacen) : Promise.resolve({ bodega: null })]);
   const coincide = coincideBusqueda(q);

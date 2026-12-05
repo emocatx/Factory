@@ -1,6 +1,7 @@
 import { pestanas, pestanasAlmacen, puedeAdministrar, puedeGestionarUsuarios, puedeSolicitar, veHistorial } from "@/lib/catalogos";
 import { modulosDe, veAlmacen, veOperacion } from "@/lib/modulos";
 import { createClient } from "@/lib/supabase/server";
+import { catalogos } from "@/lib/datos";
 import { BarraNav } from "./BarraNav";
 import type { Sesion } from "@/lib/tipos";
 
@@ -40,8 +41,12 @@ export async function BarraLateral({ perfil, espacio = "operacion" }: { perfil: 
       ]
     : undefined;
 
+  // En Almacén, Inventario, Transacciones, Indicadores y Alertas son de una planta: solo se ven dentro de una (o si
+  // la persona tiene una sola a su cargo). Antes de elegir planta queda el Resumen de todas.
+  const plantaUnica = !enOperacion && (await catalogos({ equipos: false })).almacenes.length <= 1;
+
   return (
-    <BarraNav items={enOperacion ? pestanas(perfil.rol) : pestanasAlmacen()} generales={generales} abiertas={abiertas}
+    <BarraNav requierePlanta={enOperacion || plantaUnica ? [] : ["/almacen/inventario", "/almacen/transacciones", "/almacen/indicadores", "/almacen/alertas"]} items={enOperacion ? pestanas(perfil.rol) : pestanasAlmacen()} generales={generales} abiertas={abiertas}
       usuario={perfil.nombre} espacios={espacios}
       accion={enOperacion && puedeSolicitar(perfil.rol) ? { href: "/registro", texto: perfil.rol === "operaciones" ? "Nueva solicitud" : "Registrar falla" } : null} />
   );

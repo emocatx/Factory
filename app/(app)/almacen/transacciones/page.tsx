@@ -11,7 +11,7 @@ export const metadata = { title: "Transacciones" };
 
 /** Transacciones: entradas, salidas y devoluciones, con el historial de movimientos de la planta. */
 export default async function Transacciones({ searchParams }: { searchParams: Promise<ParamsAlmacen> }) {
-  const { tenant, plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams);
+  const { tenant, plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const tipo = esTipoMovimiento(f.tipo) ? f.tipo : "";
   const [{ bodega }, { materiales }, destinos, { movimientos, falla }] = await Promise.all([
     almacen ? bodegaDe(almacen) : Promise.resolve({ bodega: null }),

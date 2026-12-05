@@ -8,7 +8,7 @@ export const metadata = { title: "Alertas críticas" };
 
 /** Alertas críticas: cada material bajo su mínimo, en tarjetas, de lo más urgente a lo menos. */
 export default async function Alertas({ searchParams }: { searchParams: Promise<ParamsAlmacen> }) {
-  const { plantas, almacen, q } = await contextoAlmacen(searchParams);
+  const { plantas, almacen, q } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const { existencias, falla } = await existenciasDe(almacen);
   const alertas = existencias.filter((e) => e.bajo_minimo && coincideBusqueda(q)(e))
     .sort((a, b) => Number(a.existencia) - Number(b.existencia) || a.descripcion.localeCompare(b.descripcion, "es"));

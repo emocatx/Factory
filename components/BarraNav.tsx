@@ -61,13 +61,15 @@ function Espacios({ espacios }: { espacios: Espacio[] }) {
   );
 }
 
-export function BarraNav({ items, generales, abiertas, usuario, accion, espacios }: {
-  items: Item[]; generales: Item[]; abiertas: number; usuario: string; accion: Item | null; espacios?: Espacio[];
+export function BarraNav({ items: todos, generales, abiertas, usuario, accion, espacios, requierePlanta = [] }: {
+  items: Item[]; generales: Item[]; abiertas: number; usuario: string; accion: Item | null; espacios?: Espacio[]; requierePlanta?: string[];
 }) {
   const ruta = usePathname();
   const sp = useSearchParams();
   const { abierto, alternar } = useMenu();
   const iniciales = usuario.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  // Las secciones que requieren planta aparecen cuando ya hay una elegida (?almacen=).
+  const items = sp.get("almacen") ? todos : todos.filter((i) => !requierePlanta.includes(i.href));
   const datos = items.map((i) => {
     const seg = i.href.split("/").pop() ?? "";
     return {

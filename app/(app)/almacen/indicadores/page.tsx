@@ -11,7 +11,7 @@ const corta = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("
 
 /** Indicadores: stock contra críticos por planta y consumo semanal de piezas (salidas del Kardex). */
 export default async function IndicadoresAlmacen({ searchParams }: { searchParams: Promise<ParamsAlmacen> }) {
-  const { plantas, almacen, q } = await contextoAlmacen(searchParams);
+  const { plantas, almacen, q } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const [{ existencias, falla }, consumo] = await Promise.all([existenciasDe(""), consumoSemanal(almacen)]);
   const porPlanta = plantas.map((p) => {
     const filas = existencias.filter((e) => e.id_almacen === p.id);

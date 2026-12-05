@@ -38,7 +38,7 @@ function BarraEstado({ skus, crit }: { skus: number; crit: number }) {
  * pulsar una se abre su resumen (?almacen=) con lo que hay que reponer y los accesos a su operación.
  */
 export default async function PaginaResumenAlmacen({ searchParams }: { searchParams: Promise<ParamsAlmacen> }) {
-  const { tenant, plantas, almacen, q, nombrePlanta } = await contextoAlmacen(searchParams);
+  const { tenant, plantas, almacen, q, nombrePlanta, sinAcceso } = await contextoAlmacen(searchParams);
   const [{ existencias, falla }, mov] = await Promise.all([existenciasDe(""), movimientosPorPlanta(tenant.zona_horaria, 30)]);
   const nombreDe = new Map(existencias.map((e) => [e.id_material, e.descripcion]));
 
@@ -77,6 +77,7 @@ export default async function PaginaResumenAlmacen({ searchParams }: { searchPar
     <>
       <EncabezadoAlmacen titulo={p ? p.nombre : "Resumen de almacén"} sub={sub} plantas={plantas} almacen={almacen} q={q} buscador={false} />
       {p && <Link href="/almacen" className="entrar entrar-2 enlace mb-3 inline-flex min-h-10 items-center text-[14px] font-semibold">‹ Todas las plantas</Link>}
+      {sinAcceso && <div className="mb-4"><Aviso tono="paro">No tienes acceso al inventario de ese almacén. Solo puedes ver y operar el de tu planta.</Aviso></div>}
       {falla && <div className="mb-4"><Aviso tono="paro">No se pudo leer el almacén. Recarga la página.</Aviso></div>}
 
       <section aria-label="Inventario" className="entrar entrar-2 caja-panel mb-4 grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:p-6">
