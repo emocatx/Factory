@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Aviso } from "@/components/ui";
+import { ListaPlantas } from "@/components/almacen/ListaPlantas";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { contextoAlmacen, type ParamsAlmacen } from "@/lib/almacenPagina";
 import type { PlantaResumen } from "@/lib/almacenResumen";
@@ -70,8 +71,7 @@ export default async function PaginaResumenAlmacen({ searchParams }: { searchPar
   const sub = !v.skus ? "Aún no hay existencias cargadas."
     : v.crit ? `${p ? p.nombre : "El inventario"} tiene ${cantidad(v.crit)} de ${cantidad(v.skus)} materiales bajo su mínimo.` : "Todo el inventario está en regla.";
 
-  const conStock = porPlanta.filter((x) => x.skus > 0).sort((a, b) => b.crit - a.crit || b.valor - a.valor);
-  const sinStock = porPlanta.filter((x) => x.skus === 0);
+  const conStock = porPlanta.filter((x) => x.skus > 0);
 
   return (
     <>
@@ -103,38 +103,7 @@ export default async function PaginaResumenAlmacen({ searchParams }: { searchPar
       </section>
 
       {!p ? (
-        <section aria-labelledby="por-planta" className="entrar entrar-3">
-          <h2 id="por-planta" className="mb-3 text-[20px] font-semibold">Por planta</h2>
-          {conStock.length === 0 ? (
-            <p className="caja-panel p-5 text-[15px] text-suave">Aún no hay existencias. Cárgalas desde Inventario → Carga por Excel.</p>
-          ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {conStock.map((f) => (
-                <li key={f.id}>
-                  <Link href={`/almacen?almacen=${f.id}`} className="caja-panel block p-5 transition-colors hover:bg-panel-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="min-w-0 truncate text-[17px] font-semibold">{f.nombre}</p>
-                      {f.crit > 0 ? <span className="chip shrink-0 bg-paro-suave text-paro-texto tabular-nums">{cantidad(f.crit)} críticos</span> : <span className="chip shrink-0 bg-ok-suave text-ok-texto">En regla</span>}
-                    </div>
-                    <p className="mt-0.5 text-[13px] text-suave">{cantidad(f.skus)} materiales</p>
-                    <dl className="mb-4 mt-4 grid grid-cols-2 gap-3">
-                      <div><dt className="text-[12px] text-suave">Valor</dt><dd className="text-[22px] font-semibold leading-tight tabular-nums">{dineroCorto(f.valor)}</dd></div>
-                      <div><dt className="text-[12px] text-suave">Piezas</dt><dd className="text-[22px] font-semibold leading-tight tabular-nums">{cantidad(f.piezas)}</dd></div>
-                    </dl>
-                    <BarraEstado skus={f.skus} crit={f.crit} />
-                    <p className="mt-2 flex justify-between text-[12px] text-suave"><span>Salidas · 30 días: {cantidad(Math.round(f.salidas))}</span><span>Entradas: {cantidad(Math.round(f.entradas))}</span></p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {sinStock.length > 0 && (
-            <details className="mt-3 text-[14px] text-suave">
-              <summary className="min-h-10 cursor-pointer py-2">{cantidad(sinStock.length)} plantas sin existencias todavía</summary>
-              <p className="pb-2">{sinStock.map((s) => s.nombre).join(" · ")}</p>
-            </details>
-          )}
-        </section>
+        <ListaPlantas plantas={porPlanta} />
       ) : (
         <div className="entrar entrar-3 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <section aria-labelledby="prio" className="caja-panel p-5 lg:p-6">
