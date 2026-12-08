@@ -26,14 +26,14 @@ export default async function Equipos({
   const f = await searchParams;
   const propiedad = leerPropiedad(f.propiedad);
   const supabase = await createClient();
-  const cat = await catalogos();
-  const { data } = await todasLasPaginas<Equipo>((desde, hasta) => {
+  // Catálogos y equipos se piden a la vez: antes uno esperaba al otro y cada clic sumaba los dos tiempos.
+  const [cat, { data }] = await Promise.all([catalogos(), todasLasPaginas<Equipo>((desde, hasta) => {
     let q = supabase.from("equipos")
       .select("id_equipo, id_almacen, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad, modelo, fabricante, proveedor");
     if (!f.bajas) q = q.neq("estatus", "baja");
     if (propiedad) q = q.eq("propiedad", propiedad);
     return q.order("nombre_equipo").order("id_equipo").range(desde, hasta);
-  });
+  })]);
   let equipos = (data ?? []) as Equipo[];
   const t = f.q?.trim().toLowerCase();
   if (t) equipos = equipos.filter((e) => [e.nombre_equipo, e.sap_id, e.serie, e.clave_id, e.modelo].some((v) => v?.toLowerCase().includes(t)));
