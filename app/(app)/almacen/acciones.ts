@@ -6,6 +6,7 @@ import { exigirRol } from "@/lib/sesion";
 import { ROLES_ALMACEN } from "@/lib/catalogos";
 import { esUuid } from "@/lib/filtros";
 import { esTipoMovimiento, leerNumero, LIMITES, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
+import type { CargaGlobal } from "@/lib/inventarioGlobal";
 
 const AVISO_MIGRACION = "El almacén de refacciones se activa al aplicar la migración.";
 
@@ -196,5 +197,75 @@ export async function importarExistencias(idBodega: string, filas: Record<string
     ok: true,
     mensaje: `Existencias cargadas: ${r.ajustados ?? r.cambian ?? limpias.length - faltan.length} material(es)${faltan.length ? `; ${faltan.length} clave(s) no están en el catálogo` : ""}.`,
     detalle: [...detalle, ...faltan.map((c) => `La clave ${c} no existe en Materiales.`)],
+  };
+}
+
+/** Lo que devuelve la carga del inventario global (y su simulación): conteos de lo que entra. */
+export type ResumenInventarioGlobal = {
+  filas: number; materiales_nuevos: number; materiales_existentes: number; configuraciones: number; maximos_descartados: number;
+  movimientos_kardex: number; movimientos_sin_material: number; iniciales: number; ajustes: number; valor_inventario: number;
+  plantas_ignoradas: Record<string, number>; movimientos_ignorados: Record<string, number>; simulacion?: boolean;
+};
+
+const num = (v: unknown, max: number): number | null | undefined => {
+  if (v === null || v === undefined) return null;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 && v < max ? v : undefined;
+};
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Revisa la forma de la carga que llega del navegador (es entrada de fuera: no se confía en ella) y la deja limpia. */
+function limpiarCargaGlobal(c: CargaGlobal): { filas: unknown[]; movimientos: unknown[]; fecha: string | null } | string {
+  if (!c || !Array.isArray(c.filas) || !Array.isArray(c.movimientos)) return "La carga no es válida.";
+  if (c.filas.length === 0) return "No hay filas de inventario para cargar.";
+  if (c.filas.length > 8000) return "Máximo 8,000 filas de inventario por carga.";
+  if (c.movimientos.length > 20000) return "Máximo 20,000 movimientos por carga.";
+  const filas: unknown[] = [];
+  for (const f of c.filas) {
+    const clave = texto(f?.clave, 60), planta = texto(f?.planta, 80), descripcion = texto(f?.descripcion, 300);
+    const costo = num(f?.costo, 1e10), minimo = num(f?.minimo, 1e11), maximo = num(f?.maximo, 1e11), existencia = num(f?.existencia, 1e11);
+    if (!clave || !planta || !descripcion) return "Hay filas sin planta, clave o descripción.";
+    if ([costo, minimo, maximo, existencia].includes(undefined)) return `La fila ${planta} ${clave} trae un número inválido.`;
+    filas.push({
+      planta, clave, descripcion, unidad: texto(f.unidad, 20) || "pza", categoria: nulo(texto(f.categoria, 80)), costo,
+      moneda: /^[A-Z]{3}$/.test(String(f.moneda)) ? f.moneda : "MXN", minimo, maximo, ubicacion: nulo(texto(f.ubicacion, 80)),
+      clasificacion: ["A", "B", "C"].includes(String(f.clasificacion)) ? f.clasificacion : "C", existencia,
+    });
+  }
+  const movimientos: unknown[] = [];
+  for (const m of c.movimientos) {
+    const cant = num(m?.cantidad, 1e11);
+    if ((m?.tipo !== "entrada" && m?.tipo !== "salida") || !cant || !FECHA.test(String(m.fecha)) || !texto(m.clave, 60) || !texto(m.planta, 80))
+      return "Hay movimientos del Kardex con datos inválidos.";
+    movimientos.push({ planta: texto(m.planta, 80), clave: texto(m.clave, 60), tipo: m.tipo, cantidad: cant, fecha: m.fecha,
+      referencia: nulo(texto(m.referencia, 80)), persona: nulo(texto(m.persona, 80)) });
+  }
+  if (c.fechaInicial !== null && !FECHA.test(String(c.fechaInicial))) return "La fecha inicial no es válida.";
+  return { filas, movimientos, fecha: c.fechaInicial };
+}
+
+/** Prueba la carga del inventario global en la base y la deshace: dice qué entraría antes de confirmar. */
+export async function simularInventarioGlobal(carga: CargaGlobal): Promise<ResultadoRefacciones & { simulacion?: ResumenInventarioGlobal }> {
+  await exigirRol(["admin"]);
+  const l = limpiarCargaGlobal(carga);
+  if (typeof l === "string") return { ok: false, mensaje: l };
+  const { data, error } = await (await createClient()).rpc("simular_importar_inventario_global",
+    { p_filas: l.filas, p_movimientos: l.movimientos, p_fecha_inicial: l.fecha });
+  if (error) return { ok: false, mensaje: traducir(error.message) };
+  return { ok: true, mensaje: "Simulación lista. No se guardó nada.", simulacion: data as ResumenInventarioGlobal };
+}
+
+/** Carga el inventario global: catálogo único, datos por planta, historial del Kardex y existencia inicial. Solo el administrador. */
+export async function importarInventarioGlobal(carga: CargaGlobal): Promise<ResultadoRefacciones & { resultado?: ResumenInventarioGlobal }> {
+  await exigirRol(["admin"]);
+  const l = limpiarCargaGlobal(carga);
+  if (typeof l === "string") return { ok: false, mensaje: l };
+  const { data, error } = await (await createClient()).rpc("importar_inventario_global",
+    { p_filas: l.filas, p_movimientos: l.movimientos, p_fecha_inicial: l.fecha });
+  if (error) return { ok: false, mensaje: traducir(error.message) };
+  revalidatePath("/almacen", "layout");
+  const r = data as ResumenInventarioGlobal;
+  return {
+    ok: true, resultado: r,
+    mensaje: `Inventario cargado: ${r.materiales_nuevos} material(es) nuevo(s), ${r.configuraciones} por planta y ${r.movimientos_kardex} movimientos del Kardex.`,
   };
 }

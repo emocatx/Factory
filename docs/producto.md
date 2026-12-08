@@ -160,6 +160,23 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
   - **Falta:** iniciar el preventivo y revisión o inspección desde el QR; escanear en entradas y salidas de Almacén (con
     ingreso manual); etiquetas QR por refacción; PNG de alta resolución.
 
+### Inventario global: un material, datos por planta (2026-12-08)
+
+- **Un solo código por material para toda la empresa** (`materiales`); cada planta guarda aparte su existencia (suma de
+  movimientos), mínimo, máximo, ubicación y clasificación ABC (`materiales_bodega`). Un material configurado en una
+  planta aparece en su inventario aunque tenga existencia 0. Al dar de alta un material que ya existe se completa lo que
+  le falte y no se pisa lo capturado.
+- **Carga inicial** (`/almacen/cargar`, solo administrador): `Global_Inventoryx.csv` (existencia actual por planta) y
+  `Kardex.csv` (entradas y salidas). Se leen en el navegador, solo entran las plantas que existen en el sistema (hoy
+  CDN 1, CDN 2 y CDN 3; CDN5, CDN6 y AS-RS se ignoran), se simula en la base y se confirma. El Kardex queda como
+  historial y un movimiento `inicial` por planta y material deja la existencia igual a la del Global (`ajuste` si el
+  Kardex suma más). Entra solo en plantas sin movimientos: no se duplica.
+- **Reglas de consolidación:** descripción, unidad, categoría y costo del catálogo son los más comunes entre plantas
+  (descripción: la más larga si empatan; costo: el mayor si empatan). Cada movimiento conserva el costo de su planta.
+  Si el máximo queda por debajo del mínimo se descarta el máximo.
+- **Falta:** editar mínimo, máximo y ubicación por planta desde la pantalla (la función `guardar_config_material` ya
+  existe), dar de alta un material avisando que ya existe en otra planta, y las plantas que no son CDN 1 a 3.
+
 #### Plan para quitar el pilar por completo (2026-12-03)
 
 Inventario de lo que sigue ligado al pilar. Base: columnas `equipos.tipo_pilar`, `ordenes_mantenimiento.pilar`,
@@ -510,3 +527,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-04 | Aplicadas en la base el paso 3 de quitar el pilar (sin columnas, vistas ni funciones con pilar; folios OT desde 692) y la fase 1 del almacén de refacciones (una bodega por planta, materiales, movimientos inmutables, rol almacenista, cargas por Excel con simulación). Eliminar usuario quedó dentro del paso 3. El módulo de refacciones sigue sin publicarse a los usuarios |
 | 2026-12-04 | Factory Warehouse: el almacén de refacciones será un producto aparte dentro del mismo sistema (mismo código, base e inicio de sesión), activable por empresa con módulos (`mantenimiento` y `almacen`) para vender Factory, Warehouse o los dos; el selector Operación \| Almacén solo aparece si la empresa tiene ambos. Su diseño copia la app de Power Apps "Panel Administrativo de Inventario Multi-Almacén" (Dashboard, Inventario, Transacciones con Entrada/Salida/Devolución, Indicadores, Alertas críticas y Accesos). Se queda la Devolución; **Préstamos entre almacenes se quita**. Los datos viven en listas de SharePoint y se migran por Excel. Las tarjetas, desplegable, buscador y ventanas de esa app se llevan también a Factory como piezas compartidas |
 | 2026-12-07 | QR de equipos: código corto único por equipo (migración `equipos_codigo_qr`, 457 asignados), pantalla `/e/<código>` con registro de falla precargado, hoja de etiquetas por planta y descarga SVG. Resumen de Almacén por tarjetas, acceso de dos niveles y verde único documentados arriba |
+| 2026-12-08 | Inventario global: catálogo único de materiales con mínimo, máximo, ubicación y clasificación por planta (migración `materiales_por_planta`) y carga inicial desde Global_Inventoryx y Kardex para CDN 1 a 3, con simulación previa |
