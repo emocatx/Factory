@@ -1,0 +1,83 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { obtenerSesion } from "@/lib/sesion";
+import { puedeAdministrar, puedeSolicitar } from "@/lib/catalogos";
+import { catalogos } from "@/lib/datos";
+import { esCodigoEquipo } from "@/lib/qr";
+import { Aviso, ChipEquipo, Encabezado, Seccion, Vacio } from "@/components/ui";
+import type { EstatusEquipo } from "@/lib/tipos";
+
+export const metadata = { title: "Equipo" };
+
+const ESTATUS: Record<string, string> = {
+  pendiente: "Pendiente", asignada: "Asignada", en_proceso: "En proceso", cerrada: "Cerrada", cancelada: "Cancelada",
+};
+const ABIERTAS = ["pendiente", "asignada", "en_proceso"];
+
+/** Destino del QR de la etiqueta: el equipo con lo que se hace en campo. Pide iniciar sesión (lo hace el middleware). */
+export default async function EquipoPorQr({ params }: { params: Promise<{ codigo: string }> }) {
+  const codigo = (await params).codigo.toUpperCase();
+  if (!esCodigoEquipo(codigo)) notFound();
+  const { perfil, tenant } = await obtenerSesion();
+  const supabase = await createClient();
+  const { data: e } = await supabase.from("equipos")
+    .select("id_equipo, id_almacen, nombre_equipo, sap_id, serie, modelo, estatus, propiedad")
+    .eq("codigo_qr", codigo).maybeSingle();
+  // La RLS decide qué equipos ve cada persona: uno de otra empresa o planta se ve igual que uno que no existe.
+  if (!e) notFound();
+
+  const [cat, { data: ordenes }] = await Promise.all([
+    catalogos({ equipos: false }),
+    supabase.from("ordenes_mantenimiento")
+      .select("id_orden, folio_ticket, estatus_orden, fecha_ingreso, descripcion_falla")
+      .eq("id_equipo", e.id_equipo).order("fecha_ingreso", { ascending: false }).limit(5),
+  ]);
+  const planta = cat.almacenes.find((a) => a.id_almacen === e.id_almacen)?.nombre_almacen;
+  const abierta = (ordenes ?? []).find((o) => ABIERTAS.includes(o.estatus_orden));
+  const fecha = (v: string) => new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: tenant.zona_horaria }).format(new Date(v));
+  const puedeFalla = puedeSolicitar(perfil.rol) && e.estatus !== "baja" && !abierta;
+
+  return (
+    <>
+      <Encabezado titulo={e.nombre_equipo}
+        sub={[planta, e.sap_id && `SAP ${e.sap_id}`, e.serie && `Serie ${e.serie}`, e.modelo].filter(Boolean).join(" · ")}>
+        <ChipEquipo e={e.estatus as EstatusEquipo} />
+      </Encabezado>
+
+      {abierta && (
+        <div className="mb-5"><Aviso tono="paro">Detenido con la orden {abierta.folio_ticket} ({ESTATUS[abierta.estatus_orden].toLowerCase()}). No admite otra falla hasta que se libere.</Aviso></div>
+      )}
+      {e.estatus === "baja" && <div className="mb-5"><Aviso tono="alerta">Este equipo está de baja.</Aviso></div>}
+
+      <div className="entrar flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        {puedeFalla && (
+          <Link href={`/registro?equipo=${e.id_equipo}`} className="btn-primario min-h-12 sm:min-w-56">Registrar falla</Link>
+        )}
+        <Link href="/ordenes" className="btn-sec min-h-12 sm:min-w-56">Ver órdenes</Link>
+        {puedeAdministrar(perfil.rol) && (
+          <Link href={`/equipos/etiquetas?equipo=${e.id_equipo}`} className="btn-sec min-h-12 sm:min-w-56">Etiqueta QR</Link>
+        )}
+      </div>
+
+      <Seccion titulo="Últimas órdenes" sub="Las cinco más recientes de este equipo.">
+        {(ordenes ?? []).length === 0 ? (
+          <Vacio titulo="Sin órdenes">Este equipo no tiene fallas registradas.</Vacio>
+        ) : (
+          <ul className="caja-panel divide-y divide-papel">
+            {(ordenes ?? []).map((o) => (
+              <li key={o.id_orden} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3 text-[15px]">
+                <span className="min-w-0">
+                  <span className="font-mono font-medium">{o.folio_ticket}</span>
+                  <span className="text-suave"> · {fecha(o.fecha_ingreso)}</span>
+                  <span className="block truncate text-[14px] text-suave">{o.descripcion_falla}</span>
+                </span>
+                <span className="font-medium">{ESTATUS[o.estatus_orden] ?? o.estatus_orden}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Seccion>
+    </>
+  );
+}

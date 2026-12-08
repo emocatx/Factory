@@ -52,7 +52,9 @@ export default async function Equipos({
       <Encabezado
         titulo="Equipos"
         sub="Datos maestros de los equipos: alta, edición individual y cambio masivo."
-      />
+      >
+        <a href="/equipos/etiquetas" className="btn-sec min-h-11">Etiquetas QR</a>
+      </Encabezado>
       {f.ok && <div className="mb-6"><Aviso tono="ok">{f.ok}</Aviso></div>}
       {f.error && <div className="mb-6"><Aviso tono="paro">{f.error}</Aviso></div>}
 
@@ -125,6 +127,7 @@ export default async function Equipos({
                         <td className="px-3 py-3">{alm.get(e.id_almacen)}</td>
                         <td className="px-3 py-3"><ChipEquipo e={e.estatus} /></td>
                         <td className="whitespace-nowrap px-5 py-3 text-right">
+                          <a href={`/equipos/etiquetas?equipo=${e.id_equipo}`} className="mr-4 font-semibold underline">QR</a>
                           <a href={`?editar=${e.id_equipo}${f.q ? `&q=${encodeURIComponent(f.q)}` : ""}`} className="font-semibold underline">Editar</a>
                         </td>
                       </tr>

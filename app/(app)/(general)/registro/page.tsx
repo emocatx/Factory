@@ -9,7 +9,7 @@ import { FormRegistro } from "./FormRegistro";
 
 export const metadata = { title: "Registro" };
 
-export default async function Registro({ searchParams }: { searchParams: Promise<{ almacen?: string }> }) {
+export default async function Registro({ searchParams }: { searchParams: Promise<{ almacen?: string; equipo?: string }> }) {
   const { perfil } = await obtenerSesion();
   const f = await searchParams;
   if (!puedeSolicitar(perfil.rol)) redirect(`/ordenes`);
@@ -20,7 +20,9 @@ export default async function Registro({ searchParams }: { searchParams: Promise
   ]);
   const detenidos = Object.fromEntries((abiertas ?? []).map((o) => [o.id_equipo as string, o.folio_ticket as string]));
   const operaciones = perfil.rol === "operaciones";
-  const almacenInicial = esUuid(f.almacen) && cat.almacenes.some((a) => a.id_almacen === f.almacen) ? f.almacen : "";
+  // Desde el QR del equipo llega ?equipo=: se precargan su planta y el equipo (si ya está detenido, no se precarga).
+  const delQr = esUuid(f.equipo) && !detenidos[f.equipo] ? cat.equipos.find((e) => e.id_equipo === f.equipo) : undefined;
+  const almacenInicial = delQr ? delQr.id_almacen : esUuid(f.almacen) && cat.almacenes.some((a) => a.id_almacen === f.almacen) ? f.almacen : "";
 
   return (
     <>
@@ -36,6 +38,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
         origenes={cat.origenes}
         detenidos={detenidos}
         almacenInicial={almacenInicial}
+        equipoInicial={delQr?.id_equipo ?? ""}
       />
     </>
   );

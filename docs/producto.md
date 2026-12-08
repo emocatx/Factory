@@ -113,7 +113,7 @@ plan (el programa semanal) y la gente asignada a ella.
 
 ### Registro rápido, QR en los equipos y refacciones (plan, 2026-12-03)
 
-Definido con el cliente; sin construir todavía.
+Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo); el resto sigue sin construir.
 - **Contexto de planta:** un selector de planta fijo arriba, con "Todas las plantas" para los dashboards. Con "Todas" no
   se registran fallas (el botón sale desactivado: "Elige una planta"); con una planta elegida, "Registrar falla" queda
   siempre a un toque, también en celular.
@@ -139,6 +139,26 @@ Definido con el cliente; sin construir todavía.
 - **Quién reporta:** la gente de planta escanea el QR, reporta la falla (queda pendiente), mantenimiento la ve en el panel
   y la asigna, y el técnico la atiende. Es el flujo de órdenes de hoy (pendiente, asignada, en proceso, cerrada).
 - **Orden:** quitar el pilar, contexto de planta y registro rápido, QR, y al final refacciones y costos.
+
+### Almacén y QR: lo decidido y construido (2026-12-07)
+
+- **Resumen de Almacén:** una tarjeta general y una tarjeta chica por planta, todas visibles y ordenables (críticos, valor,
+  salidas, entradas, piezas). Al pulsar una se entra a esa planta.
+- **Acceso en dos niveles:** el administrador ve todas las plantas; el almacenista solo la suya. Inventario,
+  Transacciones, Indicadores y Alertas existen solo dentro de una planta; sin acceso a otra planta se avisa y no se muestra nada.
+- **Verde único:** el verde de estado de Almacén (`#34c759`, oscuro `#30d158`) es ahora el verde de toda la app y de la planta 3D.
+- **QR de equipos (construido):** columna `equipos.codigo_qr` (8 caracteres sin 0/O ni 1/I/L, al azar, única en todo el
+  sistema), asignada a los 457 equipos y a los nuevos. El QR apunta a `/e/<código>` con la dirección de
+  `NEXT_PUBLIC_SITE_URL` (por omisión el dominio de Vercel); no se guarda, se dibuja al vuelo (`lib/qr.ts`, librería
+  `qrcode`, corrección de errores alta, siempre negro sobre blanco).
+  - `/e/<código>`: pide iniciar sesión y muestra el equipo con **Registrar falla** (precarga planta y equipo en
+    `/registro?equipo=`; no se ofrece si ya está detenido o de baja), **Ver órdenes** y las últimas cinco órdenes. La RLS
+    decide qué equipos ve cada persona: uno ajeno se ve igual que uno inexistente.
+  - `/equipos/etiquetas` (solo administrador): hoja por planta o de un equipo, lista para imprimir (3 por fila, en blanco
+    y negro). `/e/<código>/qr` descarga el SVG.
+  - Etiquetas de papel o vinil por ahora; las placas de metal grabadas esperan a tener dominio propio.
+  - **Falta:** iniciar el preventivo y revisión o inspección desde el QR; escanear en entradas y salidas de Almacén (con
+    ingreso manual); etiquetas QR por refacción; PNG de alta resolución.
 
 #### Plan para quitar el pilar por completo (2026-12-03)
 
@@ -489,3 +509,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-04 | Sin pilares en el código y la base ya está en el paso 1; interfaz con una sola paleta (azul de acción, verde, rojo y ámbar de estados); a la ubicación de los equipos se le llama planta y la palabra almacén queda para las refacciones; plan para QR, avisos, fotos y almacén de refacciones. Los módulos nuevos se construyen sin publicarlos a los usuarios hasta nuevo aviso |
 | 2026-12-04 | Aplicadas en la base el paso 3 de quitar el pilar (sin columnas, vistas ni funciones con pilar; folios OT desde 692) y la fase 1 del almacén de refacciones (una bodega por planta, materiales, movimientos inmutables, rol almacenista, cargas por Excel con simulación). Eliminar usuario quedó dentro del paso 3. El módulo de refacciones sigue sin publicarse a los usuarios |
 | 2026-12-04 | Factory Warehouse: el almacén de refacciones será un producto aparte dentro del mismo sistema (mismo código, base e inicio de sesión), activable por empresa con módulos (`mantenimiento` y `almacen`) para vender Factory, Warehouse o los dos; el selector Operación \| Almacén solo aparece si la empresa tiene ambos. Su diseño copia la app de Power Apps "Panel Administrativo de Inventario Multi-Almacén" (Dashboard, Inventario, Transacciones con Entrada/Salida/Devolución, Indicadores, Alertas críticas y Accesos). Se queda la Devolución; **Préstamos entre almacenes se quita**. Los datos viven en listas de SharePoint y se migran por Excel. Las tarjetas, desplegable, buscador y ventanas de esa app se llevan también a Factory como piezas compartidas |
+| 2026-12-07 | QR de equipos: código corto único por equipo (migración `equipos_codigo_qr`, 457 asignados), pantalla `/e/<código>` con registro de falla precargado, hoja de etiquetas por planta y descarga SVG. Resumen de Almacén por tarjetas, acceso de dos niveles y verde único documentados arriba |

@@ -22,6 +22,7 @@ type Props = {
   detenidos: Record<string, string>;
   /** Planta preseleccionada (?almacen=<uuid> válido); vacío si no hay. */
   almacenInicial: string;
+  equipoInicial?: string;
 };
 
 const ETIQUETAS: Record<string, string> = {
@@ -32,9 +33,9 @@ const ETIQUETAS: Record<string, string> = {
   descripcion: "Descripción",
 };
 
-export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, detenidos, almacenInicial }: Props) {
+export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, detenidos, almacenInicial, equipoInicial = "" }: Props) {
   const vacio = {
-    folio: "", id_almacen: almacenInicial, id_equipo: "", id_origen: "",
+    folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_origen: "",
     prioridad: "media" as Prioridad, fecha_ingreso: ahoraLocalInput(),
     solicitante_nombre: operaciones ? usuario.nombre : "", solicitante_correo: operaciones ? usuario.correo : "",
     recibe_nombre: operaciones ? "" : usuario.nombre, descripcion: "",

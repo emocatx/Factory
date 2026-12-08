@@ -252,3 +252,13 @@ select.campo option { color: var(--color-tinta); }
 /* Cifra principal de una tarjeta (disponibilidad, vencidos, MTTR…): un solo tamaño en toda la app. */
 @utility cifra { @apply text-[32px] font-semibold leading-none tracking-[-0.02em] tabular-nums; }
 @utility esqueleto { @apply animate-pulse rounded-caja bg-panel; }
+
+/* Hoja de etiquetas QR: al imprimir solo sale la hoja, en blanco y negro y sin cortar una etiqueta entre páginas. */
+@media print {
+  body * { visibility: hidden; }
+  .hoja-etiquetas, .hoja-etiquetas * { visibility: visible; }
+  .hoja-etiquetas { position: absolute; left: 0; top: 0; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; color: black; }
+  .etiqueta-qr { break-inside: avoid; background: white; color: black; border: 1px solid black; border-radius: 0; box-shadow: none; }
+  .etiqueta-qr * { color: black; }
+  .no-imprimir { display: none; }
+}
