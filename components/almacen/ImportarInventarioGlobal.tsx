@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { Aviso } from "@/components/ui";
-import { armarCarga, type CargaGlobal, type ResumenCarga } from "@/lib/inventarioGlobal";
+import { armarCarga, armarCargaTablas, tablasDePlantilla, type CargaGlobal, type ResumenCarga } from "@/lib/inventarioGlobal";
+import { leerPlantillaInventario, plantillaInventarioXlsx } from "@/lib/plantillaInventario";
 import { cantidad, dinero, type ResultadoRefacciones } from "@/lib/refacciones";
 import { importarInventarioGlobal, simularInventarioGlobal, type ResumenInventarioGlobal } from "@/app/(app)/almacen/acciones";
 
@@ -35,6 +36,28 @@ export function ImportarInventarioGlobal({ plantas }: { plantas: string[] }) {
     else { setTextoKardex(t); recalcular(textoGlobal, t); }
   }
 
+  async function leerPlantilla(a: File | undefined) {
+    setSim(null); setRes(null); setError(undefined); setArmado(null);
+    if (!a) return;
+    try {
+      const libro = await leerPlantillaInventario(a);
+      if (!libro) { setError("Sube la plantilla de Factory en .xlsx (debe traer la hoja Inventario)."); return; }
+      const t = tablasDePlantilla(libro.inv, libro.mov);
+      if (typeof t === "string") { setError(t); return; }
+      const r = armarCargaTablas(t.tg, t.tk, plantas);
+      if (!r.ok) setError(r.mensaje);
+      else setArmado({ carga: r.carga, resumen: r.resumen });
+    } catch {
+      setError("No se pudo leer el archivo. Revisa que sea la plantilla en .xlsx y que no esté protegido.");
+    }
+  }
+  function descargar() {
+    const url = URL.createObjectURL(plantillaInventarioXlsx(plantas));
+    const a = document.createElement("a");
+    a.href = url; a.download = "plantilla-inventario-factory.xlsx"; a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const simular = () => start(async () => { setRes(null); setSim(await simularInventarioGlobal(armado!.carga)); });
   const confirmar = () => start(async () => {
     const r = await importarInventarioGlobal(armado!.carga);
@@ -48,29 +71,42 @@ export function ImportarInventarioGlobal({ plantas }: { plantas: string[] }) {
   return (
     <div className="space-y-4">
       <section className="caja-panel p-5 lg:p-6">
-        <h2 className="text-[20px] font-semibold">1. Elige los dos archivos</h2>
+        <h2 className="text-[20px] font-semibold">1. Descarga la plantilla y llénala</h2>
         <p className="mt-1 text-[14px] text-suave">
-          Un material es uno solo para toda la empresa. Cada planta conserva su existencia, mínimo, máximo y ubicación.
-          Entran solo las plantas que existen en el sistema: {plantas.join(", ") || "ninguna"}.
+          Un material es uno solo para toda la empresa: la misma clave en cada planta. Cada planta lleva su existencia, mínimo, máximo y ubicación.
+          Lo mínimo es planta, clave, descripción y existencia; el historial de movimientos es opcional.
         </p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <label className="block">
-            <span className="etiqueta">Inventario global (Global_Inventoryx.csv)</span>
-            <input type="file" accept=".csv,.txt" onChange={(e) => leer(e.target.files?.[0], "global")}
-              className="campo cursor-pointer file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-papel file:px-4 file:py-1.5 file:text-[14px] file:font-medium" />
-          </label>
-          <label className="block">
-            <span className="etiqueta">Kardex (Kardex.csv)</span>
-            <input type="file" accept=".csv,.txt" onChange={(e) => leer(e.target.files?.[0], "kardex")}
-              className="campo cursor-pointer file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-papel file:px-4 file:py-1.5 file:text-[14px] file:font-medium" />
-          </label>
-        </div>
+        <button type="button" onClick={descargar} className="btn-sec mt-4 min-h-11">Descargar plantilla de Excel</button>
+
+        <h2 className="mt-6 text-[20px] font-semibold">2. Sube el archivo lleno</h2>
+        <label className="mt-3 block">
+          <span className="etiqueta">Plantilla de Factory (.xlsx)</span>
+          <input type="file" accept=".xlsx" onChange={(e) => leerPlantilla(e.target.files?.[0])}
+            className="campo cursor-pointer file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-papel file:px-4 file:py-1.5 file:text-[14px] file:font-medium" />
+        </label>
+        <p className="mt-2 text-[13px] text-suave">Plantas que existen en el sistema: {plantas.join(", ") || "ninguna"}. Las demás filas se ignoran.</p>
+
+        <details className="mt-5 rounded-[14px] bg-papel px-4 py-3">
+          <summary className="cursor-pointer text-[15px] font-medium">¿Tienes los archivos Global_Inventoryx y Kardex?</summary>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <label className="block">
+              <span className="etiqueta">Inventario global (Global_Inventoryx.csv)</span>
+              <input type="file" accept=".csv,.txt" onChange={(e) => leer(e.target.files?.[0], "global")}
+                className="campo cursor-pointer file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-panel file:px-4 file:py-1.5 file:text-[14px] file:font-medium" />
+            </label>
+            <label className="block">
+              <span className="etiqueta">Kardex (Kardex.csv)</span>
+              <input type="file" accept=".csv,.txt" onChange={(e) => leer(e.target.files?.[0], "kardex")}
+                className="campo cursor-pointer file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-panel file:px-4 file:py-1.5 file:text-[14px] file:font-medium" />
+            </label>
+          </div>
+        </details>
         {error && <div className="mt-4"><Aviso tono="paro">{error}</Aviso></div>}
       </section>
 
       {armado && (
         <section className="entrar caja-panel p-5 lg:p-6">
-          <h2 className="text-[20px] font-semibold">2. Lo que se va a cargar</h2>
+          <h2 className="text-[20px] font-semibold">3. Lo que se va a cargar</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[360px] text-[15px]">
               <thead className="text-left text-[14px] text-suave">
@@ -104,7 +140,7 @@ export function ImportarInventarioGlobal({ plantas }: { plantas: string[] }) {
 
       {s && (
         <section className="entrar caja-panel p-5 lg:p-6" aria-live="polite">
-          <h2 className="text-[20px] font-semibold">{res?.ok ? "Resultado" : "3. Así quedaría"}</h2>
+          <h2 className="text-[20px] font-semibold">{res?.ok ? "Resultado" : "4. Así quedaría"}</h2>
           <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               ["Materiales nuevos", s.materiales_nuevos], ["Ya existían (se completan)", s.materiales_existentes],

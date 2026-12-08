@@ -171,6 +171,11 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
   CDN 1, CDN 2 y CDN 3; CDN5, CDN6 y AS-RS se ignoran), se simula en la base y se confirma. El Kardex queda como
   historial y un movimiento `inicial` por planta y material deja la existencia igual a la del Global (`ajuste` si el
   Kardex suma más). Entra solo en plantas sin movimientos: no se duplica.
+- **Plantilla de Factory (vía estándar para cualquier cliente):** en `/almacen/cargar` se descarga un libro de Excel con
+  las hojas Inventario (planta, clave, descripción, unidad, categoría, costo, existencia, mínimo, máximo, ubicación,
+  clasificación; lo mínimo es planta, clave, descripción y existencia), Movimientos (opcional), Plantas (lista desplegable
+  con los nombres del sistema) e Instrucciones. Se sube llena y pasa por la misma simulación y confirmación. Los CSV
+  Global y Kardex quedan como vía alterna para quien ya los tiene. Código: `lib/plantillaInventario.ts`.
 - **Reglas de consolidación:** descripción, unidad, categoría y costo del catálogo son los más comunes entre plantas
   (descripción: la más larga si empatan; costo: el mayor si empatan). Cada movimiento conserva el costo de su planta.
   Si el máximo queda por debajo del mínimo se descarta el máximo.
@@ -528,3 +533,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-04 | Factory Warehouse: el almacén de refacciones será un producto aparte dentro del mismo sistema (mismo código, base e inicio de sesión), activable por empresa con módulos (`mantenimiento` y `almacen`) para vender Factory, Warehouse o los dos; el selector Operación \| Almacén solo aparece si la empresa tiene ambos. Su diseño copia la app de Power Apps "Panel Administrativo de Inventario Multi-Almacén" (Dashboard, Inventario, Transacciones con Entrada/Salida/Devolución, Indicadores, Alertas críticas y Accesos). Se queda la Devolución; **Préstamos entre almacenes se quita**. Los datos viven en listas de SharePoint y se migran por Excel. Las tarjetas, desplegable, buscador y ventanas de esa app se llevan también a Factory como piezas compartidas |
 | 2026-12-07 | QR de equipos: código corto único por equipo (migración `equipos_codigo_qr`, 457 asignados), pantalla `/e/<código>` con registro de falla precargado, hoja de etiquetas por planta y descarga SVG. Resumen de Almacén por tarjetas, acceso de dos niveles y verde único documentados arriba |
 | 2026-12-08 | Inventario global: catálogo único de materiales con mínimo, máximo, ubicación y clasificación por planta (migración `materiales_por_planta`) y carga inicial desde Global_Inventoryx y Kardex para CDN 1 a 3, con simulación previa |
+| 2026-12-08 | Carga de inventario con plantilla de Excel de Factory (hojas Inventario, Movimientos, Plantas, Instrucciones) como vía estándar para clientes; los CSV Global y Kardex siguen como alterna |

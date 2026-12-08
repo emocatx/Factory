@@ -77,7 +77,9 @@ function numero(v: string): number | null {
 
 /** dd/mm/aaaa → aaaa-mm-dd (null si no es una fecha real). */
 function fechaIso(v: string): string | null {
-  const m = v.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const t = v.trim();
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const m = iso ? [t, iso[3], iso[2], iso[1]] : t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!m) return null;
   const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
   if (d.getUTCFullYear() !== +m[3] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[1]) return null;
@@ -88,8 +90,11 @@ export type ResultadoArmado = { ok: true; carga: CargaGlobal; resumen: ResumenCa
 
 /** Lee el texto de los dos CSV y arma la carga para las plantas dadas (sus nombres en el sistema). */
 export function armarCarga(textoGlobal: string, textoKardex: string, plantasDelSistema: string[]): ResultadoArmado {
-  const tg = partirTexto(textoGlobal);
-  const tk = partirTexto(textoKardex);
+  return armarCargaTablas(partirTexto(textoGlobal), partirTexto(textoKardex), plantasDelSistema);
+}
+
+/** Igual, pero con las tablas ya leídas (la primera fila son los encabezados). */
+export function armarCargaTablas(tg: string[][], tk: string[][], plantasDelSistema: string[]): ResultadoArmado {
   const cg = tg.length ? columnas(tg[0], ["Título", "Description", "Warehouse_code", "Qty"], ["Measure_unity", "Category", "Point_demand", "Max_stock", "Ubication", "Calsification", "Costo"]) : null;
   if (!cg) return { ok: false, mensaje: "El inventario global no trae las columnas esperadas (Título, Description, Warehouse_code, Qty…)." };
   const ck = tk.length ? columnas(tk[0], ["CodeX", "In", "Out", "Date", "Warehousex"], ["Delivered_to", "Folio"]) : null;
@@ -164,4 +169,39 @@ export function armarCarga(textoGlobal: string, textoKardex: string, plantasDelS
     planta: p, filas: filas.filter((f) => f.planta === p).length, movimientos: movimientos.filter((m) => m.planta === p).length,
   }));
   return { ok: true, carga: { filas, movimientos, fechaInicial }, resumen: { porPlanta, ignoradas, avisos } };
+}
+
+const ENC_PLANTILLA_INVENTARIO: [string, string[]][] = [
+  ["Warehouse_code", ["planta"]], ["Título", ["clave"]], ["Description", ["descripcion"]], ["Measure_unity", ["unidad"]],
+  ["Category", ["categoria"]], ["Costo", ["costo", "costo unitario"]], ["Qty", ["existencia", "cantidad"]],
+  ["Point_demand", ["minimo"]], ["Max_stock", ["maximo"]], ["Ubication", ["ubicacion"]], ["Calsification", ["clasificacion"]],
+];
+/**
+ * Convierte la plantilla de Factory (hoja Inventario y, si la trae, hoja Movimientos) a las tablas que entiende el
+ * armado. Devuelve un mensaje claro si falta una columna que se necesita.
+ */
+export function tablasDePlantilla(inv: string[][], mov: string[][] | null): { tg: string[][]; tk: string[][] } | string {
+  if (!inv.length) return "La hoja Inventario está vacía.";
+  const hi = inv[0].map(norm);
+  const faltan = ["planta", "clave", "descripcion", "existencia"].filter((c) => !hi.includes(c) && !(c === "existencia" && hi.includes("cantidad")));
+  if (faltan.length) return `A la hoja Inventario le faltan las columnas: ${faltan.join(", ")}. Usa la plantilla de Factory sin cambiar los encabezados.`;
+  const colsI = ENC_PLANTILLA_INVENTARIO.map(([, alias]) => hi.findIndex((h) => alias.includes(h)));
+  const tg = [ENC_PLANTILLA_INVENTARIO.map(([n]) => n), ...inv.slice(1).map((r) => colsI.map((i) => (i >= 0 ? r[i] ?? "" : "")))];
+
+  const tk: string[][] = [["CodeX", "In", "Out", "Date", "Warehousex", "Delivered_to", "Folio"]];
+  if (mov && mov.length > 1) {
+    const hm = mov[0].map(norm);
+    const falt = ["planta", "clave", "tipo", "cantidad", "fecha"].filter((c) => !hm.includes(c));
+    if (falt.length) return `A la hoja Movimientos le faltan las columnas: ${falt.join(", ")}.`;
+    const ix = (n: string) => hm.indexOf(n);
+    const col = (n: string, alias: string[]) => hm.findIndex((h) => h === n || alias.includes(h));
+    const c = { planta: ix("planta"), clave: ix("clave"), tipo: ix("tipo"), cant: ix("cantidad"), fecha: ix("fecha"), ref: col("referencia", ["folio"]), per: ix("persona") };
+    for (const r of mov.slice(1)) {
+      const tipo = norm(r[c.tipo] ?? "");
+      const cant = r[c.cant] ?? "";
+      tk.push([r[c.clave] ?? "", tipo === "entrada" ? cant : "", tipo === "salida" ? cant : "", r[c.fecha] ?? "", r[c.planta] ?? "",
+        c.per >= 0 ? r[c.per] ?? "" : "", c.ref >= 0 ? r[c.ref] ?? "" : ""]);
+    }
+  }
+  return { tg, tk };
 }
