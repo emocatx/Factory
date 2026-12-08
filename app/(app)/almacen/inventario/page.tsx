@@ -1,7 +1,8 @@
 import { Aviso, Segmentado } from "@/components/ui";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
+import { AltaMaterial } from "@/components/almacen/AltaMaterial";
 import { TarjetaAccion } from "@/components/almacen/TarjetaAccion";
-import { IcCaja, IcEntrada } from "@/components/almacen/Iconos";
+import { IcEntrada } from "@/components/almacen/Iconos";
 import { ImportarRefacciones } from "@/components/refacciones/ImportarRefacciones";
 import { TablaExistencias } from "@/components/refacciones/TablaExistencias";
 import { TablaMateriales } from "@/components/refacciones/TablaMateriales";
@@ -41,7 +42,7 @@ export default async function Inventario({ searchParams }: { searchParams: Promi
       <EncabezadoAlmacen titulo="Inventario" sub="Existencias, mínimos y disponibilidad por planta." plantas={plantas} almacen={almacen} q={q} vivo />
       {editable && (
         <section aria-label="Acciones de inventario" className="entrar entrar-2 mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <TarjetaAccion tono="ok" icono={<IcCaja />} titulo="Alta de material" texto="Captura un nuevo material en el catálogo." href={enlace("materiales", "&nuevo=1")} />
+          <AltaMaterial enMateriales={vista === "materiales"} href={enlace("materiales", "&nuevo=1")} />
           <TarjetaAccion tono="azul" icono={<IcEntrada />} titulo="Carga por Excel" texto="Sube existencias o materiales desde SAP o una hoja." href={`${enlace(vista)}#carga`} />
         </section>
       )}

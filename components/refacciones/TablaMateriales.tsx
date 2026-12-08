@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Aviso, Vacio } from "@/components/ui";
 import { Dialogo } from "./Dialogo";
-import { coincide, useBusqueda } from "@/components/almacen/busqueda";
+import { coincide, EVENTO_NUEVO_MATERIAL, useBusqueda } from "@/components/almacen/busqueda";
 import { cambiarActivoMaterial, guardarMaterial } from "@/app/(app)/almacen/acciones";
 import { cantidad, dinero, LIMITES, type Material } from "@/lib/refacciones";
 
@@ -16,6 +16,12 @@ export function TablaMateriales({ todos, editable, q, abrirNuevo }: { todos: Mat
   const [error, setError] = useState<string>();
   const [aviso, setAviso] = useState<string>();
   const [pend, start] = useTransition();
+  useEffect(() => {
+    if (!editable) return;
+    const abrir = () => { setAviso(undefined); setError(undefined); setEditando(VACIO); };
+    window.addEventListener(EVENTO_NUEVO_MATERIAL, abrir);
+    return () => window.removeEventListener(EVENTO_NUEVO_MATERIAL, abrir);
+  }, [editable]);
   const busqueda = useBusqueda(q);
   const hayFiltro = !!busqueda;
   const materiales = todos.filter((m) => coincide(busqueda, m));

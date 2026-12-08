@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 /** Aviso que manda la cabecera cada vez que cambia el texto de búsqueda, para filtrar sin recargar la página. */
 export const EVENTO_BUSQUEDA = "almacen-busqueda";
+/** Aviso para abrir la ventana de "Nuevo material" desde fuera de la tabla. */
+export const EVENTO_NUEVO_MATERIAL = "almacen-nuevo-material";
 
 /** Texto de búsqueda en vivo: parte del ?q= de la dirección y sigue lo que se escribe en la cabecera. */
 export function useBusqueda(inicial: string) {
