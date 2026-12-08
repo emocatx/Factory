@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Aviso, Vacio } from "@/components/ui";
 import { Dialogo } from "./Dialogo";
+import { coincide, useBusqueda } from "@/components/almacen/busqueda";
 import { cambiarActivoMaterial, guardarMaterial } from "@/app/(app)/almacen/acciones";
 import { cantidad, dinero, LIMITES, type Material } from "@/lib/refacciones";
 
@@ -10,11 +11,14 @@ const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "
 const MAX_FILAS = 300;
 
 /** Catálogo de materiales: lista, alta y edición (en una ventana) y baja/reactivación. `editable` = quien puede escribir. */
-export function TablaMateriales({ materiales, editable, hayFiltro, abrirNuevo }: { materiales: Material[]; editable: boolean; hayFiltro: boolean; abrirNuevo?: boolean }) {
+export function TablaMateriales({ todos, editable, q, abrirNuevo }: { todos: Material[]; editable: boolean; q: string; abrirNuevo?: boolean }) {
   const [editando, setEditando] = useState<Material | null>(abrirNuevo && editable ? VACIO : null);
   const [error, setError] = useState<string>();
   const [aviso, setAviso] = useState<string>();
   const [pend, start] = useTransition();
+  const busqueda = useBusqueda(q);
+  const hayFiltro = !!busqueda;
+  const materiales = todos.filter((m) => coincide(busqueda, m));
   const visibles = materiales.slice(0, MAX_FILAS);
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
@@ -27,6 +31,14 @@ export function TablaMateriales({ materiales, editable, hayFiltro, abrirNuevo }:
       setAviso(r.mensaje);
       setEditando(null);
     });
+  }
+
+  /** Al escribir una clave que ya existe, se abre ese material con todos sus datos para cambiar solo lo necesario. */
+  function buscarClave(valor: string) {
+    const c = valor.trim().toLowerCase();
+    if (!c) return;
+    const m = todos.find((x) => x.clave.toLowerCase() === c);
+    if (m) { setError(undefined); setEditando(m); }
   }
 
   function alternar(m: Material) {
@@ -74,7 +86,8 @@ export function TablaMateriales({ materiales, editable, hayFiltro, abrirNuevo }:
               </thead>
               <tbody>
                 {visibles.map((m) => (
-                  <tr key={m.id_material} className={`odd:bg-papel/60 ${m.activo ? "" : "text-suave"}`}>
+                  <tr key={m.id_material} className={`odd:bg-papel/60 ${m.activo ? "" : "text-suave"} ${editable ? "cursor-pointer hover:bg-panel-2" : ""}`}
+                    onClick={editable ? () => { setAviso(undefined); setError(undefined); setEditando(m); } : undefined}>
                     <td className="px-5 py-3">
                       <p className="font-medium">{m.descripcion}{!m.activo && <span className="chip ml-2 bg-panel-2 align-middle text-[12px] text-suave">De baja</span>}</p>
                       <p className="text-[13px] text-suave"><span className="font-mono">{m.clave}</span>{m.categoria && <span> · {m.categoria}</span>}</p>
@@ -86,8 +99,8 @@ export function TablaMateriales({ materiales, editable, hayFiltro, abrirNuevo }:
                     <td className="px-3 py-3">{m.ubicacion ?? <span className="text-suave">—</span>}</td>
                     {editable && (
                       <td className="whitespace-nowrap px-5 py-3 text-right">
-                        <button type="button" className="enlace min-h-10 cursor-pointer px-2 font-semibold underline" onClick={() => { setAviso(undefined); setError(undefined); setEditando(m); }}>Editar</button>
-                        <button type="button" disabled={pend} className="enlace min-h-10 cursor-pointer px-2 text-[14px] text-suave underline" onClick={() => alternar(m)}>{m.activo ? "Dar de baja" : "Reactivar"}</button>
+                        <button type="button" className="enlace min-h-10 cursor-pointer px-2 font-semibold underline" onClick={(e) => { e.stopPropagation(); setAviso(undefined); setError(undefined); setEditando(m); }}>Editar</button>
+                        <button type="button" disabled={pend} className="enlace min-h-10 cursor-pointer px-2 text-[14px] text-suave underline" onClick={(e) => { e.stopPropagation(); alternar(m); }}>{m.activo ? "Dar de baja" : "Reactivar"}</button>
                       </td>
                     )}
                   </tr>
@@ -105,7 +118,10 @@ export function TablaMateriales({ materiales, editable, hayFiltro, abrirNuevo }:
         {editando && (
           <form key={editando.id_material || "nuevo"} onSubmit={guardar} className="space-y-4">
             <label className="block"><span className="etiqueta">Clave (número de material de SAP)</span>
-              <input name="clave" required readOnly={!nuevo} defaultValue={editando.clave} maxLength={LIMITES.clave} autoComplete="off" className="campo font-mono read-only:bg-panel-2" /></label>
+              <input name="clave" required readOnly={!nuevo} defaultValue={editando.clave} maxLength={LIMITES.clave} autoComplete="off" className="campo font-mono read-only:bg-panel-2"
+                onBlur={nuevo ? (e) => buscarClave(e.target.value) : undefined}
+                onKeyDown={nuevo ? (e) => { if (e.key === "Enter") { e.preventDefault(); buscarClave(e.currentTarget.value); } } : undefined} />
+              {nuevo && <span className="mt-1 block text-[13px] text-suave">Si la clave ya existe, se abren sus datos para editarlos.</span>}</label>
             <label className="block"><span className="etiqueta">Descripción</span>
               <input name="descripcion" required defaultValue={editando.descripcion} maxLength={LIMITES.descripcion} className="campo" /></label>
             <div className="grid grid-cols-2 gap-3">

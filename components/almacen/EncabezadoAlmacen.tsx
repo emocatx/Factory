@@ -3,14 +3,17 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Desplegable } from "@/components/Desplegable";
+import { EVENTO_BUSQUEDA } from "./busqueda";
 
 /**
  * Cabecera de cada pantalla del almacén: tarjeta con la planta activa, el título, el subtítulo y a la derecha el
  * selector de planta y la búsqueda de material. La planta y la búsqueda viajan en la dirección (?almacen= y ?q=),
  * así se conservan al cambiar de sección y se pueden compartir.
  */
-export function EncabezadoAlmacen({ titulo, sub, plantas, almacen, q, buscador = true }: {
+export function EncabezadoAlmacen({ titulo, sub, plantas, almacen, q, buscador = true, vivo = false }: {
   titulo: string; sub: string; plantas: { id: string; nombre: string }[]; almacen: string; q: string; buscador?: boolean;
+  /** La búsqueda filtra la tabla mientras se escribe, sin recargar (la tabla escucha el aviso de la cabecera). */
+  vivo?: boolean;
 }) {
   const ruta = usePathname();
   const router = useRouter();
@@ -22,6 +25,15 @@ export function EncabezadoAlmacen({ titulo, sub, plantas, almacen, q, buscador =
     const n = new URLSearchParams(sp.toString());
     for (const [k, v] of Object.entries(cambios)) { if (v) n.set(k, v); else n.delete(k); }
     router.push(`${ruta}${n.size ? `?${n}` : ""}`, { scroll: false });
+  }
+
+  function escribir(v: string) {
+    setTexto(v);
+    if (!vivo) return;
+    const n = new URLSearchParams(window.location.search);
+    if (v.trim()) n.set("q", v.trim()); else n.delete("q");
+    window.history.replaceState(null, "", `${ruta}${n.size ? `?${n}` : ""}`);
+    window.dispatchEvent(new CustomEvent(EVENTO_BUSQUEDA, { detail: v.trim() }));
   }
 
   return (
@@ -36,7 +48,7 @@ export function EncabezadoAlmacen({ titulo, sub, plantas, almacen, q, buscador =
           opciones={[{ valor: "", etiqueta: "Todas las plantas" }, ...plantas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))]} />
         {buscador && (
           <form role="search" onSubmit={(e) => { e.preventDefault(); ir({ q: texto.trim() }); }} className="min-w-0 flex-1 lg:w-64 lg:flex-none">
-            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar SKU o descripción" aria-label="Buscar SKU o descripción"
+            <input type="search" value={texto} onChange={(e) => escribir(e.target.value)} placeholder="Buscar SKU o descripción" aria-label="Buscar SKU o descripción"
               maxLength={80} className="min-h-11 w-full rounded-[14px] border border-borde-campo bg-campo px-3.5 text-[15px] outline-none focus-visible:border-azul focus-visible:ring-4 focus-visible:ring-azul/20" />
           </form>
         )}

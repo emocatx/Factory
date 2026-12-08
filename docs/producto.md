@@ -176,6 +176,10 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
   clasificación; lo mínimo es planta, clave, descripción y existencia), Movimientos (opcional), Plantas (lista desplegable
   con los nombres del sistema) e Instrucciones. Se sube llena y pasa por la misma simulación y confirmación. Los CSV
   Global y Kardex quedan como vía alterna para quien ya los tiene. Código: `lib/plantillaInventario.ts`.
+- **Inventario, edición de materiales (2026-12-08):** la búsqueda filtra en vivo mientras se escribe (sin recargar; las tablas
+  de Existencias y Materiales escuchan la cabecera). Un clic en la fila de un material abre su edición con todos los datos; al
+  capturar en "Nuevo material" una clave que ya existe se abren sus datos. Se quitó la tarjeta "Edición y baja" (redundante).
+  La carga muestra cuántos materiales cuadran con el Kardex y las filas con máximo bajo el mínimo; la existencia que queda es siempre la del Global.
 - **Reglas de consolidación:** descripción, unidad, categoría y costo del catálogo son los más comunes entre plantas
   (descripción: la más larga si empatan; costo: el mayor si empatan). Cada movimiento conserva el costo de su planta.
   Si el máximo queda por debajo del mínimo se descarta el máximo.

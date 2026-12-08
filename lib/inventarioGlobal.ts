@@ -19,6 +19,10 @@ export type ResumenCarga = {
   porPlanta: { planta: string; filas: number; movimientos: number }[];
   ignoradas: Record<string, number>;
   avisos: string[];
+  /** Filas con el máximo por debajo del mínimo (el máximo se descarta al cargar). */
+  maxBajos: { planta: string; clave: string; minimo: number; maximo: number }[];
+  /** Materiales con Kardex: los que su movimiento suma igual que la existencia del inventario y los que no. */
+  cuadre: { cuadran: number; noCuadran: number; sinKardex: number; ejemplos: { planta: string; clave: string; existencia: number; kardex: number }[] };
 };
 
 /** Nombre de planta sin espacios y en mayúsculas ("CDN 1" y "cdn1" son la misma). */
@@ -109,6 +113,7 @@ export function armarCargaTablas(tg: string[][], tk: string[][], plantasDelSiste
   const filas: FilaGlobal[] = [];
   const vistas = new Set<string>();
   let repetidas = 0, invalidas = 0, maxMalos = 0;
+  const maxBajos: ResumenCarga["maxBajos"] = [];
   for (const r of tg.slice(1)) {
     const planta = clavePlanta(g(r, "Warehouse_code"));
     if (!planta) continue;
@@ -122,7 +127,7 @@ export function armarCargaTablas(tg: string[][], tk: string[][], plantasDelSiste
     const llave = `${planta}|${clave.toLowerCase()}`;
     if (vistas.has(llave)) { repetidas++; continue; }
     vistas.add(llave);
-    if (maximo !== null && maximo < (minimo ?? 0)) maxMalos++;
+    if (maximo !== null && maximo < (minimo ?? 0)) { maxMalos++; maxBajos.push({ planta: validas.get(planta)!, clave, minimo: minimo ?? 0, maximo }); }
     const cl = g(r, "Calsification").trim().toUpperCase();
     filas.push({
       planta: validas.get(planta)!, clave, descripcion: descripcion.slice(0, 300), unidad: unidad(g(r, "Measure_unity")),
@@ -168,7 +173,20 @@ export function armarCargaTablas(tg: string[][], tk: string[][], plantasDelSiste
   const porPlanta = [...new Set(filas.map((f) => f.planta))].sort().map((p) => ({
     planta: p, filas: filas.filter((f) => f.planta === p).length, movimientos: movimientos.filter((m) => m.planta === p).length,
   }));
-  return { ok: true, carga: { filas, movimientos, fechaInicial }, resumen: { porPlanta, ignoradas, avisos } };
+  const suma = new Map<string, number>();
+  for (const m of movimientos) {
+    const l = `${clavePlanta(m.planta)}|${m.clave.toLowerCase()}`;
+    suma.set(l, (suma.get(l) ?? 0) + (m.tipo === "entrada" ? m.cantidad : -m.cantidad));
+  }
+  const cuadre: ResumenCarga["cuadre"] = { cuadran: 0, noCuadran: 0, sinKardex: 0, ejemplos: [] };
+  for (const f of filas) {
+    const l = `${clavePlanta(f.planta)}|${f.clave.toLowerCase()}`;
+    if (!suma.has(l)) { cuadre.sinKardex++; continue; }
+    const kd = suma.get(l)!, ex = f.existencia ?? 0;
+    if (Math.abs(kd - ex) < 0.0001) cuadre.cuadran++;
+    else { cuadre.noCuadran++; if (cuadre.ejemplos.length < 10) cuadre.ejemplos.push({ planta: f.planta, clave: f.clave, existencia: ex, kardex: kd }); }
+  }
+  return { ok: true, carga: { filas, movimientos, fechaInicial }, resumen: { porPlanta, ignoradas, avisos, maxBajos, cuadre } };
 }
 
 const ENC_PLANTILLA_INVENTARIO: [string, string[]][] = [

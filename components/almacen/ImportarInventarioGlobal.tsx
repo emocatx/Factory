@@ -131,6 +131,29 @@ export function ImportarInventarioGlobal({ plantas }: { plantas: string[] }) {
           {armado.resumen.avisos.length > 0 && (
             <ul className="mt-3 list-disc space-y-1 pl-5 text-[14px] text-alerta-texto">{armado.resumen.avisos.map((a) => <li key={a}>{a}</li>)}</ul>
           )}
+          {armado.resumen.cuadre.cuadran + armado.resumen.cuadre.noCuadran > 0 && (
+            <p className="mt-3 text-[14px]">
+              Kardex contra inventario: <strong>{armado.resumen.cuadre.cuadran.toLocaleString("es-MX")}</strong> materiales cuadran
+              (sus movimientos suman la existencia) y <strong>{armado.resumen.cuadre.noCuadran.toLocaleString("es-MX")}</strong> no;
+              {" "}{armado.resumen.cuadre.sinKardex.toLocaleString("es-MX")} no tienen movimientos. Los que cuadran son la referencia confiable.
+            </p>
+          )}
+          {armado.resumen.cuadre.ejemplos.length > 0 && (
+            <details className="mt-2 rounded-[14px] bg-papel px-4 py-3">
+              <summary className="cursor-pointer text-[14px] font-medium">Ver los primeros {armado.resumen.cuadre.ejemplos.length} que no cuadran</summary>
+              <ul className="mt-2 space-y-1 text-[14px] tabular-nums">
+                {armado.resumen.cuadre.ejemplos.map((e) => <li key={e.planta + e.clave}>{e.planta} · {e.clave}: inventario {e.existencia}, Kardex {e.kardex}</li>)}
+              </ul>
+            </details>
+          )}
+          {armado.resumen.maxBajos.length > 0 && (
+            <details className="mt-2 rounded-[14px] bg-papel px-4 py-3">
+              <summary className="cursor-pointer text-[14px] font-medium">Ver las {armado.resumen.maxBajos.length} filas con máximo por debajo del mínimo</summary>
+              <ul className="mt-2 space-y-1 text-[14px] tabular-nums">
+                {armado.resumen.maxBajos.map((e) => <li key={e.planta + e.clave}>{e.planta} · {e.clave}: mínimo {e.minimo}, máximo {e.maximo}</li>)}
+              </ul>
+            </details>
+          )}
           <p className="mt-3 text-[14px] text-suave">
             El Kardex se guarda como historial y se agrega un movimiento inicial por material para que la existencia de cada planta quede igual a la del inventario global.
             Una planta con movimientos ya registrados no se puede cargar otra vez.

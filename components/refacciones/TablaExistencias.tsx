@@ -1,19 +1,28 @@
+"use client";
+
 import { Vacio } from "@/components/ui";
 import { cantidad, dinero, type Existencia } from "@/lib/refacciones";
+import { coincide, useBusqueda } from "@/components/almacen/busqueda";
 
 /** Filas que se dibujan: la lista completa puede ser de miles; la búsqueda y el filtro acotan. */
 export const FILAS_VISIBLES = 300;
 
-export function TablaExistencias({ filas, consolidado, hayFiltro }: { filas: Existencia[]; consolidado: boolean; hayFiltro: boolean }) {
+export function TablaExistencias({ todas, consolidado, q, planta }: { todas: Existencia[]; consolidado: boolean; q: string; planta: string | null }) {
+  const busqueda = useBusqueda(q);
+  const hayFiltro = !!busqueda;
+  const filas = todas.filter((e) => coincide(busqueda, e));
+  const cuenta = <p className="mb-3 text-[13px] text-suave" aria-live="polite">Datos visibles: {cantidad(filas.length)} materiales{planta ? ` en ${planta}` : " en todas las plantas"}.</p>;
   if (filas.length === 0) {
-    return (
+    return (<>
+      {cuenta}
       <Vacio titulo={hayFiltro ? "Sin coincidencias" : "Aún no hay materiales en el almacén"}>
         {hayFiltro ? "Prueba con otra clave o quita los filtros." : "Da de alta los materiales en la vista Materiales y carga la existencia inicial desde Excel."}
       </Vacio>
-    );
+    </>);
   }
   const visibles = filas.slice(0, FILAS_VISIBLES);
-  return (
+  return (<>
+    {cuenta}
     <div className="caja-panel overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-[15px]">
@@ -59,5 +68,5 @@ export function TablaExistencias({ filas, consolidado, hayFiltro }: { filas: Exi
         <p className="bg-papel px-5 py-3 text-[13px] text-suave">Se muestran los primeros {visibles.length} de {filas.length.toLocaleString("es-MX")}; usa la búsqueda para acotar.</p>
       )}
     </div>
-  );
+  </>);
 }
