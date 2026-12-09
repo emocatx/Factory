@@ -156,6 +156,14 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
 
         {modo === "ver" && (
           <div className="flex flex-wrap gap-2">
+            {(atiende || asigna) && (
+              <p className="w-full text-[14px] text-suave">
+                {o.estatus_orden === "en_proceso"
+                  ? "En atención. Al terminar, libera el equipo y anota qué se hizo."
+                  : o.asignado_a ? "Siguiente paso: iniciar la atención. Al terminar, libera el equipo."
+                  : asigna ? "Siguiente paso: asigna la orden a un mecánico." : "Siguiente paso: iniciar la atención."}
+              </p>
+            )}
             {atiende && o.estatus_orden !== "en_proceso" && (
               <button className="btn-primario" disabled={pend} onClick={() => correr(() => iniciarOrden(o.id_orden))}>
                 {pend ? "Iniciando…" : "Iniciar atención"}
@@ -163,8 +171,8 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
             )}
             {/* Una sola acción azul: "Iniciar" mientras no se atiende; ya en proceso, "Liberar". */}
             {atiende && <button className={o.estatus_orden === "en_proceso" ? "btn-primario" : "btn-sec"} onClick={() => setModo("cerrar")}>{o.id_equipo ? "Liberar equipo" : "Concluir solicitud"}</button>}
-            {asigna && <button className="btn-sec" onClick={() => setModo("asignar")}>{o.asignado_a ? "Reasignar" : "Asignar"}</button>}
-            {puedeCancelar && <button className="btn-peligro" onClick={() => setModo("cancelar")}>Cancelar</button>}
+            {asigna && <button className={!o.asignado_a && !atiende ? "btn-primario" : "btn-sec"} onClick={() => setModo("asignar")}>{o.asignado_a ? "Reasignar" : "Asignar"}</button>}
+            {puedeCancelar && <button className="btn-peligro" onClick={() => setModo("cancelar")}>Cancelar orden</button>}
             {!atiende && !asigna && !puedeCancelar && <p className="text-[15px] text-suave">Mantenimiento ya tiene esta solicitud.</p>}
           </div>
         )}

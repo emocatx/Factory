@@ -15,7 +15,7 @@ const DIA = 86_400_000;
 /** Tope de equipos operando que se mandan por almacén para dibujar la nave por dentro. */
 const MAX_EQUIPOS_NAVE = 120;
 
-export type Ind = { disp: number | null; mttr: number | null; mtbf: number | null };
+export type Ind = { disp: number | null; mttr: number | null; mtbf: number | null; cerradas: number };
 export type EnTaller = { idOrden: string; folio: string; equipo: string; modelo: string | null; clase: string; dias: number; falla: string };
 export type Resumen = {
   total: number;
@@ -62,7 +62,7 @@ const top = (m: Map<string, number>): [string, number] | null => {
   return mejor;
 };
 const suma = (m: Map<string, number>, k: string | null | undefined) => { if (k) m.set(k, (m.get(k) ?? 0) + 1); };
-const aInd = (i: Indicadores | null): Ind => ({ disp: i?.disponibilidad_pct ?? null, mttr: i?.mttr_horas ?? null, mtbf: i?.mtbf_horas ?? null });
+const aInd = (i: Indicadores | null): Ind => ({ disp: i?.disponibilidad_pct ?? null, mttr: i?.mttr_horas ?? null, mtbf: i?.mtbf_horas ?? null, cerradas: i?.cerradas ?? 0 });
 
 export async function indicadoresDe(desde: string, idAlmacen: string | null): Promise<Ind> {
   const supabase = await createClient();
