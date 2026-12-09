@@ -21,6 +21,7 @@ const DIBUJOS: Record<string, React.ReactNode> = {
   transacciones: (<g {...p}><path d="M12 16h30M36 10l6 6-6 6" /><path d="M44 30H14M20 24l-6 6 6 6" /></g>),
   alertas: (<g {...p}><path d="M28 8l18 30H10z" /><path d="M28 19v9" /><circle cx="28" cy="33" r="1.2" /></g>),
   accesos: (<g {...p}><path d="M28 7l16 6v11c0 9-7 14-16 17-9-3-16-8-16-17V13z" /><path d="M21 24l5 5 9-10" /></g>),
+  etiquetas: (<g {...p}><rect x="10" y="6" width="13" height="13" rx="2" /><rect x="33" y="6" width="13" height="13" rx="2" /><rect x="10" y="26" width="13" height="13" rx="2" /><path d="M33 26h5v5M46 26v13h-8M33 35v4" /></g>),
   equipos: (<g {...p}><path d="M8 34h20V18h-8l-6 8H8z" /><path d="M32 8v28M37 8v28M37 30h9" /><circle cx="14" cy="36" r="3.5" fill="var(--color-panel)" /><circle cx="25" cy="36" r="3.5" fill="var(--color-panel)" /></g>),
 };
 

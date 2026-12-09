@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { todasLasPaginas } from "@/lib/datos";
 import { contextoAlmacen, type ParamsAlmacen } from "@/lib/almacenPagina";
 import { esUuid } from "@/lib/filtros";
 import { urlMaterial } from "@/lib/qr";
@@ -42,6 +43,8 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
     filas = (data ?? []) as Fila[];
     total = count ?? 0;
   }
+  // Sin planta elegida, o sin etiquetas con estos filtros: las plantas que sí tienen refacciones, para elegir de un toque.
+  const conMaterial = !material && filas.length === 0 ? await plantasConMaterial(visibles) : [];
   const paginas = Math.ceil(total / POR_HOJA);
   const otra = (n: number) => `?${new URLSearchParams({ ...(almacen ? { almacen } : {}), ...(q ? { q } : {}), ...(material ? { material } : {}), pagina: String(n) })}`;
 
@@ -49,7 +52,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
     <>
       <div className="no-imprimir">
         <EncabezadoAlmacen titulo="Etiquetas QR" plantas={plantas} almacen={almacen} q={q}
-          sub="Una etiqueta por refacción y planta. Al escanearla se abre el material para registrar entrada o salida." />
+          sub="Una etiqueta por refacción y planta. Al escanearla se elige qué hacer con la refacción: entrada, salida, devolución o editarla." />
 
         {filas.length > 0 && (
           <div className="entrar mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -68,14 +71,34 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
             <Aviso tono="alerta">Imprime en papel adhesivo o vinil. Van ordenadas por ubicación para pegarlas recorriendo el almacén.</Aviso>
           </div>
         )}
-        {!material && !almacen && <Vacio titulo="Elige una planta">Se muestran las etiquetas de sus refacciones; con la búsqueda imprimes solo una parte.</Vacio>}
-        {(material || almacen) && filas.length === 0 && <Vacio titulo="Sin refacciones">No hay materiales activos con esos filtros.</Vacio>}
+        {!material && !almacen && conMaterial.length === 0 && <Vacio titulo="Sin refacciones">Ninguna de tus plantas tiene materiales cargados.</Vacio>}
+        {(material || almacen) && filas.length === 0 && (
+          <div className="mb-5"><Vacio titulo="Sin refacciones">{q ? `Ningún material activo coincide con «${q}» en esta planta.` : "Esta planta no tiene materiales activos."}</Vacio></div>
+        )}
+        {conMaterial.length > 0 && (
+          <section aria-labelledby="plantas-etiquetas" className="entrar">
+            <h2 id="plantas-etiquetas" className="mb-3 text-[17px] font-semibold">Plantas con refacciones</h2>
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {conMaterial.map((p) => (
+                <li key={p.id}>
+                  <Link href={`?${new URLSearchParams({ almacen: p.id, ...(q ? { q } : {}) })}`}
+                    className="caja-panel flex min-h-16 items-center justify-between gap-4 p-5 transition-colors hover:bg-panel-2">
+                    <span className="text-[17px] font-semibold">{plantas.find((x) => x.id === p.id)?.nombre ?? "Planta"}</span>
+                    <span className="text-[15px] text-suave tabular-nums">{p.cuantas.toLocaleString("es-MX")} etiquetas ›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
       {filas.length > 0 && (
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
-            <article key={`${e.id_almacen}-${e.id_material}`} className="etiqueta-qr caja-panel flex items-center gap-4 p-4">
+            // En pantalla cada etiqueta abre lo mismo que su QR, para probar sin escanear.
+            <Link key={`${e.id_almacen}-${e.id_material}`} href={`/almacen/m/${e.id_material}`} title="Abrir como al escanear"
+              className="etiqueta-qr caja-panel flex items-center gap-4 p-4 transition-colors hover:bg-panel-2">
               <Qr texto={urlMaterial(e.id_material)} titulo={`QR de ${e.clave}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
@@ -84,10 +107,21 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
                 <p className="text-[13px]">Ubicación <span className="font-mono font-semibold">{e.ubicacion || "—"}</span></p>
                 <p className="mt-1 text-[12px] text-suave">{e.nombre_almacen}</p>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
     </>
   );
+}
+
+/** Cuántas etiquetas (materiales activos) tiene cada planta visible; solo las que tienen alguna, de más a menos. */
+async function plantasConMaterial(visibles: string[]) {
+  if (visibles.length === 0) return [];
+  const supabase = await createClient();
+  const { data } = await todasLasPaginas<{ id_almacen: string }>((d, h) => supabase.from("v_existencias").select("id_almacen")
+    .eq("material_activo", true).in("id_almacen", visibles).order("id_almacen").order("id_material").range(d, h));
+  const cuenta = new Map<string, number>();
+  for (const r of data) cuenta.set(r.id_almacen, (cuenta.get(r.id_almacen) ?? 0) + 1);
+  return [...cuenta].map(([id, cuantas]) => ({ id, cuantas })).sort((a, b) => b.cuantas - a.cuantas);
 }

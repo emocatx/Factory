@@ -11,8 +11,13 @@ const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "
 const MAX_FILAS = 300;
 
 /** Catálogo de materiales: lista, alta y edición (en una ventana) y baja/reactivación. `editable` = quien puede escribir. */
-export function TablaMateriales({ todos, editable, q, abrirNuevo }: { todos: Material[]; editable: boolean; q: string; abrirNuevo?: boolean }) {
-  const [editando, setEditando] = useState<Material | null>(abrirNuevo && editable ? VACIO : null);
+export function TablaMateriales({ todos, editable, q, abrirNuevo, editarId }: {
+  todos: Material[]; editable: boolean; q: string; abrirNuevo?: boolean;
+  /** Llega del QR de la refacción (?editar=): la ventana de edición abre con ese material. */
+  editarId?: string;
+}) {
+  const [editando, setEditando] = useState<Material | null>(
+    !editable ? null : abrirNuevo ? VACIO : (editarId && todos.find((m) => m.id_material === editarId)) || null);
   const [error, setError] = useState<string>();
   const [aviso, setAviso] = useState<string>();
   const [pend, start] = useTransition();

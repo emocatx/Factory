@@ -94,5 +94,6 @@ export const pestanasAlmacen = () => [
   { href: "/almacen/transacciones", texto: "Transacciones" },
   { href: "/almacen/indicadores", texto: "Indicadores" },
   { href: "/almacen/alertas", texto: "Alertas críticas" },
+  { href: "/almacen/etiquetas", texto: "Etiquetas QR" },
   { href: "/almacen/accesos", texto: "Accesos" },
 ];

@@ -162,7 +162,10 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
     **Salida**, que abren Transacciones con el tipo y el material ya elegidos (`?material=&mov=`). La etiqueta lleva QR,
     número de refacción (clave), descripción, unidad, ubicación y planta. `/almacen/etiquetas` (quien entra a Almacén):
     hoja por planta, filtrable con la búsqueda, ordenada por ubicación para pegarlas recorriendo el almacén, en hojas de
-    120; desde Inventario con el botón **Etiquetas QR** y desde el material con **Etiqueta QR**.
+    120; en el menú de Almacén (**Etiquetas QR**), desde Inventario y desde el material. Sin planta elegida muestra las
+    plantas que tienen refacciones con su número de etiquetas. En pantalla cada etiqueta abre lo mismo que su QR (para
+    probar sin celular). Al escanear se elige qué hacer: **Entrada**, **Salida** o **Devolución** por planta, o
+    **Editar material** (abre la edición en Inventario con `?editar=`).
   - **Falta:** iniciar el preventivo y revisión o inspección desde el QR; lector dentro de la app (hoy se escanea con la
     cámara del celular); PNG de alta resolución.
 
@@ -545,3 +548,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-08 | Inventario global: catálogo único de materiales con mínimo, máximo, ubicación y clasificación por planta (migración `materiales_por_planta`) y carga inicial desde Global_Inventoryx y Kardex para CDN 1 a 3, con simulación previa |
 | 2026-12-08 | Carga de inventario con plantilla de Excel de Factory (hojas Inventario, Movimientos, Plantas, Instrucciones) como vía estándar para clientes; los CSV Global y Kardex siguen como alterna |
 | 2026-12-08 | QR de refacciones: etiqueta con QR, clave, descripción, unidad, ubicación y planta (`/almacen/etiquetas`); al escanear, `/almacen/m/<id>` con existencia por planta y Entrada/Salida con el material ya elegido. El almacenista entra a Almacén aunque el módulo siga en prueba |
+| 2026-12-08 | Menú en celular con el cambio Operación / Almacén arriba de las secciones; Etiquetas QR en el menú de Almacén; desde el QR también Devolución y Editar material; las listas no abren el teclado solas en pantallas táctiles |

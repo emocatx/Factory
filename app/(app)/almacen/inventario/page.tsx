@@ -25,7 +25,7 @@ export default async function Inventario({ searchParams }: { searchParams: Promi
   const cuerpo = vista === "materiales" ? (
     <>
       {editable && <div id="carga" className="scroll-mt-24"><ImportarRefacciones tipo="materiales" claves={claves} /></div>}
-      <TablaMateriales todos={materiales} editable={editable} q={q} abrirNuevo={(await searchParams).nuevo === "1"} />
+      <TablaMateriales todos={materiales} editable={editable} q={q} abrirNuevo={(await searchParams).nuevo === "1"} editarId={f.editar} />
     </>
   ) : await (async () => {
     const { existencias, falla } = await existenciasDe(almacen);
