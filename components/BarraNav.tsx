@@ -6,6 +6,7 @@ import { conContexto } from "@/lib/filtros";
 import { IconoSeccion } from "./IconosSeccion";
 import { useMenu } from "./MarcoApp";
 import { Regreso } from "./Regreso";
+import { Segmentado } from "./ui";
 
 type Item = { href: string; texto: string };
 
@@ -118,7 +119,13 @@ export function BarraNav({ items: todos, generales, abiertas, usuario, accion, e
         )}
       </div>
 
-      {/* Celular y tablet: tira horizontal compacta */}
+      {/* Celular y tablet: cambio de espacio arriba (la columna de escritorio no se ve aquí) y tira horizontal compacta */}
+      {espacios && espacios.length > 1 && (
+        <div className="mb-2 lg:hidden">
+          <Segmentado etiqueta="Espacio de trabajo" actual={espacios.find((e) => e.activo)?.href ?? ""}
+            opciones={espacios.map((e) => ({ v: e.href, t: e.texto, href: e.href }))} />
+        </div>
+      )}
       <div className="-mx-3 mb-3 overflow-x-auto px-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
         <ul className="flex min-w-max gap-1.5">
           <li><Link href="/" className="flex min-h-10 items-center rounded-full bg-panel px-3 text-[14px] text-enlace">‹ Inicio</Link></li>
