@@ -5,15 +5,19 @@ import { TarjetaAccion } from "./TarjetaAccion";
 import { IcDevolucion, IcEntrada, IcSalida } from "./Iconos";
 import { RegistrarMovimiento, type MaterialOpcion } from "@/components/refacciones/RegistrarMovimiento";
 
+export type TipoTarjeta = "entrada" | "salida" | "devolucion";
+
 /** Entrada, Salida y Devolución: tres tarjetas que abren el mismo formulario con el tipo ya elegido. */
-export function AccionesTransaccion({ bodega, motivo, materiales, ordenes, equipos }: {
+export function AccionesTransaccion({ bodega, motivo, materiales, ordenes, equipos, inicial }: {
   bodega: { id: string; nombre: string } | null;
   motivo: string | null;
   materiales: MaterialOpcion[];
   ordenes: { id: string; folio: string; equipo: string | null }[];
   equipos: { id: string; nombre: string; sap: string | null }[];
+  /** Desde el QR de una refacción: la ventana abre sola con el tipo y el material elegidos. */
+  inicial?: { tipo: TipoTarjeta; material: string } | null;
 }) {
-  const [tipo, setTipo] = useState<"entrada" | "salida" | "devolucion" | null>(null);
+  const [tipo, setTipo] = useState<TipoTarjeta | null>(inicial?.tipo ?? null);
   return (
     <>
       <section aria-label="Registrar movimiento" className="entrar entrar-2 mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -24,7 +28,8 @@ export function AccionesTransaccion({ bodega, motivo, materiales, ordenes, equip
       {motivo && <p className="mb-4 text-[14px] text-suave">{motivo}</p>}
       {tipo && (
         <RegistrarMovimiento key={tipo} bodega={bodega} motivo={motivo} materiales={materiales} ordenes={ordenes} equipos={equipos}
-          tipoFijo={tipo} abiertoFuera={true} alCerrarFuera={() => setTipo(null)} />
+          tipoFijo={tipo} abiertoFuera={true} alCerrarFuera={() => setTipo(null)}
+          materialInicial={inicial?.tipo === tipo ? inicial.material : undefined} />
       )}
     </>
   );

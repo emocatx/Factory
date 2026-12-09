@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 
 /**
- * QR de los equipos. La dirección base es un solo ajuste (NEXT_PUBLIC_SITE_URL): si el dominio cambia se imprimen
+ * QR de los equipos y de las refacciones. La dirección base es un solo ajuste (NEXT_PUBLIC_SITE_URL): si el dominio cambia se imprimen
  * de nuevo las etiquetas con la nueva y el código de cada equipo no cambia. El QR no se guarda: se dibuja al vuelo.
  */
 const BASE_POR_OMISION = "https://factory-zeta-red.vercel.app";
@@ -32,3 +32,6 @@ export function svgQr(texto: string): string {
   const { lado, ruta } = dibujoQr(texto);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" shape-rendering="crispEdges"><rect width="${lado}" height="${lado}" fill="white"/><path d="${ruta}" fill="black"/></svg>`;
 }
+
+/** QR de una refacción: abre el material en Almacén con sus existencias y los botones de entrada y salida. */
+export const urlMaterial = (idMaterial: string) => `${urlBase()}/almacen/m/${idMaterial}`;

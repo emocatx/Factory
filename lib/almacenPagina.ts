@@ -5,7 +5,7 @@ import { catalogos } from "./datos";
 import { esUuid } from "./filtros";
 import { ROLES_ALMACEN, puedeMoverAlmacen } from "./catalogos";
 
-export type ParamsAlmacen = { almacen?: string; q?: string; vista?: string; tipo?: string; estado?: string; acceso?: string };
+export type ParamsAlmacen = { almacen?: string; q?: string; vista?: string; tipo?: string; estado?: string; acceso?: string; material?: string; mov?: string };
 
 /** Lo que toda pantalla del almacén necesita: sesión, plantas visibles, planta elegida (?almacen=) y búsqueda (?q=). */
 export async function contextoAlmacen(params: Promise<ParamsAlmacen>, opciones: { requerirPlanta?: boolean } = {}) {

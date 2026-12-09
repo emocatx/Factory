@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Aviso, Segmentado } from "@/components/ui";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { AltaMaterial } from "@/components/almacen/AltaMaterial";
@@ -48,6 +49,7 @@ export default async function Inventario({ searchParams }: { searchParams: Promi
       )}
       <div className="entrar entrar-3 mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmentado etiqueta="Vista" actual={vista} opciones={[{ v: "existencias", t: "Existencias", href: enlace("existencias") }, { v: "materiales", t: "Materiales", href: enlace("materiales") }]} />
+        <Link href={`/almacen/etiquetas?${new URLSearchParams({ ...(almacen ? { almacen } : {}), ...(q ? { q } : {}) })}`} className="btn-sec min-h-10">Etiquetas QR</Link>
       </div>
       {cuerpo}
     </>

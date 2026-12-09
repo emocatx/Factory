@@ -13,7 +13,7 @@ export type MaterialOpcion = { id: string; clave: string; descripcion: string; u
  * Acción principal de Refacciones: abre el formulario de movimiento de la planta elegida.
  * Sin planta elegida (vista "Todas") queda deshabilitado y dice por qué.
  */
-export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equipos, tipoFijo, abiertoFuera, alCerrarFuera }: {
+export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equipos, tipoFijo, abiertoFuera, alCerrarFuera, materialInicial }: {
   bodega: { id: string; nombre: string } | null;
   /** Por qué no se puede registrar (sin planta, sin bodega…); null si se puede. */
   motivo: string | null;
@@ -24,13 +24,15 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
   tipoFijo?: string;
   abiertoFuera?: boolean;
   alCerrarFuera?: () => void;
+  /** Llega del QR de la refacción: el material ya viene elegido. */
+  materialInicial?: string;
 }) {
   const [abiertoPropio, setAbierto] = useState(false);
   const controlado = abiertoFuera !== undefined;
   const abierto = controlado ? abiertoFuera : abiertoPropio;
   const [tipoElegido, setTipo] = useState("salida");
   const tipo = tipoFijo ?? tipoElegido;
-  const [material, setMaterial] = useState("");
+  const [material, setMaterial] = useState(materialInicial ?? "");
   const [orden, setOrden] = useState("");
   const [equipo, setEquipo] = useState("");
   const [error, setError] = useState<string>();
