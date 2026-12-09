@@ -55,11 +55,9 @@ La regla de los dos: **nadie da más de lo que tiene**.
   Admin y gerente ven todas por su rol. Quien no tiene planta, con el alcance encendido, no ve datos.
 - **CAB (2026-12-09):** alcance encendido. R y Rolando Royer son administradores (todas las plantas); los tres
   técnicos (Alberto Higareda, Armando Valadez, Uriel Romero) ven solo CDN 2: sus equipos, órdenes, planes y almacén.
-- **Pendiente:** la bitácora (Historial › Movimientos) no se filtra por planta en la base; mientras se agrega esa
-  regla, solo la ven admin y gerente. La regla ya está escrita y simulada
-  (`20261209000001_bitacora_por_planta.sql`: equipos y órdenes por su planta o la de su equipo, programa por su equipo,
-  plantas por su id, materiales para todos, personas solo para quien ve todas); se aplica con el OK del usuario y
-  entonces se abre la vista a todos.
+- **Bitácora por planta** (Historial › Movimientos, aplicada 2026-12-09, `20261209000001_bitacora_por_planta.sql`):
+  equipos y órdenes por su planta o la de su equipo, programa por su equipo, plantas por su id, materiales para todos,
+  cambios de personas solo para quien ve todas las plantas.
 
 ## 5. Reglas de operación
 
@@ -573,3 +571,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-09 | Acceso por planta aplicado en CAB: cada quien ve solo sus plantas y el admin todas (opción A). Rolando Royer pasa a administrador; los 3 técnicos ven solo CDN 2. Usuarios › Plantas para asignarlas. La bitácora del Historial queda solo para admin y gerente hasta tener su regla en la base |
 | 2026-12-09 | Refacciones ligadas al equipo: toda salida dice para qué equipo es (o su orden, que trae el equipo); lo que no es de un equipo se marca a propósito como "Uso general de la planta". Gasto por equipo (salidas menos devoluciones al costo del movimiento) en Almacén › Indicadores (90 días, top 15) y en la ventana de cada equipo (12 meses). Las 711 salidas cargadas antes no traen equipo y cuentan como "sin equipo" |
 | 2026-12-09 | Etiquetas QR en impresora térmica (Zebra): formato Hoja carta, 101 × 76, 101 × 51 u otra medida; una etiqueta por página del tamaño del rollo, sin páginas en blanco; cada computadora recuerda su formato. Bitácora por planta: migración escrita y simulada, pendiente de OK para aplicarla |
+| 2026-12-09 | Bitácora por planta aplicada en la base: cada quien ve en Historial › Movimientos solo lo de sus plantas; los cambios de personas, solo admin y gerente |

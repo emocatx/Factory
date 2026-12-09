@@ -61,9 +61,8 @@ function detallePrograma(accion: string, d: Record<string, string>, responsable?
 export default async function Historial({ searchParams }: { searchParams: Promise<Filtros> }) {
   const { tenant, perfil } = await obtenerSesion();
   const f = await searchParams;
-  // La bitácora no se filtra por planta en la base: solo la ven quienes ven todas las plantas por su rol.
-  const veBitacora = perfil.rol === "admin" || perfil.rol === "gerente";
-  const vista = veBitacora && f.vista === "bitacora" ? "bitacora" : "ordenes";
+  // La bitácora la filtra la base por planta (20261209000001_bitacora_por_planta): cada quien ve lo de sus plantas.
+  const vista = f.vista === "bitacora" ? "bitacora" : "ordenes";
   const pagina = Math.max(1, Number(f.p) || 1);
   const supabase = await createClient();
 
@@ -105,10 +104,8 @@ export default async function Historial({ searchParams }: { searchParams: Promis
   return (
     <>
       <Encabezado titulo="Historial general" sub={`Registro de auditoría de ${tenant.nombre_empresa}.`}>
-        {veBitacora && (
-          <Segmentado etiqueta="Vista" actual={vista}
-            opciones={[{ v: "ordenes", t: "Órdenes", href: qs({ vista: "ordenes", p: "" }) }, { v: "bitacora", t: "Movimientos", href: qs({ vista: "bitacora", p: "" }) }]} />
-        )}
+        <Segmentado etiqueta="Vista" actual={vista}
+          opciones={[{ v: "ordenes", t: "Órdenes", href: qs({ vista: "ordenes", p: "" }) }, { v: "bitacora", t: "Movimientos", href: qs({ vista: "bitacora", p: "" }) }]} />
       </Encabezado>
 
       <form className="caja-panel mb-6 grid gap-4 p-5 sm:grid-cols-3 lg:grid-cols-5" method="get">
