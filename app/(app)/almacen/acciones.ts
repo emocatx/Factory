@@ -59,6 +59,8 @@ function limpiarMaterial(f: Record<string, unknown>): FilaMaterial | string {
 export async function registrarMovimiento(entrada: {
   id_bodega: string; id_material: string; tipo: string; cantidad: string;
   id_orden?: string; id_equipo?: string; referencia?: string; nota?: string; persona?: string;
+  /** Salida que a propósito no es de ningún equipo (taller, consumibles). */
+  uso_general?: boolean;
 }): Promise<ResultadoRefacciones> {
   await exigirRol(ROLES_ALMACEN);
   if (!esUuid(entrada.id_bodega)) return { ok: false, mensaje: "Elige una planta para registrar el movimiento." };
@@ -70,7 +72,12 @@ export async function registrarMovimiento(entrada: {
   if (cant < 0 && entrada.tipo !== "ajuste") return { ok: false, mensaje: "La cantidad debe ser positiva; el tipo de movimiento define si suma o resta." };
   if (entrada.id_orden && !esUuid(entrada.id_orden)) return { ok: false, mensaje: "Orden inválida." };
   if (entrada.id_equipo && !esUuid(entrada.id_equipo)) return { ok: false, mensaje: "Equipo inválido." };
-  const nota = texto(entrada.nota, LIMITES.nota);
+  const general = entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && entrada.uso_general === true;
+  // Toda salida dice a qué equipo va (o su orden, que trae el equipo): así se sabe el gasto en refacciones por equipo.
+  if (entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && !general) {
+    return { ok: false, mensaje: "Elige para qué equipo sale la refacción (o Uso general de la planta)." };
+  }
+  const nota = texto(entrada.nota, LIMITES.nota) || (general ? "Uso general de la planta" : "");
   const persona = texto(entrada.persona, 80);
   if (entrada.tipo === "ajuste" && !nota) return { ok: false, mensaje: "Un ajuste lleva una nota con el motivo." };
 

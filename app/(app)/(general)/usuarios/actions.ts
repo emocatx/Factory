@@ -189,3 +189,25 @@ export async function eliminarUsuario(id: string): Promise<{ ok: boolean; mensaj
   const extra = r.abiertas ? ` ${r.abiertas} orden${r.abiertas === 1 ? "" : "es"} abierta${r.abiertas === 1 ? "" : "s"} volvió a pendiente.` : "";
   return { ok: true, mensaje: `${r.nombre} eliminado. Sus ${r.ordenes} órdenes siguen en el historial sin su nombre.${extra}` };
 }
+
+/**
+ * Plantas que ve una persona (solo admin). `todas` = todas las plantas sin importar su rol; si no, solo las elegidas.
+ * Con el alcance por planta encendido en la empresa, quien no tiene planta no ve equipos, órdenes ni almacén.
+ */
+export async function asignarPlantas(id: string, todas: boolean, plantas: string[]): Promise<{ ok: boolean; mensaje: string }> {
+  const { perfil } = await exigirRol(["admin"]);
+  if (!esUuid(id)) return { ok: false, mensaje: "Persona inválida." };
+  const ids = [...new Set(plantas.filter(esUuid))].slice(0, 200);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("usuarios_perfiles").update({ todos_almacenes: todas }).eq("id", id).select("id");
+  if (error || !data?.length) return { ok: false, mensaje: "No tienes permiso para cambiar las plantas de esta persona." };
+  const { error: e1 } = await supabase.from("usuarios_almacenes").delete().eq("usuario_id", id);
+  if (e1) return { ok: false, mensaje: "No se pudieron quitar las plantas anteriores. Intenta de nuevo." };
+  if (!todas && ids.length) {
+    const { error: e2 } = await supabase.from("usuarios_almacenes")
+      .insert(ids.map((almacen_id) => ({ tenant_id: perfil.tenant_id, usuario_id: id, almacen_id })));
+    if (e2) return { ok: false, mensaje: "No se pudieron guardar las plantas. Intenta de nuevo." };
+  }
+  revalidatePath("/usuarios");
+  return { ok: true, mensaje: todas ? "Ve todas las plantas." : ids.length ? `Ve ${ids.length === 1 ? "1 planta" : `${ids.length} plantas`}.` : "Sin planta: no verá datos de ninguna." };
+}

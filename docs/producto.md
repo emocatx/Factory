@@ -51,6 +51,12 @@ La regla de los dos: **nadie da más de lo que tiene**.
   nacional. Solo lo otorgan admin y gerente.
 - **Asignaciones** (`usuarios_almacenes`): almacén, responsable del almacén y vigencia (coberturas temporales).
 - **Si alguien se va**, el admin o el gerente reasignan a su gente y sus almacenes.
+- **Dónde se asigna:** Usuarios › "Plantas" de cada persona (solo admin): "Todas las plantas" o las que se elijan.
+  Admin y gerente ven todas por su rol. Quien no tiene planta, con el alcance encendido, no ve datos.
+- **CAB (2026-12-09):** alcance encendido. R y Rolando Royer son administradores (todas las plantas); los tres
+  técnicos (Alberto Higareda, Armando Valadez, Uriel Romero) ven solo CDN 2: sus equipos, órdenes, planes y almacén.
+- **Pendiente:** la bitácora (Historial › Movimientos) no se filtra por planta en la base; mientras se agrega esa
+  regla, solo la ven admin y gerente.
 
 ## 5. Reglas de operación
 
@@ -554,3 +560,5 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-09 | Acceso por planta (pendiente de OK): los 3 técnicos y el almacenista son de CDN 2. Hoy `tenants.alcance_por_almacen` está apagado en CAB y todos ven las 41 plantas; falta la pantalla de asignación en Usuarios, cargar sus plantas y encender el alcance con migración |
 | 2026-12-09 | Equipos sin formulario fijo: tocar un equipo abre su ventana (Datos / Cambiar planta, con "Dar de baja…" al pie y confirmación en línea; Etiqueta QR y Ver órdenes arriba). "Nuevo equipo" es la acción azul; en el alta, un SAP o serie que ya existe abre ese equipo. Búsqueda y filtros en píldora (Planta, Propiedad, Estatus) responden al escribir y viajan en la dirección; "por dar de alta en SAP" es filtro rápido. Las casillas solo aparecen con "Seleccionar", con barra al pie que dice de qué plantas salen los elegidos. Las cargas de Excel pasan a Equipos › Importar. El traslado sigue permitido con orden abierta (regla de §5: la termina la planta de origen); la ventana avisa que conviene liberarla. Las ventanas salen como hoja inferior en celular y un toque fuera ya no borra lo capturado |
 | 2026-12-09 | Revisión de diseño de pantallas de edición (agente): pendientes Usuarios (fila → ventana, "Agregar persona" como acción azul), Configuración (plantas en filas compactas con buscador y ventana por planta; diagnóstico solo si falla), Planes (una sola acción azul, lista y edición de planes, confirmar "Quitar plan"), Órdenes (detalle como hoja en celular con `?orden=`), importadores con controles de 40 px y barra de selección y avisos con Deshacer como piezas comunes |
+| 2026-12-09 | Acceso por planta aplicado en CAB: cada quien ve solo sus plantas y el admin todas (opción A). Rolando Royer pasa a administrador; los 3 técnicos ven solo CDN 2. Usuarios › Plantas para asignarlas. La bitácora del Historial queda solo para admin y gerente hasta tener su regla en la base |
+| 2026-12-09 | Refacciones ligadas al equipo: toda salida dice para qué equipo es (o su orden, que trae el equipo); lo que no es de un equipo se marca a propósito como "Uso general de la planta". Gasto por equipo (salidas menos devoluciones al costo del movimiento) en Almacén › Indicadores (90 días, top 15) y en la ventana de cada equipo (12 meses). Las 711 salidas cargadas antes no traen equipo y cuentan como "sin equipo" |

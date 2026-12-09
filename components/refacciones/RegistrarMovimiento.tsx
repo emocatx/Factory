@@ -12,6 +12,9 @@ export type MaterialOpcion = { id: string; clave: string; descripcion: string; u
 
 const cifra = (n: number) => new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(n);
 
+/** Valor del desplegable de equipo para una salida que no es de ningún equipo (se registra sin equipo, a propósito). */
+const GENERAL = "general";
+
 /**
  * Formulario de movimiento de la planta elegida: entrada, salida, devolución o conteo físico. La cantidad empieza en 1
  * con botones − y +, la existencia de la planta está a la vista (una salida que no alcanza se avisa antes de guardar) y
@@ -87,7 +90,8 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
     start(async () => {
       const r = await registrarMovimiento({
         id_bodega: bodega.id, id_material: material, tipo, cantidad: enviada,
-        id_orden: orden, id_equipo: orden ? "" : equipo, referencia: String(f.get("referencia") ?? ""),
+        id_orden: orden, id_equipo: orden || equipo === GENERAL ? "" : equipo, uso_general: !orden && equipo === GENERAL,
+        referencia: String(f.get("referencia") ?? ""),
         nota: String(f.get("nota") ?? ""), persona: String(f.get("persona") ?? ""),
       });
       if (!r.ok) { setError(r.mensaje); return; }
@@ -107,7 +111,9 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
     : tipo === "salida" ? { ref: "Folio de salida", persona: "A quién se entregó" }
     : tipo === "devolucion" ? { ref: "Folio de devolución", persona: "Quién devuelve" }
     : { ref: "Referencia (vale, pedido o documento de SAP)", persona: "" };
-  const listo = !!material && valida && !noAlcanza && (conteo ? diferencia !== 0 : n !== 0) && !motivo;
+  // Una salida dice a qué equipo va (o por qué orden); sin eso no se registra.
+  const conDestino = tipo !== "salida" || !!orden || !!equipo;
+  const listo = !!material && valida && !noAlcanza && conDestino && (conteo ? diferencia !== 0 : n !== 0) && !motivo;
   const textoBoton = pend ? "Guardando…" : conteo ? (diferencia === 0 ? "Sin diferencia" : "Registrar conteo")
     : tipoFijo ? `Registrar ${etiquetaTipo.toLowerCase()}` : "Registrar";
 
@@ -169,12 +175,18 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
                 <Desplegable id="mov-orden" value={orden} onChange={setOrden} buscar placeholder="Sin orden"
                   opciones={[{ valor: "", etiqueta: "Sin orden" }, ...ordenes.map((o) => ({ valor: o.id, etiqueta: o.folio, detalle: o.equipo ?? undefined }))]} />
               </div>
-              {/* Con orden, el equipo es el de la orden: no se pide. */}
+              {/* Con orden, el equipo es el de la orden: no se pide. En una salida sin orden el equipo es obligatorio
+                  (así se sabe cuánto se gasta en cada uno); lo que no es de un equipo se marca a propósito como uso general. */}
               {!orden && (
                 <div>
-                  <label htmlFor="mov-equipo" className="etiqueta">Equipo (opcional)</label>
-                  <Desplegable id="mov-equipo" value={equipo} onChange={setEquipo} buscar placeholder="Sin equipo"
-                    opciones={[{ valor: "", etiqueta: "Sin equipo" }, ...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined }))]} />
+                  <label htmlFor="mov-equipo" className="etiqueta">{tipo === "salida" ? "Equipo" : "Equipo (opcional)"}</label>
+                  <Desplegable id="mov-equipo" value={equipo} onChange={setEquipo} buscar required={tipo === "salida"}
+                    placeholder={tipo === "salida" ? "¿Para qué equipo sale?" : "Sin equipo"}
+                    opciones={tipo === "salida"
+                      ? [...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined })),
+                        { valor: GENERAL, etiqueta: "Uso general de la planta", detalle: "No es de un equipo (taller, consumibles)" }]
+                      : [{ valor: "", etiqueta: "Sin equipo" }, ...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined }))]} />
+                  {tipo === "salida" && <span className="mt-1 block text-[13px] text-suave">Así se sabe cuánto se gasta en refacciones por equipo.</span>}
                 </div>
               )}
             </>

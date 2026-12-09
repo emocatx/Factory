@@ -5,6 +5,7 @@ import { etiquetaRol, ROLES, ROLES_GESTORES, rolesQueOtorga } from "@/lib/catalo
 import { actualizarUsuario } from "./actions";
 import { FormAlta } from "./FormAlta";
 import { EliminarUsuario } from "./EliminarUsuario";
+import { PlantasPersona } from "./PlantasPersona";
 import type { Perfil } from "@/lib/tipos";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { Desplegable } from "@/components/Desplegable";
@@ -18,15 +19,32 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
     : `Como ${etiquetaRol(yo.rol).toLowerCase()} puedes dar de alta: ${otorga.map((r) => r.etiqueta.toLowerCase()).join(", ")}.`;
   const editable = (u: Perfil) => u.id !== yo.id && (yo.rol === "admin" || rolesQueOtorga(yo.rol).includes(u.rol));
   const sp = await searchParams;
-  const { data } = await (await createClient())
-    .from("usuarios_perfiles")
-    .select("id, tenant_id, nombre, correo, rol, activo")
-    .order("nombre");
-  const usuarios = (data ?? []) as Perfil[];
+  const supabase = await createClient();
+  const [{ data }, { data: asig }, { data: alm }, { data: emp }] = await Promise.all([
+    supabase.from("usuarios_perfiles").select("id, tenant_id, nombre, correo, rol, activo, todos_almacenes").order("nombre"),
+    supabase.from("usuarios_almacenes").select("usuario_id, almacen_id"),
+    supabase.from("almacenes").select("id_almacen, nombre_almacen").eq("activo", true).order("nombre_almacen"),
+    supabase.from("tenants").select("alcance_por_almacen").maybeSingle(),
+  ]);
+  const usuarios = (data ?? []) as (Perfil & { todos_almacenes: boolean })[];
+  const plantas = (alm ?? []).map((a) => ({ id: a.id_almacen as string, nombre: a.nombre_almacen as string }));
+  const nombrePlanta = new Map(plantas.map((p) => [p.id, p.nombre]));
+  const asignadas = new Map<string, string[]>();
+  for (const a of asig ?? []) asignadas.set(a.usuario_id as string, [...(asignadas.get(a.usuario_id as string) ?? []), a.almacen_id as string]);
+  const alcanceActivo = !!emp?.alcance_por_almacen;
+  /** Admin y gerente ven todas por su rol; los demás, las que se les asignan. */
+  const plantasDe = (u: Perfil & { todos_almacenes: boolean }) => {
+    if (u.rol === "admin" || u.rol === "gerente") return "Todas (por su rol)";
+    if (u.todos_almacenes) return "Todas";
+    const n = (asignadas.get(u.id) ?? []).map((id) => nombrePlanta.get(id)).filter(Boolean);
+    return n.length ? n.join(", ") : "Sin planta";
+  };
+  const asignable = (u: Perfil) => yo.rol === "admin" && u.rol !== "admin" && u.rol !== "gerente";
 
   return (
     <>
-      <Encabezado titulo="Usuarios" sub={`Personas de ${tenant.nombre_empresa}. El rol define qué pueden hacer.`} />
+      <Encabezado titulo="Usuarios" sub={`Personas de ${tenant.nombre_empresa}. El rol define qué pueden hacer; las plantas, qué ven.`} />
+      {!alcanceActivo && <div className="mb-6"><Aviso tono="alerta">El filtro por planta está apagado: hoy todas las personas ven todas las plantas.</Aviso></div>}
       {sp.ok && <div className="mb-6"><Aviso tono="ok">{sp.ok}</Aviso></div>}
       {sp.error && <div className="mb-6" role="alert"><Aviso tono="paro">{sp.error}</Aviso></div>}
 
@@ -62,6 +80,11 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                   <BotonEnviar className="btn-sec min-h-11">Guardar</BotonEnviar>
                 </div>
               </form>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {asignable(u)
+                  ? <PlantasPersona id={u.id} nombre={u.nombre} plantas={plantas} asignadas={asignadas.get(u.id) ?? []} todas={u.todos_almacenes} />
+                  : <p className="text-[14px] text-suave">Plantas: <span className="font-medium text-tinta">{plantasDe(u)}</span></p>}
+              </div>
               {yo.rol === "admin" && <EliminarUsuario id={u.id} nombre={u.nombre} />}
               </div>
             ) : (
@@ -71,7 +94,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                   <p className="truncate text-sm text-suave">{u.correo}</p>
                 </div>
                 <p className="text-[15px] font-medium">{etiquetaRol(u.rol)}</p>
-                <p className="text-[13px] text-suave">{u.activo ? "Activo" : "Inactivo"}{u.id !== yo.id && " · solo lectura"}</p>
+                <p className="text-[13px] text-suave">{u.activo ? "Activo" : "Inactivo"} · Plantas: {plantasDe(u)}{u.id !== yo.id && " · solo lectura"}</p>
               </div>
             )}
           </li>

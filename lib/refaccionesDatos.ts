@@ -130,6 +130,47 @@ export async function destinosDe(almacen: string) {
 }
 
 
+/** Gasto en refacciones de un equipo: salidas menos devoluciones, a costo del movimiento. */
+export type GastoEquipo = { importe: number; piezas: number; salidas: number; ultima: string };
+
+/**
+ * Gasto en refacciones por equipo en los últimos `dias` (de una planta o de todas las visibles). Las salidas sin
+ * equipo (uso general y las cargadas antes de que se pidiera) quedan en `sinEquipo`.
+ */
+export async function gastoPorEquipo({ almacen, dias = 90 }: { almacen?: string; dias?: number } = {}) {
+  const supabase = await createClient();
+  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  let ids: string[] | null = null;
+  if (esUuid(almacen)) {
+    const { data } = await supabase.from("bodegas").select("id_bodega").eq("id_almacen", almacen);
+    ids = (data ?? []).map((b) => b.id_bodega as string);
+  }
+  const vacio = { porEquipo: new Map<string, GastoEquipo>(), sinEquipo: { importe: 0, piezas: 0, salidas: 0 }, falla: null as FallaRefacciones | null };
+  if (ids && !ids.length) return vacio;
+  const { data, error } = await todasLasPaginas<{ id: string; id_equipo: string | null; tipo: string; cantidad: number; costo_unitario: number | null; fecha: string }>((d, h) => {
+    let q = supabase.from("movimientos_refaccion").select("id, id_equipo, tipo, cantidad, costo_unitario, fecha")
+      .in("tipo", ["salida", "devolucion"]).gte("fecha", desde);
+    if (ids) q = q.in("id_bodega", ids);
+    return q.order("fecha").order("id").range(d, h);
+  });
+  if (error) return { ...vacio, falla: falla(error) };
+  for (const m of data) {
+    // La salida viene en negativo y la devolución en positivo: el gasto es lo que salió menos lo que regresó.
+    const piezas = -Number(m.cantidad);
+    const importe = piezas * Number(m.costo_unitario ?? 0);
+    const esSalida = m.tipo === "salida";
+    if (!m.id_equipo) {
+      if (esSalida) { vacio.sinEquipo.importe += importe; vacio.sinEquipo.piezas += piezas; vacio.sinEquipo.salidas += 1; }
+      continue;
+    }
+    const g = vacio.porEquipo.get(m.id_equipo) ?? { importe: 0, piezas: 0, salidas: 0, ultima: m.fecha };
+    g.importe += importe; g.piezas += piezas; if (esSalida) g.salidas += 1;
+    if (m.fecha > g.ultima) g.ultima = m.fecha;
+    vacio.porEquipo.set(m.id_equipo, g);
+  }
+  return vacio;
+}
+
 /** Piezas que salieron por semana (lunes a domingo) en las últimas `semanas`, para la gráfica de consumo. */
 export async function consumoSemanal(almacen: string | undefined, semanas = 12) {
   const supabase = await createClient();

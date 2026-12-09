@@ -8,6 +8,7 @@ import { Aviso, Encabezado } from "@/components/ui";
 import type { Equipo } from "@/lib/tipos";
 import { BotonNuevoEquipo, TablaEquipos, type FiltrosEquipos } from "@/components/equipos/TablaEquipos";
 import { leerPropiedad } from "@/lib/equipos";
+import { gastoPorEquipo } from "@/lib/refaccionesDatos";
 
 export const metadata = { title: "Equipos" };
 
@@ -22,11 +23,15 @@ export default async function Equipos({
   const supabase = await createClient();
   // Se traen todos (también las bajas) y se filtra en el navegador: buscar y filtrar responden al escribir.
   // Las órdenes abiertas van en la misma vuelta para avisar en la ventana antes de mover o dar de baja.
-  const [cat, { data }, { data: abiertasData }] = await Promise.all([catalogos(), todasLasPaginas<Equipo>((desde, hasta) => supabase.from("equipos")
+  const [cat, { data }, { data: abiertasData }, gasto] = await Promise.all([catalogos(), todasLasPaginas<Equipo>((desde, hasta) => supabase.from("equipos")
     .select("id_equipo, id_almacen, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad, modelo, fabricante, proveedor")
     .order("nombre_equipo").order("id_equipo").range(desde, hasta)),
   todasLasPaginas<{ id_equipo: string | null }>((desde, hasta) => supabase.from("ordenes_mantenimiento")
-    .select("id_equipo").in("estatus_orden", ["pendiente", "asignada", "en_proceso"]).order("id_orden").range(desde, hasta))]);
+    .select("id_equipo").in("estatus_orden", ["pendiente", "asignada", "en_proceso"]).order("id_orden").range(desde, hasta)),
+  gastoPorEquipo({ dias: 365 })]);
+  // Gasto en refacciones de los últimos 12 meses, para la ventana de cada equipo.
+  const gastos: Record<string, { importe: number; salidas: number }> = {};
+  for (const [id, g] of gasto.porEquipo) gastos[id] = { importe: g.importe, salidas: g.salidas };
   const abiertas: Record<string, number> = {};
   for (const o of abiertasData ?? []) if (o.id_equipo) abiertas[o.id_equipo] = (abiertas[o.id_equipo] ?? 0) + 1;
   const plantas = cat.almacenes.map((a) => ({ id: a.id_almacen, nombre: a.nombre_almacen }));
@@ -47,7 +52,7 @@ export default async function Equipos({
       </Encabezado>
       {f.ok && <div className="mb-6"><Aviso tono="ok">{f.ok}</Aviso></div>}
       {f.error && <div className="mb-6"><Aviso tono="paro">{f.error}</Aviso></div>}
-      <TablaEquipos equipos={(data ?? []) as Equipo[]} plantas={plantas} abiertas={abiertas} inicial={inicial}
+      <TablaEquipos equipos={(data ?? []) as Equipo[]} plantas={plantas} abiertas={abiertas} gastos={gastos} inicial={inicial}
         editarId={esUuid(f.editar) ? f.editar : undefined} />
     </>
   );

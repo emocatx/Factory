@@ -33,10 +33,12 @@ export function BotonNuevoEquipo() {
  * Lista de equipos con filtros que responden al escribir. Tocar un equipo abre su ventana (datos, cambio de planta y
  * baja al pie). "Seleccionar" muestra casillas y una barra para mover un grupo a otra planta.
  */
-export function TablaEquipos({ equipos, plantas, abiertas, inicial, editarId }: {
+export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, editarId }: {
   equipos: Equipo[]; plantas: Planta[];
   /** Órdenes abiertas por equipo. */
   abiertas: Record<string, number>;
+  /** Gasto en refacciones de los últimos 12 meses por equipo. */
+  gastos: Record<string, { importe: number; salidas: number }>;
   inicial: FiltrosEquipos;
   /** ?editar= en la dirección: la ventana abre con ese equipo. */
   editarId?: string;
@@ -249,7 +251,7 @@ export function TablaEquipos({ equipos, plantas, abiertas, inicial, editarId }: 
         )}
         {abierto && abierto !== "nuevo" && (
           <VentanaEquipo key={abierto.id_equipo} e={abierto} vista={vista} setVista={setVista} plantas={plantas}
-            planta={nombrePlanta.get(abierto.id_almacen) ?? "—"} abiertas={abiertas[abierto.id_equipo] ?? 0}
+            planta={nombrePlanta.get(abierto.id_almacen) ?? "—"} abiertas={abiertas[abierto.id_equipo] ?? 0} gasto={gastos[abierto.id_equipo]}
             alTerminar={terminado} alCancelar={() => setAbierto(null)} />
         )}
       </Dialogo>
@@ -257,8 +259,11 @@ export function TablaEquipos({ equipos, plantas, abiertas, inicial, editarId }: 
   );
 }
 
-function VentanaEquipo({ e, vista, setVista, plantas, planta, abiertas, alTerminar, alCancelar }: {
+const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+
+function VentanaEquipo({ e, vista, setVista, plantas, planta, abiertas, gasto, alTerminar, alCancelar }: {
   e: Equipo; vista: Vista; setVista: (v: Vista) => void; plantas: Planta[]; planta: string; abiertas: number;
+  gasto?: { importe: number; salidas: number };
   alTerminar: (r: ResultadoEquipo) => void; alCancelar: () => void;
 }) {
   const buscarOrden = encodeURIComponent(e.sap_id ?? e.serie ?? e.nombre_equipo);
@@ -269,6 +274,10 @@ function VentanaEquipo({ e, vista, setVista, plantas, planta, abiertas, alTermin
           {e.sap_id ? <span className="font-mono">SAP {e.sap_id}</span> : <span className="chip bg-alerta-suave text-alerta-texto">Falta alta SAP</span>}
           <span>· {planta}</span><ChipEquipo e={e.estatus} />
           {abiertas > 0 && <span className="chip bg-paro-suave text-paro-texto">{abiertas} {abiertas === 1 ? "orden abierta" : "órdenes abiertas"}</span>}
+        </p>
+        <p className="text-[14px]">
+          Refacciones en 12 meses: <span className="font-semibold tabular-nums">{MXN.format(gasto?.importe ?? 0)}</span>
+          <span className="text-suave"> · {gasto?.salidas ?? 0} {gasto?.salidas === 1 ? "salida" : "salidas"}</span>
         </p>
         <p className="flex flex-wrap gap-x-4">
           <a href={`/equipos/etiquetas?equipo=${e.id_equipo}`} className="enlace inline-flex min-h-10 items-center text-[14px]">Etiqueta QR</a>
