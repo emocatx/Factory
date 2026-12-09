@@ -261,6 +261,12 @@ select.campo option { color: var(--color-tinta); }
   .etiqueta-qr { break-inside: avoid; background: white; color: black; border: 1px solid black; border-radius: 0; box-shadow: none; }
   .etiqueta-qr * { color: black; }
   .no-imprimir { display: none; }
+  /* QR proporcional a la etiqueta: en una hoja angosta o un rollo con otra medida ya no se corta. */
+  .etiqueta-qr { overflow: hidden; }
+  .etiqueta-qr > svg { flex: none; width: min(28mm, 42%); height: auto; aspect-ratio: 1; }
+  /* Imprimir una sola etiqueta (EtiquetaClic): solo salen sus copias, no la hoja completa. */
+  html[data-imprimir="una"] .hoja-etiquetas:not(.hoja-copias) { display: none; }
+  html[data-imprimir="una"] body > *:not(.hoja-copias) { display: none; }
 }
 
 /* Etiqueta térmica (Zebra y similares), con html[data-etiquetas="termica"] que pone ImprimirEtiquetas: una etiqueta

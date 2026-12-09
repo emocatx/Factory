@@ -1,0 +1,81 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { Dialogo } from "@/components/refacciones/Dialogo";
+import { SelectorFormato, useFormatoEtiquetas, AVISO_MEDIDA } from "@/components/ImprimirEtiquetas";
+
+const MAX_COPIAS = 200;
+
+/**
+ * Una etiqueta de la hoja: al tocarla se abre una ventana para imprimir solo esa, con cuántas copias y en qué formato
+ * (térmico del tamaño del rollo u hoja carta). Si trae `href`, la ventana también deja abrir lo que abre su QR.
+ * Al imprimir se dibujan las copias aparte (`.hoja-copias`) y la hoja completa se oculta (ver globals.css).
+ */
+export function EtiquetaClic({ children, titulo, href }: { children: React.ReactNode; titulo: string; href?: string }) {
+  const [abierta, setAbierta] = useState(false);
+  const [copias, setCopias] = useState("1");
+  const [imprimiendo, setImprimiendo] = useState(false);
+  const { estado, cambiar, medida, faltaMedida } = useFormatoEtiquetas();
+
+  const n = Math.min(MAX_COPIAS, Math.max(1, Math.floor(Number(copias)) || 1));
+  const copiasValidas = Number.isInteger(Number(copias)) && Number(copias) >= 1 && Number(copias) <= MAX_COPIAS;
+
+  // Con las copias ya dibujadas se abre la impresión; al terminar (o cancelar) se limpia todo.
+  useEffect(() => {
+    if (!imprimiendo) return;
+    const raiz = document.documentElement;
+    raiz.dataset.imprimir = "una";
+    const fin = () => setImprimiendo(false);
+    window.addEventListener("afterprint", fin);
+    const t = window.setTimeout(() => window.print(), 80);
+    return () => { window.clearTimeout(t); window.removeEventListener("afterprint", fin); delete raiz.dataset.imprimir; };
+  }, [imprimiendo]);
+
+  const ajustar = (delta: number) => setCopias(String(Math.min(MAX_COPIAS, Math.max(1, n + delta))));
+
+  return (
+    <>
+      <div role="button" tabIndex={0} aria-label={`${titulo}: imprimir`} title="Imprimir esta etiqueta"
+        onClick={() => setAbierta(true)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setAbierta(true); } }}
+        className="etiqueta-qr caja-panel flex cursor-pointer items-center gap-4 p-4 transition-colors hover:bg-panel-2">
+        {children}
+      </div>
+
+      <Dialogo abierto={abierta} alCerrar={() => setAbierta(false)} titulo="Imprimir etiqueta">
+        <div className="mb-4 flex items-center gap-4 rounded-caja border border-borde p-4">{children}</div>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <SelectorFormato estado={estado} cambiar={cambiar} faltaMedida={faltaMedida} />
+        </div>
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <label htmlFor="etq-copias" className="text-[15px] font-medium">Copias</label>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => ajustar(-1)} disabled={n <= 1} aria-label="Una copia menos" className="btn-sec min-h-10 w-10 px-0 text-[20px]">−</button>
+            <input id="etq-copias" className="campo min-h-10 w-20 text-center tabular-nums" inputMode="numeric" value={copias}
+              onChange={(e) => setCopias(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-invalid={!copiasValidas} />
+            <button type="button" onClick={() => ajustar(1)} disabled={n >= MAX_COPIAS} aria-label="Una copia más" className="btn-sec min-h-10 w-10 px-0 text-[20px]">+</button>
+          </div>
+          <span className="text-[13px] text-suave">{medida ? `Una por etiqueta de ${medida.ancho} × ${medida.alto} mm` : "En hoja carta, varias por hoja"}</span>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {href && <Link href={href} className="btn-sec min-h-11">Abrir</Link>}
+          <button type="button" onClick={() => setImprimiendo(true)} disabled={faltaMedida || !copiasValidas} className="btn-primario min-h-11"
+            title={faltaMedida ? AVISO_MEDIDA : undefined}>
+            Imprimir {n} {n === 1 ? "etiqueta" : "etiquetas"}
+          </button>
+        </div>
+      </Dialogo>
+
+      {imprimiendo && createPortal(
+        <div className="hoja-etiquetas hoja-copias grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+          {Array.from({ length: n }, (_, i) => (
+            <div key={i} className="etiqueta-qr caja-panel flex items-center gap-4 p-4">{children}</div>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}

@@ -10,6 +10,7 @@ import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen } from "@/components/Iconos";
 import { Qr } from "@/components/Qr";
 import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
+import { EtiquetaClic } from "@/components/EtiquetaClic";
 
 export const metadata = { title: "Etiquetas QR" };
 
@@ -67,7 +68,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
       {filas.length > 0 && (
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
-            <article key={e.id_equipo} className="etiqueta-qr caja-panel flex items-center gap-4 p-4">
+            <EtiquetaClic key={e.id_equipo} titulo={`Etiqueta ${e.nombre_equipo}`}>
               <Qr texto={urlEquipo(e.codigo_qr)} titulo={`QR de ${e.nombre_equipo}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo text-[15px] font-semibold leading-tight">{e.nombre_equipo}</p>
@@ -75,7 +76,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
                 {e.sap_id && <p className="font-mono text-[13px]">SAP {e.sap_id}</p>}
                 <p className="etq-fuerte mt-1 font-mono text-[13px] font-semibold tracking-widest">{e.codigo_qr}</p>
               </div>
-            </article>
+            </EtiquetaClic>
           ))}
         </div>
       )}

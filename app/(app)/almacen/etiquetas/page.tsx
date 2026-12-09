@@ -8,6 +8,7 @@ import { Aviso, Vacio } from "@/components/ui";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { Qr } from "@/components/Qr";
 import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
+import { EtiquetaClic } from "@/components/EtiquetaClic";
 
 export const metadata = { title: "Etiquetas QR de refacciones" };
 
@@ -96,9 +97,8 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
       {filas.length > 0 && (
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
-            // En pantalla cada etiqueta abre lo mismo que su QR, para probar sin escanear.
-            <Link key={`${e.id_almacen}-${e.id_material}`} href={`/almacen/m/${e.id_material}`} title="Abrir como al escanear"
-              className="etiqueta-qr caja-panel flex items-center gap-4 p-4 transition-colors hover:bg-panel-2">
+            // En pantalla, tocar una etiqueta abre la ventana para imprimir solo esa (copias y formato).
+            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`}>
               <Qr texto={urlMaterial(e.id_material)} titulo={`QR de ${e.clave}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
@@ -107,7 +107,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
                 <p className="etq-fuerte text-[13px]">Ubicación <span className="font-mono font-semibold">{e.ubicacion || "—"}</span></p>
                 <p className="etq-chico mt-1 text-[12px] text-suave">{e.nombre_almacen}</p>
               </div>
-            </Link>
+            </EtiquetaClic>
           ))}
         </div>
       )}

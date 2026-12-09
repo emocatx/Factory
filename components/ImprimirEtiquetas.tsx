@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Desplegable } from "@/components/Desplegable";
 
 /**
@@ -21,10 +21,11 @@ const GUARDADO = "factory-etiquetas";
 const MIN = 20;
 const MAX = 220;
 
-type Estado = { formato: string; ancho: string; alto: string };
+export type Estado = { formato: string; ancho: string; alto: string };
+const EVENTO = "factory-etiquetas-cambio";
 
 /** Medida en mm de la etiqueta térmica elegida, o null si es hoja carta (o la medida a mano no es válida). */
-function medidaDe(e: Estado): { ancho: number; alto: number } | null {
+export function medidaDe(e: Estado): { ancho: number; alto: number } | null {
   if (e.formato === "otra") {
     const ancho = Number(e.ancho), alto = Number(e.alto);
     return ancho >= MIN && ancho <= MAX && alto >= MIN && alto <= MAX ? { ancho, alto } : null;
@@ -33,43 +34,38 @@ function medidaDe(e: Estado): { ancho: number; alto: number } | null {
   return f && f.ancho ? { ancho: f.ancho, alto: f.alto } : null;
 }
 
-export function ImprimirEtiquetas({ cuantas }: { cuantas: number }) {
+/** Formato elegido, compartido por todos los componentes de la página (el botón de la hoja y la ventana de cada etiqueta). */
+export function useFormatoEtiquetas() {
   const [estado, setEstado] = useState<Estado>({ formato: "hoja", ancho: "", alto: "" });
 
   // El formato guardado se lee después de montar, para que el servidor y el navegador pinten lo mismo.
   useEffect(() => {
-    try {
-      const g = JSON.parse(localStorage.getItem(GUARDADO) ?? "null") as Partial<Estado> | null;
-      if (g && FORMATOS.some((f) => f.valor === g.formato)) setEstado({ formato: g.formato!, ancho: g.ancho ?? "", alto: g.alto ?? "" });
-    } catch { /* sin almacenamiento */ }
+    const leer = () => {
+      try {
+        const g = JSON.parse(localStorage.getItem(GUARDADO) ?? "null") as Partial<Estado> | null;
+        if (g && FORMATOS.some((f) => f.valor === g.formato)) setEstado({ formato: g.formato!, ancho: g.ancho ?? "", alto: g.alto ?? "" });
+      } catch { /* sin almacenamiento */ }
+    };
+    leer();
+    window.addEventListener(EVENTO, leer);
+    return () => window.removeEventListener(EVENTO, leer);
+  }, []);
+
+  const cambiar = useCallback((parcial: Partial<Estado>) => {
+    setEstado((antes) => {
+      const nuevo = { ...antes, ...parcial };
+      try { localStorage.setItem(GUARDADO, JSON.stringify(nuevo)); } catch { /* sin almacenamiento */ }
+      queueMicrotask(() => window.dispatchEvent(new Event(EVENTO)));
+      return nuevo;
+    });
   }, []);
 
   const medida = medidaDe(estado);
+  return { estado, cambiar, medida, faltaMedida: estado.formato === "otra" && !medida };
+}
 
-  useEffect(() => {
-    if (!medida) return;
-    const raiz = document.documentElement;
-    raiz.dataset.etiquetas = "termica";
-    raiz.style.setProperty("--etq-ancho", `${medida.ancho}mm`);
-    raiz.style.setProperty("--etq-alto", `${medida.alto}mm`);
-    const pagina = document.createElement("style");
-    pagina.textContent = `@media print { @page { size: ${medida.ancho}mm ${medida.alto}mm; margin: 0; } }`;
-    document.head.appendChild(pagina);
-    return () => {
-      pagina.remove();
-      delete raiz.dataset.etiquetas;
-      raiz.style.removeProperty("--etq-ancho");
-      raiz.style.removeProperty("--etq-alto");
-    };
-  }, [medida?.ancho, medida?.alto]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const cambiar = (parcial: Partial<Estado>) => {
-    const nuevo = { ...estado, ...parcial };
-    setEstado(nuevo);
-    try { localStorage.setItem(GUARDADO, JSON.stringify(nuevo)); } catch { /* sin almacenamiento */ }
-  };
-  const faltaMedida = estado.formato === "otra" && !medida;
-
+/** Elegir el formato (y la medida si es "Otra medida"). */
+export function SelectorFormato({ estado, cambiar, faltaMedida }: { estado: Estado; cambiar: (p: Partial<Estado>) => void; faltaMedida: boolean }) {
   return (
     <>
       <Desplegable etiqueta="Formato" compacto value={estado.formato} onChange={(v) => cambiar({ formato: v })}
@@ -88,8 +84,38 @@ export function ImprimirEtiquetas({ cuantas }: { cuantas: number }) {
           </div>
         </>
       )}
+    </>
+  );
+}
+
+export const AVISO_MEDIDA = `Escribe ancho y alto entre ${MIN} y ${MAX} mm`;
+
+export function ImprimirEtiquetas({ cuantas }: { cuantas: number }) {
+  const { estado, cambiar, medida, faltaMedida } = useFormatoEtiquetas();
+
+  // Con formato térmico, el tamaño de la página y de la etiqueta lo pone esta pantalla (ver globals.css).
+  useEffect(() => {
+    if (!medida) return;
+    const raiz = document.documentElement;
+    raiz.dataset.etiquetas = "termica";
+    raiz.style.setProperty("--etq-ancho", `${medida.ancho}mm`);
+    raiz.style.setProperty("--etq-alto", `${medida.alto}mm`);
+    const pagina = document.createElement("style");
+    pagina.textContent = `@media print { @page { size: ${medida.ancho}mm ${medida.alto}mm; margin: 0; } }`;
+    document.head.appendChild(pagina);
+    return () => {
+      pagina.remove();
+      delete raiz.dataset.etiquetas;
+      raiz.style.removeProperty("--etq-ancho");
+      raiz.style.removeProperty("--etq-alto");
+    };
+  }, [medida?.ancho, medida?.alto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      <SelectorFormato estado={estado} cambiar={cambiar} faltaMedida={faltaMedida} />
       <button type="button" onClick={() => window.print()} disabled={faltaMedida} className="btn-primario min-h-11"
-        title={faltaMedida ? `Escribe ancho y alto entre ${MIN} y ${MAX} mm` : undefined}>
+        title={faltaMedida ? AVISO_MEDIDA : undefined}>
         {medida ? `Imprimir ${cuantas} ${cuantas === 1 ? "etiqueta" : "etiquetas"}` : "Imprimir etiquetas"}
       </button>
     </>

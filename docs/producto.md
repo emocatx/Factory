@@ -190,6 +190,10 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
     impresora). El navegador no deja que la página elija la impresora: se elige la Zebra una vez en la ventana de
     impresión, con márgenes «Ninguno», y el navegador la recuerda. Con Zebra Browser Print (programa de Zebra en cada
     computadora) se podría mandar ZPL directo sin ventana de impresión; queda para después si hace falta.
+  - **Imprimir una sola etiqueta (2026-12-09):** al tocar una etiqueta de la hoja se abre una ventana con su vista, el
+    formato (el mismo que se recuerda por computadora) y cuántas copias; "Imprimir N etiquetas" saca solo esas copias,
+    una por etiqueta del tamaño del rollo (o varias por hoja en hoja carta). En refacciones, "Abrir" lleva a lo que abre su QR.
+    En hoja carta el QR se ajusta al ancho de la etiqueta y ya no se corta.
   - **Falta:** iniciar el preventivo y revisión o inspección desde el QR; lector dentro de la app (hoy se escanea con la
     cámara del celular); PNG de alta resolución.
 
@@ -585,3 +589,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-09 | Fotos en órdenes: pendiente de revisar. Propuesta: reducirlas en el celular (~200 KB, 1280 px), máximo 3 por orden, miniaturas en listas, en Storage y no en la base, archivar las de más de 2 años; elegir entre Supabase Storage (plan del proyecto) y Cloudflare R2 |
 | 2026-12-09 | Factory instalable en el teléfono (PWA, fase 1): iPhone y Android con el mismo código, sin tienda de apps. Manifiesto con íconos y atajos (Registrar falla, Órdenes); service worker que sin señal muestra una página "Sin conexión" y no guarda datos de la empresa en el teléfono (son teléfonos personales); aviso fijo al perder la señal; invitación a instalar en teléfonos ("Ahora no" la guarda) y guía paso a paso por plataforma, también en el menú de la cuenta ("Instalar en el teléfono"). Fase 2: leer sin señal (órdenes, equipos y refacciones de su planta); fase 3: capturar sin señal con cola que se envía al volver la red (requiere base de pruebas) |
 | 2026-12-09 | Indicadores del almacén rehechos como control de inventario: periodo con comparación, gasto, compras, valor, rotación, cobertura, bajo mínimo, dinero parado, compras contra gasto por mes, gasto por categoría, para qué se usó, Pareto de materiales, gasto por equipo, día de más gasto, por reponer con cantidad sugerida. Sale "Stock contra críticos" |
+| 2026-12-09 | Etiquetas QR: tocar una etiqueta abre una ventana para imprimir solo esa, con copias y formato; sale una por etiqueta del rollo. El QR de hoja carta se ajusta al ancho y no se corta |
