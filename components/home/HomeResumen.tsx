@@ -237,9 +237,6 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
 
   const acciones = (
     <div className="flex flex-wrap items-center gap-2">
-      {datos.puedeRegistrar && datos.accion?.href !== `${base}/registro` && (
-        <Link href={`${base}/registro`} className="btn-sec min-h-10 w-full sm:w-auto">Registrar falla</Link>
-      )}
       {datos.accion && <Link href={datos.accion.href} className="btn-primario min-h-10 w-full sm:w-auto" data-tour="accion">{datos.accion.texto}</Link>}
     </div>
   );
@@ -258,12 +255,12 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
       <dl className="mt-3 space-y-0.5 text-[14px]">
         <div className="grid grid-cols-[12px_1fr_44px_52px] items-center gap-1 py-1"><span className="h-2 w-2 rounded-full bg-ok" /><dt className="text-suave">Operando</dt><dd className="text-right tabular-nums">{num(operando)}</dd><dd className="text-right tabular-nums">{pct(pOp)}</dd></div>
         <button type="button" onClick={() => setTaller(true)} aria-haspopup="dialog"
-          className="-mx-2 grid w-[calc(100%+16px)] cursor-pointer grid-cols-[12px_1fr_44px_52px_10px] items-center gap-1 rounded-xl bg-paro-suave px-2 py-1 text-left hover:bg-paro-hover">
+          className="-mx-2 grid w-[calc(100%+16px)] cursor-pointer grid-cols-[12px_1fr_44px_52px_10px] items-center gap-1 rounded-xl bg-paro-suave px-2 min-h-10 text-left hover:bg-paro-hover">
           <span className="h-2 w-2 rounded-full bg-paro" /><span className="text-paro-texto">En Mantto</span><span className="text-right tabular-nums">{v.paro}</span><span className="text-right tabular-nums">{pct(pTaller)}</span><span className="text-suave" aria-hidden="true">›</span>
         </button>
         <div className="grid grid-cols-[12px_1fr_44px_52px] items-center gap-1 py-1"><span className="h-2 w-2 rounded-full bg-suave" /><dt className="text-suave">En renta</dt><dd className="text-right tabular-nums">{v.externos}</dd><dd className="text-right tabular-nums">{pct(pExt)}</dd></div>
       </dl>
-      <button type="button" onClick={() => setTaller(true)} aria-haspopup="dialog" className="enlace mt-3 cursor-pointer text-[14px]">Ver equipos en Mantto ›</button>
+      <button type="button" onClick={() => setTaller(true)} aria-haspopup="dialog" className="enlace mt-1 inline-flex min-h-10 cursor-pointer items-center text-[14px]">Ver equipos en Mantto ›</button>
     </div>
   );
 

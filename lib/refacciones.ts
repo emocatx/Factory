@@ -142,7 +142,11 @@ export const LIMITES = {
 export const normalizarClave = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").toUpperCase();
 
 /** Respuesta de las acciones del servidor al navegador. */
-export type ResultadoRefacciones = { ok: boolean; mensaje: string; detalle?: string[] };
+export type ResultadoRefacciones = {
+  ok: boolean; mensaje: string; detalle?: string[];
+  /** Movimiento registrado: existencia que queda en la planta, para confirmarlo en pantalla. */
+  existencia?: number;
+};
 
 /**
  * Lo que devuelve simular_importar_existencias (la base corre la carga y la deshace): cuántos materiales

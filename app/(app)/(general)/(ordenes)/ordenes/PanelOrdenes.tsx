@@ -161,7 +161,8 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
                 {pend ? "Iniciando…" : "Iniciar atención"}
               </button>
             )}
-            {atiende && <button className="btn-primario" onClick={() => setModo("cerrar")}>{o.id_equipo ? "Liberar equipo" : "Concluir solicitud"}</button>}
+            {/* Una sola acción azul: "Iniciar" mientras no se atiende; ya en proceso, "Liberar". */}
+            {atiende && <button className={o.estatus_orden === "en_proceso" ? "btn-primario" : "btn-sec"} onClick={() => setModo("cerrar")}>{o.id_equipo ? "Liberar equipo" : "Concluir solicitud"}</button>}
             {asigna && <button className="btn-sec" onClick={() => setModo("asignar")}>{o.asignado_a ? "Reasignar" : "Asignar"}</button>}
             {puedeCancelar && <button className="btn-peligro" onClick={() => setModo("cancelar")}>Cancelar</button>}
             {!atiende && !asigna && !puedeCancelar && <p className="text-[15px] text-suave">Mantenimiento ya tiene esta solicitud.</p>}

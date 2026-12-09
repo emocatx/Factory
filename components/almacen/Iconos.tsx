@@ -6,3 +6,4 @@ export const IcLapiz = () => <svg {...base}><path d="M4 20l1-4L16.5 4.5a2 2 0 01
 export const IcEntrada = () => <svg {...base}><path d="M12 4v12M7 11l5 5 5-5M5 20h14" /></svg>;
 export const IcSalida = () => <svg {...base}><path d="M12 20V8M7 13l5-5 5 5M5 4h14" /></svg>;
 export const IcDevolucion = () => <svg {...base}><path d="M4 12a8 8 0 108-8H7M7 1v6h6" /></svg>;
+export const IcConteo = () => <svg {...base}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 12l2 2 4-4" /></svg>;

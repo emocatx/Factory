@@ -78,7 +78,6 @@ export function pestanas(rol: Rol) {
     { href: `${base}/resumen`, texto: "Resumen" },
     // Órdenes agrupa abiertas y cerradas (ver VistaOrdenes).
     { href: `${base}/ordenes`, texto: "Órdenes" },
-    ...(puedeSolicitar(rol) ? [{ href: `${base}/registro`, texto: "Registro" }] : []),
     { href: `${base}/indicadores`, texto: "Indicadores" },
     { href: `${base}/analisis`, texto: "Análisis de falla" },
     { href: `${base}/planes`, texto: "Planes" },

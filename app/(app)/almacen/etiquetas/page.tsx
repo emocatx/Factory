@@ -11,8 +11,8 @@ import { BotonImprimir } from "@/components/BotonImprimir";
 
 export const metadata = { title: "Etiquetas QR de refacciones" };
 
-/** Etiquetas por hoja: más de esto pesa demasiado para el navegador y para la impresora; se avanza por páginas. */
-const POR_HOJA = 120;
+/** Etiquetas por hoja (16 por página impresa): más pesa demasiado en datos móviles; se avanza por hojas. */
+const POR_HOJA = 48;
 
 type Fila = { id_almacen: string; nombre_almacen: string; id_material: string; clave: string; descripcion: string; unidad: string; ubicacion: string | null };
 

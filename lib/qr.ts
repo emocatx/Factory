@@ -19,9 +19,14 @@ export function dibujoQr(texto: string): { lado: number; ruta: string } {
   const { modules } = QRCode.create(texto, { errorCorrectionLevel: "H" });
   const n = modules.size;
   let ruta = "";
+  // Cada tramo horizontal de módulos negros va en un solo rectángulo: la hoja de etiquetas pesa la tercera parte.
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      if (modules.get(y, x)) ruta += `M${x + MARGEN} ${y + MARGEN}h1v1h-1z`;
+      if (!modules.get(y, x)) continue;
+      let largo = 1;
+      while (x + largo < n && modules.get(y, x + largo)) largo++;
+      ruta += `M${x + MARGEN} ${y + MARGEN}h${largo}v1h-${largo}z`;
+      x += largo - 1;
     }
   }
   return { lado: n + MARGEN * 2, ruta };

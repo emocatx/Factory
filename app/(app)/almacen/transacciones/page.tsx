@@ -5,24 +5,27 @@ import { AccionesTransaccion, type TipoTarjeta } from "@/components/almacen/Acci
 import { FiltrosRefacciones } from "@/components/refacciones/FiltrosRefacciones";
 import { TablaMovimientos } from "@/components/refacciones/TablaMovimientos";
 import { contextoAlmacen, type ParamsAlmacen } from "@/lib/almacenPagina";
-import { bodegaDe, destinosDe, LIMITE_MOVIMIENTOS, materialesDe, movimientosDe } from "@/lib/refaccionesDatos";
+import { bodegaDe, destinosDe, existenciasDe, LIMITE_MOVIMIENTOS, materialesDe, movimientosDe } from "@/lib/refaccionesDatos";
 import { esTipoMovimiento } from "@/lib/refacciones";
 import { esUuid } from "@/lib/filtros";
 
-const TIPOS_TARJETA: TipoTarjeta[] = ["entrada", "salida", "devolucion"];
+const TIPOS_TARJETA: TipoTarjeta[] = ["entrada", "salida", "devolucion", "conteo"];
 
 export const metadata = { title: "Transacciones" };
 
-/** Transacciones: entradas, salidas y devoluciones, con el historial de movimientos de la planta. */
+/** Transacciones: entradas, salidas, devoluciones y conteos, con el historial de movimientos de la planta. */
 export default async function Transacciones({ searchParams }: { searchParams: Promise<ParamsAlmacen> }) {
-  const { tenant, plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
+  const { perfil, tenant, plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const tipo = esTipoMovimiento(f.tipo) ? f.tipo : "";
   // El historial no detiene las tarjetas de Entrada, Salida y Devolución: llega después, en su propio bloque.
-  const [{ bodega }, { materiales }, destinos] = await Promise.all([
+  const [{ bodega }, { materiales }, destinos, { existencias }] = await Promise.all([
     almacen ? bodegaDe(almacen) : Promise.resolve({ bodega: null }),
     materialesDe(),
     almacen && editable ? destinosDe(almacen) : Promise.resolve({ ordenes: [], equipos: [] }),
+    // Lo que hay de cada material en esta planta: el formulario lo muestra y avisa si una salida no alcanza.
+    almacen && editable ? existenciasDe(almacen) : Promise.resolve({ existencias: [] }),
   ]);
+  const hay = new Map(existencias.filter((e) => !bodega || e.id_bodega === bodega.id_bodega).map((e) => [e.id_material, Number(e.existencia)]));
   const motivo = !editable ? "Tu rol solo consulta el almacén."
     : !almacen ? "Elige una planta para registrar movimientos."
     : !bodega ? "Esta planta aún no tiene almacén de refacciones."
@@ -34,10 +37,10 @@ export default async function Transacciones({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <EncabezadoAlmacen titulo="Transacciones" sub="Flujo rápido para entradas, salidas y devoluciones." plantas={plantas} almacen={almacen} q={q} />
+      <EncabezadoAlmacen titulo="Transacciones" sub="Entradas, salidas, devoluciones y conteos de la planta." plantas={plantas} almacen={almacen} q={q} />
       <AccionesTransaccion bodega={bodega ? { id: bodega.id_bodega, nombre: nombrePlanta ?? bodega.nombre } : null} motivo={motivo}
-        materiales={materiales.filter((m) => m.activo).map((m) => ({ id: m.id_material, clave: m.clave, descripcion: m.descripcion, unidad: m.unidad }))}
-        ordenes={destinos.ordenes} equipos={destinos.equipos} inicial={inicial} />
+        materiales={materiales.filter((m) => m.activo).map((m) => ({ id: m.id_material, clave: m.clave, descripcion: m.descripcion, unidad: m.unidad, existencia: hay.get(m.id_material) }))}
+        ordenes={destinos.ordenes} equipos={destinos.equipos} inicial={inicial} usuario={perfil.nombre} />
       <div className="entrar entrar-3">
         <FiltrosRefacciones vista="movimientos" almacen={almacen} plantas={plantas} q={q} tipo={tipo} estado="" />
         <Suspense key={`${almacen}|${tipo}|${q}`} fallback={<Esqueleto filas={3} />}>

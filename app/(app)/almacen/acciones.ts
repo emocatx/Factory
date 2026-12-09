@@ -75,7 +75,7 @@ export async function registrarMovimiento(entrada: {
   if (entrada.tipo === "ajuste" && !nota) return { ok: false, mensaje: "Un ajuste lleva una nota con el motivo." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("registrar_movimiento_refaccion", {
+  const { data, error } = await supabase.rpc("registrar_movimiento_refaccion", {
     p_id_bodega: entrada.id_bodega,
     p_id_material: entrada.id_material,
     p_tipo: entrada.tipo,
@@ -89,7 +89,9 @@ export async function registrarMovimiento(entrada: {
   });
   if (error) return { ok: false, mensaje: traducir(error.message) };
   revalidatePath("/almacen", "layout");
-  return { ok: true, mensaje: "Movimiento registrado." };
+  // La función devuelve la existencia que queda: la pantalla confirma "quedan X".
+  const quedan = Number((data as { existencia?: unknown } | null)?.existencia);
+  return { ok: true, mensaje: "Movimiento registrado.", ...(Number.isFinite(quedan) ? { existencia: quedan } : {}) };
 }
 
 /** Alta o edición de un material por clave (una fila a la misma función de la carga masiva). */

@@ -117,7 +117,7 @@ function Lista({ id, titulo, sub, tabla, items, accion, placeholder }: {
       <form action={accion} className="mt-5 flex gap-2">
         <label className="sr-only" htmlFor={`nuevo-${id}`}>Nuevo</label>
         <input id={`nuevo-${id}`} name="nombre" required className="campo min-h-11" placeholder={placeholder} />
-        <BotonEnviar className="btn-primario min-h-11 shrink-0" pendiente="Agregando…">Agregar</BotonEnviar>
+        <BotonEnviar className="btn-sec min-h-11 shrink-0" pendiente="Agregando…">Agregar</BotonEnviar>
       </form>
       <ul className={`mt-5 space-y-1.5 overflow-y-auto ${items.some((i) => i.detalle) ? "max-h-[32rem]" : "max-h-80"}`}>
         {items.length === 0 && <li className="py-4 text-center text-[15px] text-suave">Sin registros todavía.</li>}
@@ -146,7 +146,7 @@ function CatalogoFalla({ id, titulo, sub, tabla, items, accion, placeholder }: {
       <form action={accion} className="mt-5 flex flex-wrap items-end gap-3">
         <label className="min-w-[220px] flex-1"><span className="etiqueta">Agregar</span>
           <input name="nombre" required className="campo min-h-11" placeholder={placeholder} /></label>
-        <BotonEnviar className="btn-primario min-h-11" pendiente="Agregando…">Agregar</BotonEnviar>
+        <BotonEnviar className="btn-sec min-h-11" pendiente="Agregando…">Agregar</BotonEnviar>
       </form>
       <ul className="mt-6 grid gap-2 md:grid-cols-2">
         {items.map((x) => (

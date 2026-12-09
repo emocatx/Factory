@@ -128,7 +128,12 @@ export function BarraNav({ items: todos, generales, abiertas, usuario, accion, e
       )}
       <div className="-mx-3 mb-3 overflow-x-auto px-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
         <ul className="flex min-w-max gap-1.5">
-          <li><Link href="/" className="flex min-h-10 items-center rounded-full bg-panel px-3 text-[14px] text-enlace">‹ Inicio</Link></li>
+          {/* La acción del espacio (Registrar falla) va primero: en el celular no hay barra lateral que la muestre. */}
+          {accion && (
+            <li><Link href={accion.href} className="flex min-h-10 items-center gap-1.5 rounded-full bg-azul px-3.5 text-[14px] font-semibold text-sobre-azul">
+              <span aria-hidden="true" className="text-[17px] leading-none">+</span>{accion.texto}
+            </Link></li>
+          )}
           {datos.map((i) => (
             <li key={i.href}>
               <Link href={i.href} aria-current={i.activo ? "page" : undefined}

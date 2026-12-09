@@ -105,7 +105,7 @@ export function Segmentado({ etiqueta, opciones, actual, scroll }: {
     <nav aria-label={etiqueta} className="inline-flex rounded-full bg-panel p-1">
       {opciones.map((o) => (
         <Link key={o.v} href={o.href} scroll={scroll} aria-current={actual === o.v ? "page" : undefined}
-          className={`flex min-h-9 items-center rounded-full px-3.5 text-[14px] transition-colors duration-150 ${actual === o.v ? "bg-tinta font-semibold text-sobre-tinta" : "text-suave hover:text-tinta"}`}>
+          className={`flex min-h-10 items-center rounded-full px-3.5 text-[14px] transition-colors duration-150 ${actual === o.v ? "bg-tinta font-semibold text-sobre-tinta" : "text-suave hover:text-tinta"}`}>
           {o.t}
         </Link>
       ))}

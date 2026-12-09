@@ -4,10 +4,10 @@ import Link from "next/link";
  * Tarjeta de acción del almacén (Alta de material, Entrada, Salida…): icono de color a la izquierda, título, texto
  * en azul y un botón circular gris con "+" o "−" abajo a la derecha. Es un botón entero, no solo el círculo.
  */
-const TONOS = { ok: "bg-ok", azul: "bg-azul", paro: "bg-paro" } as const;
+const TONOS = { ok: "bg-ok", azul: "bg-azul", paro: "bg-paro", alerta: "bg-alerta" } as const;
 
 export function TarjetaAccion({ tono, icono, titulo, texto, signo = "+", onClick, href, deshabilitada }: {
-  tono: keyof typeof TONOS; icono: React.ReactNode; titulo: string; texto: string; signo?: "+" | "−";
+  tono: keyof typeof TONOS; icono: React.ReactNode; titulo: string; texto: string; signo?: "+" | "−" | "±";
   /** Abre una ventana (botón) o va a otra vista (enlace): una de las dos. */
   onClick?: () => void; href?: string; deshabilitada?: boolean;
 }) {

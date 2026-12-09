@@ -9,13 +9,13 @@ export const metadata = { title: "Refacción" };
 
 type Fila = { id_almacen: string; nombre_almacen: string; ubicacion: string | null; existencia: number; minimo: number | null; bajo_minimo: boolean };
 
-const MOVIMIENTOS = [{ mov: "entrada", texto: "Entrada" }, { mov: "salida", texto: "Salida" }, { mov: "devolucion", texto: "Devolución" }];
+const MOVIMIENTOS = [{ mov: "entrada", texto: "Entrada" }, { mov: "salida", texto: "Salida" }, { mov: "devolucion", texto: "Devolución" }, { mov: "conteo", texto: "Conteo" }];
 
 const cifra = (n: number) => new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(Number(n));
 
 /**
  * Destino del QR de la etiqueta de una refacción: el material con su existencia en cada planta que la persona ve y,
- * por planta, Entrada, Salida y Devolución a un toque, y Editar material (abren Transacciones con el material ya elegido). La RLS decide qué ve cada
+ * por planta, Entrada, Salida, Devolución y Conteo a un toque, y Editar material (abren Transacciones con el material ya elegido). La RLS decide qué ve cada
  * quien: un material de otra empresa se ve igual que uno que no existe.
  */
 export default async function MaterialPorQr({ params }: { params: Promise<{ id: string }> }) {
@@ -60,7 +60,7 @@ export default async function MaterialPorQr({ params }: { params: Promise<{ id: 
                   {cifra(f.existencia)} <span className="text-[15px] font-normal text-suave">{m.unidad}</span>
                 </p>
                 {editable && m.activo && (
-                  <div role="group" aria-label={`Registrar en ${f.nombre_almacen}`} className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
+                  <div role="group" aria-label={`Registrar en ${f.nombre_almacen}`} className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                     {MOVIMIENTOS.map((t) => (
                       <Link key={t.mov} href={enlace(f.id_almacen, t.mov)} className="btn-sec min-h-12 px-2 sm:min-w-28">{t.texto}</Link>
                     ))}

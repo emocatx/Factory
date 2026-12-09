@@ -82,7 +82,7 @@ export default async function Equipos({
             <label className="inline-flex min-h-11 items-center gap-2 text-[15px]">
               <input type="checkbox" name="bajas" value="1" defaultChecked={!!f.bajas} className="h-5 w-5" /> Incluir bajas
             </label>
-            <button className="btn-primario min-h-11">Buscar</button>
+            <button className="btn-sec min-h-11">Buscar</button>
           </form>
 
           <p className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-suave" aria-live="polite">
