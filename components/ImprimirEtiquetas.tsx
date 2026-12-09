@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Desplegable } from "@/components/Desplegable";
+
+/**
+ * Formato de impresión de las etiquetas QR (refacciones y equipos).
+ * - "Hoja carta": varias por hoja, en una impresora normal sobre papel adhesivo o vinil.
+ * - Térmicas (Zebra y similares): una etiqueta por página del tamaño del rollo y nada más en la impresión, para no
+ *   gastar etiquetas en blanco. El tamaño va en @page y en --etq-ancho / --etq-alto (estilos en globals.css).
+ * El navegador no deja que la página elija la impresora: se elige una vez en la ventana de impresión y la recuerda.
+ * Cada computadora guarda su formato, porque cada una tiene su impresora.
+ */
+const FORMATOS = [
+  { valor: "hoja", etiqueta: "Hoja carta", detalle: "Impresora normal, varias por hoja", ancho: 0, alto: 0 },
+  { valor: "101x76", etiqueta: "Térmica 101 × 76 mm", detalle: "Zebra de 4 × 3 in, una por etiqueta", ancho: 101.6, alto: 76.2 },
+  { valor: "101x51", etiqueta: "Térmica 101 × 51 mm", detalle: "Zebra de 4 × 2 in, una por etiqueta", ancho: 101.6, alto: 50.8 },
+  { valor: "otra", etiqueta: "Otra medida", detalle: "Ancho y alto del rollo en milímetros", ancho: 0, alto: 0 },
+];
+const GUARDADO = "factory-etiquetas";
+const MIN = 20;
+const MAX = 220;
+
+type Estado = { formato: string; ancho: string; alto: string };
+
+/** Medida en mm de la etiqueta térmica elegida, o null si es hoja carta (o la medida a mano no es válida). */
+function medidaDe(e: Estado): { ancho: number; alto: number } | null {
+  if (e.formato === "otra") {
+    const ancho = Number(e.ancho), alto = Number(e.alto);
+    return ancho >= MIN && ancho <= MAX && alto >= MIN && alto <= MAX ? { ancho, alto } : null;
+  }
+  const f = FORMATOS.find((x) => x.valor === e.formato);
+  return f && f.ancho ? { ancho: f.ancho, alto: f.alto } : null;
+}
+
+export function ImprimirEtiquetas({ cuantas }: { cuantas: number }) {
+  const [estado, setEstado] = useState<Estado>({ formato: "hoja", ancho: "", alto: "" });
+
+  // El formato guardado se lee después de montar, para que el servidor y el navegador pinten lo mismo.
+  useEffect(() => {
+    try {
+      const g = JSON.parse(localStorage.getItem(GUARDADO) ?? "null") as Partial<Estado> | null;
+      if (g && FORMATOS.some((f) => f.valor === g.formato)) setEstado({ formato: g.formato!, ancho: g.ancho ?? "", alto: g.alto ?? "" });
+    } catch { /* sin almacenamiento */ }
+  }, []);
+
+  const medida = medidaDe(estado);
+
+  useEffect(() => {
+    if (!medida) return;
+    const raiz = document.documentElement;
+    raiz.dataset.etiquetas = "termica";
+    raiz.style.setProperty("--etq-ancho", `${medida.ancho}mm`);
+    raiz.style.setProperty("--etq-alto", `${medida.alto}mm`);
+    const pagina = document.createElement("style");
+    pagina.textContent = `@media print { @page { size: ${medida.ancho}mm ${medida.alto}mm; margin: 0; } }`;
+    document.head.appendChild(pagina);
+    return () => {
+      pagina.remove();
+      delete raiz.dataset.etiquetas;
+      raiz.style.removeProperty("--etq-ancho");
+      raiz.style.removeProperty("--etq-alto");
+    };
+  }, [medida?.ancho, medida?.alto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cambiar = (parcial: Partial<Estado>) => {
+    const nuevo = { ...estado, ...parcial };
+    setEstado(nuevo);
+    try { localStorage.setItem(GUARDADO, JSON.stringify(nuevo)); } catch { /* sin almacenamiento */ }
+  };
+  const faltaMedida = estado.formato === "otra" && !medida;
+
+  return (
+    <>
+      <Desplegable etiqueta="Formato" compacto value={estado.formato} onChange={(v) => cambiar({ formato: v })}
+        opciones={FORMATOS.map(({ valor, etiqueta, detalle }) => ({ valor, etiqueta, detalle }))} />
+      {estado.formato === "otra" && (
+        <>
+          <div className="flex items-center gap-2">
+            <label className="text-[13px] text-suave" htmlFor="etq-ancho">Ancho mm</label>
+            <input id="etq-ancho" className="campo min-h-10 w-20" inputMode="decimal" placeholder="101" value={estado.ancho}
+              onChange={(e) => cambiar({ ancho: e.target.value.replace(",", ".") })} aria-invalid={faltaMedida && !!estado.ancho} />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-[13px] text-suave" htmlFor="etq-alto">Alto mm</label>
+            <input id="etq-alto" className="campo min-h-10 w-20" inputMode="decimal" placeholder="76" value={estado.alto}
+              onChange={(e) => cambiar({ alto: e.target.value.replace(",", ".") })} aria-invalid={faltaMedida && !!estado.alto} />
+          </div>
+        </>
+      )}
+      <button type="button" onClick={() => window.print()} disabled={faltaMedida} className="btn-primario min-h-11"
+        title={faltaMedida ? `Escribe ancho y alto entre ${MIN} y ${MAX} mm` : undefined}>
+        {medida ? `Imprimir ${cuantas} ${cuantas === 1 ? "etiqueta" : "etiquetas"}` : "Imprimir etiquetas"}
+      </button>
+    </>
+  );
+}

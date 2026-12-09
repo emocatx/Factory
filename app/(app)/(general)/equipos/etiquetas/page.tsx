@@ -9,7 +9,7 @@ import { Aviso, Encabezado, Vacio } from "@/components/ui";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen } from "@/components/Iconos";
 import { Qr } from "@/components/Qr";
-import { BotonImprimir } from "@/components/BotonImprimir";
+import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
 
 export const metadata = { title: "Etiquetas QR" };
 
@@ -42,7 +42,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
       <div className="no-imprimir">
         <Encabezado titulo="Etiquetas QR" ruta={[{ href: "/equipos", texto: "Equipos" }]}
           sub="Una etiqueta por equipo. Al escanearla se abre el equipo y se puede registrar una falla.">
-          {filas.length > 0 && <BotonImprimir />}
+          {filas.length > 0 && <ImprimirEtiquetas cuantas={filas.length} />}
         </Encabezado>
 
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
@@ -57,7 +57,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
 
         {filas.length > 0 && (
           <div className="mb-5">
-            <Aviso tono="alerta">Imprime en papel adhesivo o vinil. Las placas de metal grabadas esperan a tener un dominio propio: el QR lleva la dirección actual del sistema.</Aviso>
+            <Aviso tono="alerta">Hoja carta: papel adhesivo o vinil. Térmica (Zebra): sale una por etiqueta; en la ventana de impresión elige la Zebra y márgenes «Ninguno». Las placas de metal grabadas esperan a tener un dominio propio: el QR lleva la dirección actual del sistema.</Aviso>
           </div>
         )}
         {!hayElegido && <Vacio titulo="Elige una planta">Se muestran las etiquetas de todos sus equipos para imprimirlas juntas.</Vacio>}
@@ -70,10 +70,10 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
             <article key={e.id_equipo} className="etiqueta-qr caja-panel flex items-center gap-4 p-4">
               <Qr texto={urlEquipo(e.codigo_qr)} titulo={`QR de ${e.nombre_equipo}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
-                <p className="text-[15px] font-semibold leading-tight">{e.nombre_equipo}</p>
-                <p className="mt-1 text-[13px] text-suave">{planta.get(e.id_almacen)}</p>
+                <p className="etq-titulo text-[15px] font-semibold leading-tight">{e.nombre_equipo}</p>
+                <p className="etq-chico mt-1 text-[13px] text-suave">{planta.get(e.id_almacen)}</p>
                 {e.sap_id && <p className="font-mono text-[13px]">SAP {e.sap_id}</p>}
-                <p className="mt-1 font-mono text-[13px] font-semibold tracking-widest">{e.codigo_qr}</p>
+                <p className="etq-fuerte mt-1 font-mono text-[13px] font-semibold tracking-widest">{e.codigo_qr}</p>
               </div>
             </article>
           ))}

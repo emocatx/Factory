@@ -56,7 +56,10 @@ La regla de los dos: **nadie da más de lo que tiene**.
 - **CAB (2026-12-09):** alcance encendido. R y Rolando Royer son administradores (todas las plantas); los tres
   técnicos (Alberto Higareda, Armando Valadez, Uriel Romero) ven solo CDN 2: sus equipos, órdenes, planes y almacén.
 - **Pendiente:** la bitácora (Historial › Movimientos) no se filtra por planta en la base; mientras se agrega esa
-  regla, solo la ven admin y gerente.
+  regla, solo la ven admin y gerente. La regla ya está escrita y simulada
+  (`20261209000001_bitacora_por_planta.sql`: equipos y órdenes por su planta o la de su equipo, programa por su equipo,
+  plantas por su id, materiales para todos, personas solo para quien ve todas); se aplica con el OK del usuario y
+  entonces se abre la vista a todos.
 
 ## 5. Reglas de operación
 
@@ -172,6 +175,13 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
     plantas que tienen refacciones con su número de etiquetas. En pantalla cada etiqueta abre lo mismo que su QR (para
     probar sin celular). Al escanear se elige qué hacer: **Entrada**, **Salida** o **Devolución** por planta, o
     **Editar material** (abre la edición en Inventario con `?editar=`).
+  - **Formato de impresión** (refacciones y equipos), junto a "Imprimir": **Hoja carta** (impresora normal, varias por
+    hoja) o **térmica** (Zebra y similares): 101 × 76 mm (4 × 3 in), 101 × 51 mm (4 × 2 in) u **Otra medida** en mm.
+    En térmica sale una etiqueta por página del tamaño del rollo (`@page`) y nada más de la pantalla, para no gastar
+    etiquetas en blanco; letra proporcional al alto. Cada computadora recuerda su formato (cada una tiene su
+    impresora). El navegador no deja que la página elija la impresora: se elige la Zebra una vez en la ventana de
+    impresión, con márgenes «Ninguno», y el navegador la recuerda. Con Zebra Browser Print (programa de Zebra en cada
+    computadora) se podría mandar ZPL directo sin ventana de impresión; queda para después si hace falta.
   - **Falta:** iniciar el preventivo y revisión o inspección desde el QR; lector dentro de la app (hoy se escanea con la
     cámara del celular); PNG de alta resolución.
 
@@ -562,3 +572,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-09 | Revisión de diseño de pantallas de edición (agente): pendientes Usuarios (fila → ventana, "Agregar persona" como acción azul), Configuración (plantas en filas compactas con buscador y ventana por planta; diagnóstico solo si falla), Planes (una sola acción azul, lista y edición de planes, confirmar "Quitar plan"), Órdenes (detalle como hoja en celular con `?orden=`), importadores con controles de 40 px y barra de selección y avisos con Deshacer como piezas comunes |
 | 2026-12-09 | Acceso por planta aplicado en CAB: cada quien ve solo sus plantas y el admin todas (opción A). Rolando Royer pasa a administrador; los 3 técnicos ven solo CDN 2. Usuarios › Plantas para asignarlas. La bitácora del Historial queda solo para admin y gerente hasta tener su regla en la base |
 | 2026-12-09 | Refacciones ligadas al equipo: toda salida dice para qué equipo es (o su orden, que trae el equipo); lo que no es de un equipo se marca a propósito como "Uso general de la planta". Gasto por equipo (salidas menos devoluciones al costo del movimiento) en Almacén › Indicadores (90 días, top 15) y en la ventana de cada equipo (12 meses). Las 711 salidas cargadas antes no traen equipo y cuentan como "sin equipo" |
+| 2026-12-09 | Etiquetas QR en impresora térmica (Zebra): formato Hoja carta, 101 × 76, 101 × 51 u otra medida; una etiqueta por página del tamaño del rollo, sin páginas en blanco; cada computadora recuerda su formato. Bitácora por planta: migración escrita y simulada, pendiente de OK para aplicarla |

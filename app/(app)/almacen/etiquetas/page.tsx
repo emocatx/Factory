@@ -7,7 +7,7 @@ import { urlMaterial } from "@/lib/qr";
 import { Aviso, Vacio } from "@/components/ui";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { Qr } from "@/components/Qr";
-import { BotonImprimir } from "@/components/BotonImprimir";
+import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
 
 export const metadata = { title: "Etiquetas QR de refacciones" };
 
@@ -59,16 +59,16 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
             <p className="text-[15px] text-suave">
               {total === filas.length ? `${total} etiquetas` : `${filas.length} de ${total} etiquetas · hoja ${pagina} de ${paginas}`}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {pagina > 1 && <Link href={otra(pagina - 1)} className="btn-sec min-h-11">Hoja anterior</Link>}
               {pagina < paginas && <Link href={otra(pagina + 1)} className="btn-sec min-h-11">Hoja siguiente</Link>}
-              <BotonImprimir />
+              <ImprimirEtiquetas cuantas={filas.length} />
             </div>
           </div>
         )}
         {filas.length > 0 && (
           <div className="mb-5">
-            <Aviso tono="alerta">Imprime en papel adhesivo o vinil. Van ordenadas por ubicación para pegarlas recorriendo el almacén.</Aviso>
+            <Aviso tono="alerta">Van ordenadas por ubicación para pegarlas recorriendo el almacén. Hoja carta: papel adhesivo o vinil. Térmica (Zebra): sale una por etiqueta; en la ventana de impresión elige la Zebra y márgenes «Ninguno» (el navegador lo recuerda).</Aviso>
           </div>
         )}
         {!material && !almacen && conMaterial.length === 0 && <Vacio titulo="Sin refacciones">Ninguna de tus plantas tiene materiales cargados.</Vacio>}
@@ -101,11 +101,11 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
               className="etiqueta-qr caja-panel flex items-center gap-4 p-4 transition-colors hover:bg-panel-2">
               <Qr texto={urlMaterial(e.id_material)} titulo={`QR de ${e.clave}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
-                <p className="font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
-                <p className="mt-1 line-clamp-2 text-[14px] font-medium leading-snug">{e.descripcion}</p>
+                <p className="etq-titulo font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
+                <p className="etq-texto mt-1 line-clamp-2 text-[14px] font-medium leading-snug">{e.descripcion}</p>
                 <p className="mt-1 text-[13px]">Unidad <span className="font-semibold">{e.unidad}</span></p>
-                <p className="text-[13px]">Ubicación <span className="font-mono font-semibold">{e.ubicacion || "—"}</span></p>
-                <p className="mt-1 text-[12px] text-suave">{e.nombre_almacen}</p>
+                <p className="etq-fuerte text-[13px]">Ubicación <span className="font-mono font-semibold">{e.ubicacion || "—"}</span></p>
+                <p className="etq-chico mt-1 text-[12px] text-suave">{e.nombre_almacen}</p>
               </div>
             </Link>
           ))}

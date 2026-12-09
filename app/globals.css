@@ -262,3 +262,31 @@ select.campo option { color: var(--color-tinta); }
   .etiqueta-qr * { color: black; }
   .no-imprimir { display: none; }
 }
+
+/* Etiqueta térmica (Zebra y similares), con html[data-etiquetas="termica"] que pone ImprimirEtiquetas: una etiqueta
+   por página del tamaño del rollo (--etq-ancho × --etq-alto; @page lo agrega el mismo componente). Lo demás de la
+   página no ocupa lugar, para que no salgan etiquetas en blanco. Letra proporcional al alto de la etiqueta. */
+@media print {
+  html[data-etiquetas="termica"] body *:not(.hoja-etiquetas, .hoja-etiquetas *, :has(.hoja-etiquetas)) { display: none; }
+  html[data-etiquetas="termica"] body, html[data-etiquetas="termica"] body :has(.hoja-etiquetas) {
+    display: block; position: static; margin: 0; padding: 0; border: 0; width: auto; height: auto; min-height: 0;
+    overflow: visible; transform: none; background: white;
+  }
+  html[data-etiquetas="termica"] .hoja-etiquetas { position: static; display: block; width: var(--etq-ancho); }
+  html[data-etiquetas="termica"] .etiqueta-qr {
+    --etq-letra: clamp(2mm, calc(var(--etq-alto) / 17), 4.6mm);
+    display: flex; align-items: center; gap: 3mm; box-sizing: border-box;
+    width: var(--etq-ancho); height: var(--etq-alto); padding: 3mm; overflow: hidden;
+    border: 0; break-after: page; break-inside: avoid; font-size: var(--etq-letra); line-height: 1.2;
+  }
+  html[data-etiquetas="termica"] .etiqueta-qr:last-child { break-after: auto; }
+  html[data-etiquetas="termica"] .etiqueta-qr > svg {
+    flex: none; width: min(calc(var(--etq-alto) - 6mm), 52%); height: auto; aspect-ratio: 1; border-radius: 0;
+  }
+  html[data-etiquetas="termica"] .etiqueta-qr p { margin: 0 0 0.35em; font-size: 1em; line-height: 1.2; }
+  html[data-etiquetas="termica"] .etiqueta-qr .etq-titulo { font-size: 1.6em; font-weight: 700; line-height: 1.1; }
+  html[data-etiquetas="termica"] .etiqueta-qr .etq-texto { -webkit-line-clamp: 3; }
+  html[data-etiquetas="termica"] .etiqueta-qr .etq-fuerte { font-size: 1.25em; font-weight: 700; }
+  html[data-etiquetas="termica"] .etiqueta-qr .etq-fuerte span { white-space: nowrap; }
+  html[data-etiquetas="termica"] .etiqueta-qr .etq-chico { font-size: 0.85em; }
+}
