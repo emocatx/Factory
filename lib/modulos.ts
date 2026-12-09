@@ -38,8 +38,12 @@ export function diasDePrueba(m: EstadoModulo): number | null {
   return Math.max(0, Math.ceil((new Date(m.vence_en + "T23:59:59").getTime() - Date.now()) / 86_400_000));
 }
 
-/** ¿Este rol ve el espacio de Almacén? Mientras se prueba, solo el administrador; además la empresa debe tener el módulo. */
-export const veAlmacen = (rol: Rol, m: Modulos) => (REFACCIONES_VISIBLES || rol === "admin") && puedeAlmacen(rol) && vigente(m.almacen);
+/**
+ * ¿Este rol ve el espacio de Almacén? Mientras se prueba, solo el administrador y el almacenista (Almacén es su único
+ * espacio: sin él, al entrar no tendría a dónde ir); además la empresa debe tener el módulo.
+ */
+export const veAlmacen = (rol: Rol, m: Modulos) =>
+  (REFACCIONES_VISIBLES || rol === "admin" || rol === "almacenista") && puedeAlmacen(rol) && vigente(m.almacen);
 
 /** ¿Ve el espacio de Operación (Factory)? El almacenista trabaja solo en Almacén. */
 export const veOperacion = (rol: Rol, m: Modulos) => rol !== "almacenista" && vigente(m.mantenimiento);

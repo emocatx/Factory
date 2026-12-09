@@ -36,7 +36,7 @@ export const puedeAlmacen = (r: Rol) => ROLES_ALMACEN.includes(r);
 export const puedeMoverAlmacen = (r: Rol) => puedeAlmacen(r);
 /**
  * Bandera de publicación del módulo de refacciones: mientras sea false, la sección solo aparece en el menú del
- * administrador (para probarla); los demás roles no la ven. La ruta /refacciones ya funciona para quien tenga
+ * administrador (para probarla) y del almacenista (es su único espacio); los demás roles no la ven. La ruta /refacciones ya funciona para quien tenga
  * permiso. Cambiar a true al publicarlo a todos.
  */
 export const REFACCIONES_VISIBLES = false;
