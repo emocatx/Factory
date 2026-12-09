@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "./supabase/server";
 import { todasLasPaginas, type ErrorConsulta } from "./datos";
 import { faltaMigracion } from "./programaDatos";
@@ -31,13 +32,13 @@ export async function existenciasDe(almacen?: string) {
   return { existencias: data, falla: falla(error) };
 }
 
-/** Catálogo de materiales (todos, activos o no). */
-export async function materialesDe() {
+/** Catálogo de materiales (todos, activos o no). Una sola lectura por petición: lo usan la página y el historial. */
+export const materialesDe = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await todasLasPaginas<Material>((d, h) =>
     supabase.from("materiales").select(COLUMNAS_MATERIAL).order("clave").order("id_material").range(d, h));
   return { materiales: data, falla: falla(error) };
-}
+});
 
 /** Bodega de una planta (una por planta). Sin bodega todavía → null. */
 export async function bodegaDe(almacen: string) {
@@ -54,11 +55,13 @@ export async function bodegaDe(almacen: string) {
  */
 export async function movimientosDe(f: { almacen?: string; tipo?: string; q?: string }) {
   const supabase = await createClient();
-  const [bod, mat] = await Promise.all([
+  const [bod, cat] = await Promise.all([
     supabase.from("bodegas").select("id_bodega, id_almacen, nombre, activo").order("nombre"),
-    todasLasPaginas<Material>((d, h) => supabase.from("materiales").select("id_material, clave, descripcion, unidad").order("id_material").range(d, h)),
+    materialesDe(),
   ]);
-  const error = bod.error ?? mat.error;
+  const mat = { data: cat.materiales };
+  if (cat.falla) return { movimientos: [] as MovimientoVista[], falla: cat.falla };
+  const error = bod.error;
   if (error) return { movimientos: [] as MovimientoVista[], falla: falla(error) };
 
   const bodegas = (bod.data ?? []) as Bodega[];

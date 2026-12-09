@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "./supabase/server";
 import type { Almacen, Equipo, Linea, Modo, Origen, Perfil } from "./tipos";
 
@@ -29,7 +30,10 @@ export async function todasLasPaginas<T>(
  * Catálogos que casi todas las pantallas necesitan.
  * `equipos: false` omite la lista de equipos (cientos de filas) en pantallas que no la usan.
  */
-export async function catalogos({ equipos = true }: { equipos?: boolean } = {}) {
+export const catalogos = ({ equipos = true }: { equipos?: boolean } = {}) => catalogosDe(equipos);
+
+// Una sola lectura por petición: el layout, la barra lateral y la página piden los mismos catálogos.
+const catalogosDe = cache(async (equipos: boolean) => {
   const supabase = await createClient();
   const [a, l, e, o, m] = await Promise.all([
     supabase.from("almacenes").select("id_almacen, nombre_almacen, activo").eq("activo", true).order("nombre_almacen"),
@@ -54,7 +58,7 @@ export async function catalogos({ equipos = true }: { equipos?: boolean } = {}) 
     origenes,
     modos,
   };
-}
+});
 
 /** Personas que pueden atender órdenes (para asignar); la RLS limita a las de la empresa. */
 export async function tecnicos() {

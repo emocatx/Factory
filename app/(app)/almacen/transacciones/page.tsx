@@ -1,4 +1,5 @@
-import { Aviso } from "@/components/ui";
+import { Suspense } from "react";
+import { Aviso, Esqueleto } from "@/components/ui";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { AccionesTransaccion, type TipoTarjeta } from "@/components/almacen/AccionesTransaccion";
 import { FiltrosRefacciones } from "@/components/refacciones/FiltrosRefacciones";
@@ -16,11 +17,11 @@ export const metadata = { title: "Transacciones" };
 export default async function Transacciones({ searchParams }: { searchParams: Promise<ParamsAlmacen> }) {
   const { tenant, plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const tipo = esTipoMovimiento(f.tipo) ? f.tipo : "";
-  const [{ bodega }, { materiales }, destinos, { movimientos, falla }] = await Promise.all([
+  // El historial no detiene las tarjetas de Entrada, Salida y Devolución: llega después, en su propio bloque.
+  const [{ bodega }, { materiales }, destinos] = await Promise.all([
     almacen ? bodegaDe(almacen) : Promise.resolve({ bodega: null }),
     materialesDe(),
     almacen && editable ? destinosDe(almacen) : Promise.resolve({ ordenes: [], equipos: [] }),
-    movimientosDe({ almacen, tipo, q }),
   ]);
   const motivo = !editable ? "Tu rol solo consulta el almacén."
     : !almacen ? "Elige una planta para registrar movimientos."
@@ -39,9 +40,16 @@ export default async function Transacciones({ searchParams }: { searchParams: Pr
         ordenes={destinos.ordenes} equipos={destinos.equipos} inicial={inicial} />
       <div className="entrar entrar-3">
         <FiltrosRefacciones vista="movimientos" almacen={almacen} plantas={plantas} q={q} tipo={tipo} estado="" />
-        {falla ? <Aviso tono="paro">No se pudieron leer los movimientos. Recarga la página.</Aviso>
-          : <TablaMovimientos filas={movimientos} consolidado={!almacen} zona={tenant.zona_horaria} hayFiltro={!!(q || tipo)} limite={LIMITE_MOVIMIENTOS} />}
+        <Suspense key={`${almacen}|${tipo}|${q}`} fallback={<Esqueleto filas={3} />}>
+          <Historial almacen={almacen} tipo={tipo} q={q} zona={tenant.zona_horaria} />
+        </Suspense>
       </div>
     </>
   );
+}
+
+async function Historial({ almacen, tipo, q, zona }: { almacen: string; tipo: string; q: string; zona: string }) {
+  const { movimientos, falla } = await movimientosDe({ almacen, tipo, q });
+  return falla ? <Aviso tono="paro">No se pudieron leer los movimientos. Recarga la página.</Aviso>
+    : <TablaMovimientos filas={movimientos} consolidado={!almacen} zona={zona} hayFiltro={!!(q || tipo)} limite={LIMITE_MOVIMIENTOS} />;
 }
