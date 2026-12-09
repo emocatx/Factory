@@ -1,17 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
 import { esUuid } from "@/lib/filtros";
 import { todasLasPaginas } from "@/lib/datos";
 import { leerPropiedad } from "@/lib/equipos";
 
-function volver(msg: string, error = false): never {
-  revalidatePath("/", "layout");
-  redirect(`/equipos?${error ? "error" : "ok"}=${encodeURIComponent(msg)}`);
-}
+export type ResultadoEquipo = { ok: boolean; mensaje: string };
+
+const ABIERTAS = ["pendiente", "asignada", "en_proceso"];
 
 function traducir(m: string) {
   if (m.includes("equipos_sap_unq")) return "Ya existe un equipo con ese número SAP.";
@@ -21,58 +19,79 @@ function traducir(m: string) {
   return m;
 }
 
-function leer(form: FormData) {
+const corto = (v: unknown, max = 120) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+
+export type DatosEquipo = {
+  nombre: string; sap_id: string; serie: string; clave_id: string; propiedad: string;
+  modelo: string; fabricante: string; proveedor: string;
+  /** Solo en el alta: en un equipo que ya existe la planta se cambia con "Cambiar de planta". */
+  id_almacen?: string;
+};
+
+function limpiar(d: DatosEquipo) {
   return {
-    id_almacen: String(form.get("id_almacen") ?? ""),
-    nombre_equipo: String(form.get("nombre") ?? "").trim(),
-    sap_id: String(form.get("sap_id") ?? "").trim() || null,
-    serie: String(form.get("serie") ?? "").trim() || null,
-    clave_id: String(form.get("clave_id") ?? "").trim() || null,
-    propiedad: leerPropiedad(String(form.get("propiedad") ?? "")) ?? "propio",
-    modelo: String(form.get("modelo") ?? "").trim() || null,
-    fabricante: String(form.get("fabricante") ?? "").trim() || null,
-    proveedor: String(form.get("proveedor") ?? "").trim() || null,
+    nombre_equipo: corto(d.nombre),
+    sap_id: corto(d.sap_id, 40) || null,
+    serie: corto(d.serie, 80) || null,
+    clave_id: corto(d.clave_id, 40) || null,
+    propiedad: leerPropiedad(d.propiedad) ?? "propio",
+    modelo: corto(d.modelo) || null,
+    fabricante: corto(d.fabricante) || null,
+    proveedor: corto(d.proveedor) || null,
   };
 }
 
-export async function guardarEquipo(form: FormData) {
+/** ¿Tiene órdenes abiertas? Un equipo con orden abierta no se da de baja hasta cerrarla. */
+async function abiertasDe(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[]) {
+  const { count } = await supabase.from("ordenes_mantenimiento").select("id_orden", { count: "exact", head: true })
+    .in("id_equipo", ids).in("estatus_orden", ABIERTAS);
+  return count ?? 0;
+}
+
+/** Alta (sin id) o edición de los datos de un equipo desde la ventana de Equipos. */
+export async function guardarEquipo(id: string | null, datos: DatosEquipo): Promise<ResultadoEquipo> {
   await exigirRol(["admin"]);
-  const id = String(form.get("id_equipo") ?? "");
-  if (id && !esUuid(id)) volver("Equipo inválido", true);
-  const fila = leer(form);
-  if (!fila.nombre_equipo || !esUuid(fila.id_almacen)) volver("Captura nombre y planta del equipo", true);
+  if (id && !esUuid(id)) return { ok: false, mensaje: "Equipo inválido." };
+  const fila = limpiar(datos);
+  if (!fila.nombre_equipo) return { ok: false, mensaje: "Captura el nombre del equipo." };
+  if (!id && !esUuid(datos.id_almacen)) return { ok: false, mensaje: "Elige la planta del equipo." };
   const supabase = await createClient();
   const { error } = id
     ? await supabase.from("equipos").update(fila).eq("id_equipo", id)
-    : await supabase.from("equipos").insert(fila);
-  volver(error ? traducir(error.message) : id ? `Equipo ${fila.nombre_equipo} actualizado` : `Equipo ${fila.nombre_equipo} dado de alta`, !!error);
+    : await supabase.from("equipos").insert({ ...fila, id_almacen: datos.id_almacen });
+  if (error) return { ok: false, mensaje: traducir(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: true, mensaje: id ? `${fila.nombre_equipo}: datos actualizados.` : `${fila.nombre_equipo} dado de alta.` };
 }
 
-export async function cambiarBaja(form: FormData) {
+/**
+ * Cambio de planta de uno o varios equipos (queda en la bitácora). Una orden abierta no lo impide: la regla de producto
+ * es que la termina la planta de origen (docs/producto.md §5); la ventana solo avisa que conviene liberarla antes.
+ */
+export async function trasladarEquipos(ids: string[], destino: string): Promise<ResultadoEquipo> {
   await exigirRol(["admin"]);
-  const id = String(form.get("id_equipo"));
-  if (!esUuid(id)) volver("Equipo inválido", true);
-  const reactivar = form.get("reactivar") === "1";
+  const validos = [...new Set(ids.filter(esUuid))].slice(0, 1000);
+  if (!validos.length) return { ok: false, mensaje: "Selecciona al menos un equipo." };
+  if (!esUuid(destino)) return { ok: false, mensaje: "Elige la planta destino." };
   const supabase = await createClient();
-  if (!reactivar) {
-    const { count } = await supabase.from("ordenes_mantenimiento").select("id_orden", { count: "exact", head: true })
-      .eq("id_equipo", id).in("estatus_orden", ["pendiente", "asignada", "en_proceso"]);
-    if (count) volver("El equipo tiene órdenes abiertas; ciérralas antes de darlo de baja", true);
+  const { error } = await supabase.from("equipos").update({ id_almacen: destino }).in("id_equipo", validos);
+  if (error) return { ok: false, mensaje: traducir(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: true, mensaje: validos.length === 1 ? "Equipo cambiado de planta." : `${validos.length} equipos cambiados de planta.` };
+}
+
+/** Baja o reactivación de un equipo. La baja no borra su historial; no procede con órdenes abiertas. */
+export async function cambiarBaja(id: string, reactivar: boolean): Promise<ResultadoEquipo> {
+  await exigirRol(["admin"]);
+  if (!esUuid(id)) return { ok: false, mensaje: "Equipo inválido." };
+  const supabase = await createClient();
+  if (!reactivar && await abiertasDe(supabase, [id])) {
+    return { ok: false, mensaje: "El equipo tiene órdenes abiertas: ciérralas antes de darlo de baja." };
   }
   const { error } = await supabase.from("equipos").update({ estatus: reactivar ? "activo" : "baja" }).eq("id_equipo", id);
-  volver(error ? traducir(error.message) : reactivar ? "Equipo reactivado" : "Equipo dado de baja", !!error);
-}
-
-/** Cambio masivo: mover varios equipos a otro almacén. */
-export async function moverEquipos(form: FormData) {
-  await exigirRol(["admin"]);
-  const ids = form.getAll("sel").map(String).filter(esUuid);
-  const almacen = String(form.get("destino_almacen") ?? "");
-  if (!ids.length) volver("Selecciona al menos un equipo", true);
-  if (!esUuid(almacen)) volver("Elige la planta destino", true);
-  const supabase = await createClient();
-  const { error } = await supabase.from("equipos").update({ id_almacen: almacen }).in("id_equipo", ids);
-  volver(error ? traducir(error.message) : `${ids.length} equipo${ids.length === 1 ? "" : "s"} actualizado${ids.length === 1 ? "" : "s"}`, !!error);
+  if (error) return { ok: false, mensaje: traducir(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: true, mensaje: reactivar ? "Equipo reactivado." : "Equipo dado de baja; su historial se conserva." };
 }
 
 /** Celda vacía o error de Excel (#N/A, N/A, -) → null. */

@@ -98,14 +98,23 @@ export function Tarjeta({ titulo, children }: { titulo: string; children: React.
  * Selector de vista o periodo en píldora, el mismo del Resumen: pista blanca y la opción elegida en tinta.
  * Cada opción es un enlace (la vista vive en la URL).
  */
-export function Segmentado({ etiqueta, opciones, actual, scroll }: {
-  etiqueta: string; opciones: { v: string; t: string; href: string }[]; actual: string; scroll?: boolean;
+/**
+ * Vista o periodo. Con `href` cada opción es un enlace (la vista viaja en la dirección); con `alElegir` son botones
+ * (vistas dentro de una ventana, sin cambiar de página).
+ */
+export function Segmentado({ etiqueta, opciones, actual, scroll, alElegir, fondo = "bg-panel" }: {
+  etiqueta: string; opciones: { v: string; t: string; href?: string }[]; actual: string; scroll?: boolean;
+  alElegir?: (v: string) => void;
+  /** Dentro de una tarjeta o ventana (fondo panel) el riel va en papel para que se distinga. */
+  fondo?: "bg-panel" | "bg-papel";
 }) {
+  const clase = (o: { v: string }) => `flex min-h-10 cursor-pointer items-center rounded-full px-3.5 text-[14px] transition-colors duration-150 ${actual === o.v ? "bg-tinta font-semibold text-sobre-tinta" : "text-suave hover:text-tinta"}`;
   return (
-    <nav aria-label={etiqueta} className="inline-flex rounded-full bg-panel p-1">
-      {opciones.map((o) => (
-        <Link key={o.v} href={o.href} scroll={scroll} aria-current={actual === o.v ? "page" : undefined}
-          className={`flex min-h-10 items-center rounded-full px-3.5 text-[14px] transition-colors duration-150 ${actual === o.v ? "bg-tinta font-semibold text-sobre-tinta" : "text-suave hover:text-tinta"}`}>
+    <nav aria-label={etiqueta} className={`inline-flex rounded-full p-1 ${fondo}`}>
+      {opciones.map((o) => alElegir || !o.href ? (
+        <button key={o.v} type="button" onClick={() => alElegir?.(o.v)} aria-pressed={actual === o.v} className={clase(o)}>{o.t}</button>
+      ) : (
+        <Link key={o.v} href={o.href} scroll={scroll} aria-current={actual === o.v ? "page" : undefined} className={clase(o)}>
           {o.t}
         </Link>
       ))}
