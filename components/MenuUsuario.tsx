@@ -5,6 +5,7 @@ import { etiquetaRol } from "@/lib/catalogos";
 import type { Rol } from "@/lib/tipos";
 import { InterruptorTema } from "@/components/Tema";
 import { MenuDesplegable } from "@/components/MenuDesplegable";
+import { FilaInstalar } from "@/components/AppInstalable";
 
 const trazo = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const ICONOS: Record<string, React.ReactNode> = {
@@ -60,6 +61,7 @@ export function MenuUsuario({ nombre, correo, rol, empresa, enlaces }: {
           <div className="mx-3 my-1.5 h-px bg-panel-2" aria-hidden="true" />
           {ajustes.map((e) => <Fila key={e.href} href={e.href} icono={e.href.slice(1)} texto={e.texto} />)}
           <InterruptorTema />
+          <FilaInstalar />
           <Fila href="?tour=1" icono="recorrido" texto="Ver recorrido de bienvenida" recarga />
         </div>
 

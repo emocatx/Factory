@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "4mb" }, staleTimes: { dynamic: 30, static: 180 } },
   async headers() {
     return [
+      // El service worker no se guarda en caché: así los teléfonos toman cada versión nueva al abrir la app.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       {
         source: "/(.*)",
         headers: [
