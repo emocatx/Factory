@@ -49,6 +49,9 @@ export function Desplegable({
   const [abierto, setAbierto] = useState(false);
   const [activo, setActivo] = useState(-1);
   const [filtro, setFiltro] = useState("");
+  // En pantallas táctiles el buscador no se enfoca solo: el teclado que se abre mueve la página y el toque cae en
+  // otra opción o fuera de la lista (no se podía elegir planta en el celular). Se escribe solo si se toca el buscador.
+  const [enfocarBuscador, setEnfocarBuscador] = useState(true);
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLUListElement>(null);
@@ -82,6 +85,7 @@ export function Desplegable({
   function abrir() {
     if (disabled) return;
     setFiltro("");
+    setEnfocarBuscador(!window.matchMedia("(pointer: coarse)").matches);
     setActivo(Math.max(0, opciones.findIndex((o) => o.valor === actual)));
     setAbierto(true);
   }
@@ -156,7 +160,7 @@ export function Desplegable({
         <div className={`absolute left-0 z-50 min-w-full overflow-hidden rounded-[18px] ${arriba ? "bottom-full mb-2 origin-bottom" : "mt-2 origin-top"} ${etiqueta ? "w-max max-w-[340px]" : "right-0"} bg-panel shadow-[0_12px_40px_rgb(0_0_0/0.14),0_0_0_1px_rgb(0_0_0/0.04)] motion-safe:animate-[abrir_150ms_var(--ease-salida)]`}>
           {conBuscador && (
             <div className="border-b border-papel p-2">
-              <input autoFocus value={filtro} onChange={(e) => { setFiltro(e.target.value); setActivo(0); }} placeholder="Buscar…"
+              <input autoFocus={enfocarBuscador} value={filtro} onChange={(e) => { setFiltro(e.target.value); setActivo(0); }} placeholder="Buscar…"
                 aria-label="Buscar en la lista" className="w-full rounded-[10px] bg-papel px-3 py-2 text-[15px] outline-none focus:ring-2 focus:ring-azul/30" />
             </div>
           )}
