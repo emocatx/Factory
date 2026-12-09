@@ -159,3 +159,12 @@ export interface SimulacionExistencias {
   no_encontrados?: string[];
   filas?: { clave: string; descripcion?: string; antes: number | null; despues: number }[];
 }
+
+/** Dinero compacto para gráficas y cifras que comparan: "$350 mil", "$1.2 M". */
+export function dineroCompacto(n: number | null | undefined) {
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return "—";
+  const v = Number(n), signo = v < 0 ? "−" : "", a = Math.abs(v);
+  if (a >= 1_000_000) return `${signo}$${(a / 1_000_000).toLocaleString("es-MX", { maximumFractionDigits: 1 })} M`;
+  if (a >= 1_000) return `${signo}$${Math.round(a / 1_000).toLocaleString("es-MX")} mil`;
+  return `${signo}$${Math.round(a).toLocaleString("es-MX")}`;
+}

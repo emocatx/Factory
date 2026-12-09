@@ -153,6 +153,16 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
   salidas, entradas, piezas). Al pulsar una se entra a esa planta.
 - **Acceso en dos niveles:** el administrador ve todas las plantas; el almacenista solo la suya. Inventario,
   Transacciones, Indicadores y Alertas existen solo dentro de una planta; sin acceso a otra planta se avisa y no se muestra nada.
+- **Indicadores del almacén (2026-12-09)**, por planta y periodo (Este mes, 3 meses, 12 meses; se compara con el periodo
+  anterior del mismo largo, el mes contra el mes anterior al mismo día). Gasto = salidas menos devoluciones al costo de
+  cada movimiento; compras = entradas. Arriba: gasto, compras, valor del inventario (con rotación anualizada),
+  cobertura en días (valor entre el gasto diario de 90 días), bajo mínimo (cuántos de clase A y cuántos en cero) y
+  dinero parado (existencia sin salida en 180 días). Abajo: compras contra gasto por mes; en qué se gasta (categoría y
+  su cambio); para qué se usó (orden, equipo, uso general, sin dato); los materiales que hacen el 80% del gasto
+  (Pareto); gasto por equipo; día de la semana con más gasto; por reponer (clase A primero, días que alcanza y cuánto
+  pedir: hasta el máximo, o dos veces el mínimo si no hay máximo); y la lista de dinero parado. Si el historial no
+  cubre el periodo anterior o los 6 meses, se dice ("historial desde 4 ago") en vez de dar un % engañoso. Se quitó
+  "Stock contra críticos" (comparaba piezas de distinto tipo entre plantas y no ayudaba a decidir).
 - **Verde único:** el verde de estado de Almacén (`#34c759`, oscuro `#30d158`) es ahora el verde de toda la app y de la planta 3D.
 - **QR de equipos (construido):** columna `equipos.codigo_qr` (8 caracteres sin 0/O ni 1/I/L, al azar, única en todo el
   sistema), asignada a los 457 equipos y a los nuevos. El QR apunta a `/e/<código>` con la dirección de
@@ -574,3 +584,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-09 | Bitácora por planta aplicada en la base: cada quien ve en Historial › Movimientos solo lo de sus plantas; los cambios de personas, solo admin y gerente |
 | 2026-12-09 | Fotos en órdenes: pendiente de revisar. Propuesta: reducirlas en el celular (~200 KB, 1280 px), máximo 3 por orden, miniaturas en listas, en Storage y no en la base, archivar las de más de 2 años; elegir entre Supabase Storage (plan del proyecto) y Cloudflare R2 |
 | 2026-12-09 | Factory instalable en el teléfono (PWA, fase 1): iPhone y Android con el mismo código, sin tienda de apps. Manifiesto con íconos y atajos (Registrar falla, Órdenes); service worker que sin señal muestra una página "Sin conexión" y no guarda datos de la empresa en el teléfono (son teléfonos personales); aviso fijo al perder la señal; invitación a instalar en teléfonos ("Ahora no" la guarda) y guía paso a paso por plataforma, también en el menú de la cuenta ("Instalar en el teléfono"). Fase 2: leer sin señal (órdenes, equipos y refacciones de su planta); fase 3: capturar sin señal con cola que se envía al volver la red (requiere base de pruebas) |
+| 2026-12-09 | Indicadores del almacén rehechos como control de inventario: periodo con comparación, gasto, compras, valor, rotación, cobertura, bajo mínimo, dinero parado, compras contra gasto por mes, gasto por categoría, para qué se usó, Pareto de materiales, gasto por equipo, día de más gasto, por reponer con cantidad sugerida. Sale "Stock contra críticos" |
