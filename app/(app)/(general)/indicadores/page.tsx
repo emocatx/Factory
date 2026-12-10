@@ -1,3 +1,4 @@
+import { evaluar, type Veredicto } from "@/lib/semaforo";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
@@ -45,11 +46,12 @@ export default async function PaginaIndicadores({
   const alcance = [nombreLinea, nombreAlmacen].filter(Boolean).join(" · ")
     || "Todos los equipos";
 
-  const mttrOk = i?.mttr_horas != null && i.meta_mttr_horas != null ? i.mttr_horas <= i.meta_mttr_horas : null;
   const disp = i?.disponibilidad_pct ?? null;
-  const metaDisp = i?.meta_disponibilidad_pct ?? null;
-  const dispTono = disp === null || metaDisp === null ? null : disp >= metaDisp ? "ok" : disp >= metaDisp - 10 ? "alerta" : "paro";
-  const mtbfOk = i?.mtbf_horas != null && i.meta_mtbf_horas != null ? i.mtbf_horas >= i.meta_mtbf_horas : null;
+  const vMttr = evaluar("mttr", i?.mttr_horas, i?.meta_mttr_horas);
+  const vMtbf = evaluar("mtbf", i?.mtbf_horas, i?.meta_mtbf_horas);
+  const vDisp = evaluar("disponibilidad", disp, i?.meta_disponibilidad_pct);
+  /** Insignia del Kpi: «Bien · …», «Atención · …» o «Mal · …». Sin meta o sin datos no se juzga. */
+  const insignia = (v: Veredicto) => (v.estado ? { texto: `${v.palabra} · ${v.detalle}`, tono: v.tono } : undefined);
 
   return (
     <>
@@ -72,9 +74,7 @@ export default async function PaginaIndicadores({
               icono={<IconoReloj />}
               etiqueta="MTTR"
               valor={horas(i.mttr_horas)}
-              insignia={mttrOk === null ? undefined : mttrOk
-                ? { texto: `Dentro de meta (${n1(i.meta_mttr_horas)} h)`, tono: "ok" }
-                : { texto: `Arriba de meta (${n1(i.meta_mttr_horas)} h)`, tono: "paro" }}
+              insignia={insignia(vMttr)}
               pie={`${n1(i.horas_paro_cerradas)} h paradas / ${i.cerradas} reparaciones cerradas`}
               info="Tiempo medio de reparación: horas de paro de las órdenes cerradas ÷ número de órdenes cerradas."
             />
@@ -82,9 +82,7 @@ export default async function PaginaIndicadores({
               icono={<IconoPulso />}
               etiqueta="MTBF"
               valor={horas(i.mtbf_horas)}
-              insignia={mtbfOk === null ? undefined : mtbfOk
-                ? { texto: "Dentro de meta", tono: "ok" }
-                : { texto: "Debajo de meta", tono: "paro" }}
+              insignia={insignia(vMtbf)}
               pie={`${n1(i.horas_operativas)} h operativas / ${i.ingresos} ingresos`}
               info="Tiempo medio entre fallas: horas operativas del periodo ÷ número de ingresos (fallas)."
             />
@@ -92,10 +90,7 @@ export default async function PaginaIndicadores({
               icono={<IconoNave />}
               etiqueta="Disponibilidad"
               valor={pct(disp)}
-              insignia={dispTono === null ? undefined : {
-                texto: dispTono === "ok" ? `Dentro de meta (${n1(metaDisp)}%)` : dispTono === "alerta" ? "En observación" : "Crítico",
-                tono: dispTono,
-              }}
+              insignia={insignia(vDisp)}
               pie={`Base − paro real: ${n1(i.horas_base)} h − ${n1(i.horas_paro)} h`}
               info="Horas base (activos × horas del periodo) menos horas de paro real, entre horas base."
             />
@@ -133,7 +128,8 @@ export default async function PaginaIndicadores({
                   <tr key={o.id_orden} className="odd:bg-papel/60">
                     <td className="px-5 py-3"><Link className="folio hover:underline" href={`/ordenes?orden=${o.id_orden}&de=indicadores`}>{o.folio_ticket}</Link></td>
                     <td className="px-5 py-3">
-                      <span className="font-medium">{o.nombre_equipo}</span>
+                      <span className="font-medium">{o.nombre_equipo}</span>
+
                     </td>
                     <td className="px-5 py-3"><ChipEstado e={o.estatus_orden} /></td>
                     <td className="px-5 py-3 text-suave">{o.nombre_asignado ?? "Sin asignar"}</td>

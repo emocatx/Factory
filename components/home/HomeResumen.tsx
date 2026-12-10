@@ -1,5 +1,6 @@
 "use client";
 
+import { evaluar, type Veredicto } from "@/lib/semaforo";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -41,7 +42,9 @@ function useModoVista() {
 }
 
 /** Indicador con arco (270°); lleva a la pantalla de Indicadores. */
-function Medidor({ etiqueta, texto, meta, frac, tono, href, ayuda }: { etiqueta: string; texto: string; meta: string; frac: number | null; tono: "ok" | "alerta" | "paro" | "neutro"; href: string; ayuda: string }) {
+function Medidor({ etiqueta, texto, meta, frac, veredicto, href, ayuda }: { etiqueta: string; texto: string; meta: string; frac: number | null; veredicto: Veredicto; href: string; ayuda: string }) {
+  const tono = veredicto.tono;
+  const chip = { ok: "bg-ok-suave text-ok-texto", alerta: "bg-alerta-suave text-alerta-texto", paro: "bg-paro-suave text-paro-texto", neutro: "" }[tono];
   const r = 26, c = 2 * Math.PI * r, arco = c * 0.75;
   const f = frac === null ? 0 : Math.max(0, Math.min(1, frac));
   const trazo = { ok: "stroke-ok", alerta: "stroke-alerta", paro: "stroke-paro", neutro: "stroke-suave" }[tono];
@@ -52,7 +55,7 @@ function Medidor({ etiqueta, texto, meta, frac, tono, href, ayuda }: { etiqueta:
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className={`${trazo} transition-[stroke-dasharray] duration-500`} strokeDasharray={`${arco * f} ${c}`} transform="rotate(135 32 32)" />
       </svg>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] text-suave">{etiqueta}</span>
+        <span className="flex items-center gap-1.5 text-[12px] text-suave">{etiqueta}{veredicto.palabra && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none ${chip}`}>{veredicto.palabra}</span>}</span>
         <span className="block text-[22px] font-semibold leading-tight tracking-tight tabular-nums">{texto}</span>
         <span className="line-clamp-2 text-[11px] leading-snug text-suave">{meta}</span>
       </span>
@@ -281,16 +284,19 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
     <Acceso href={v.peor ? `${base}/analisis?periodo=90d&equipo=${v.peor[2]}${alm ? `&almacen=${alm.id}` : ""}` : `${base}/analisis?${qs}`} titulo="Equipo con más fallas" valor={v.peor ? v.peor[0] : "—"} chico
       pie={v.peor ? `${v.peor[1]} falla${v.peor[1] === 1 ? "" : "s"} en 90 días` : "Sin fallas en 90 días"} />
   );
+  const vDisp = evaluar("disponibilidad", ind?.disp, metas.disponibilidad);
+  const vMttr = evaluar("mttr", ind?.mttr, metas.mttr);
+  const vMtbf = evaluar("mtbf", ind?.mtbf, metas.mtbf);
   const medidores = [
-    <Medidor key="d" etiqueta="Disponibilidad" texto={pct(ind?.disp ?? null)} meta={metas.disponibilidad ? `promedio ${periodo.nombre} · meta ${metas.disponibilidad}%` : `promedio ${periodo.nombre}`} href={enlaceInd}
+    <Medidor key="d" etiqueta="Disponibilidad" texto={pct(ind?.disp ?? null)} meta={`${vDisp.detalle} · promedio ${periodo.nombre}`} href={enlaceInd}
       ayuda={`Promedio del tiempo que los equipos estuvieron operando durante ${periodo.nombre}. "Operando hoy" es la foto de este momento, por eso pueden diferir.`}
-      frac={ind?.disp != null ? ind.disp / 100 : null} tono={ind?.disp == null || metas.disponibilidad == null ? "neutro" : ind.disp >= metas.disponibilidad ? "ok" : "alerta"} />,
-    <Medidor key="r" etiqueta="MTTR · reparación" texto={horas(ind?.mttr ?? null)} meta={ind && ind.mttr === null ? `sin cierres en ${periodo.nombre}` : `${ind?.cerradas ?? 0} ${ind?.cerradas === 1 ? "cierre" : "cierres"}${metas.mttr ? ` · meta ${metas.mttr} h` : ""}`} href={enlaceInd}
+      frac={ind?.disp != null ? ind.disp / 100 : null} veredicto={vDisp} />,
+    <Medidor key="r" etiqueta="MTTR · reparación" texto={horas(ind?.mttr ?? null)} meta={ind && ind.mttr === null ? `sin cierres en ${periodo.nombre}` : `${vMttr.detalle} · ${ind?.cerradas ?? 0} ${ind?.cerradas === 1 ? "cierre" : "cierres"}`} href={enlaceInd}
       ayuda={`Horas promedio que estuvo parado un equipo en las órdenes que se cerraron en ${periodo.nombre}. Si cierras órdenes viejas, sube aunque hoy repares rápido.`}
-      frac={ind?.mttr && metas.mttr ? metas.mttr / ind.mttr : null} tono={ind?.mttr == null || metas.mttr == null ? "neutro" : ind.mttr <= metas.mttr ? "ok" : "paro"} />,
-    <Medidor key="b" etiqueta="MTBF · entre fallas" texto={horas(ind?.mtbf ?? null)} meta={ind && ind.mtbf === null ? `sin fallas en ${periodo.nombre}` : metas.mtbf ? `meta ${metas.mtbf} h` : "sin meta definida"} href={enlaceInd}
+      frac={ind?.mttr && metas.mttr ? metas.mttr / ind.mttr : null} veredicto={vMttr} />,
+    <Medidor key="b" etiqueta="MTBF · entre fallas" texto={horas(ind?.mtbf ?? null)} meta={ind && ind.mtbf === null ? `sin fallas nuevas en ${periodo.nombre}` : vMtbf.detalle} href={enlaceInd}
       ayuda="Horas promedio que operan los equipos entre una falla y la siguiente. Más alto es mejor."
-      frac={ind?.mtbf != null ? (metas.mtbf ? ind.mtbf / metas.mtbf : 1) : null} tono={ind?.mtbf == null || metas.mtbf == null ? "neutro" : ind.mtbf >= metas.mtbf ? "ok" : "alerta"} />,
+      frac={ind?.mtbf != null ? (metas.mtbf ? ind.mtbf / metas.mtbf : 1) : null} veredicto={vMtbf} />,
   ];
   const panel = <PanelTaller abierto={taller} onCerrar={cerrarTaller} titulo={`En Mantto${alm ? ` · ${alm.nombre}` : ""}`} lista={v.taller} total={v.paro} base={base} almacen={alm?.nombre ?? null} qs={qs} />;
 
