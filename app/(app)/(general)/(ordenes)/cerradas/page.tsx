@@ -21,7 +21,7 @@ export default async function Cerradas({
 }) {
   const { tenant } = await obtenerSesion();
   const f = await searchParams;
-  const { periodo, desde } = rangoPeriodo(f.periodo);
+  const { periodo, desde } = rangoPeriodo(f.periodo, "todo");
   const almacen = esUuid(f.almacen) ? f.almacen : null;
   const supabase = await createClient();
   const cat = await catalogos();
@@ -45,6 +45,7 @@ export default async function Cerradas({
         resumen={`${ordenes.length}${nombreAlmacen ? ` de ${nombreAlmacen}` : ""} en ${periodo.t.toLowerCase()}`}
         almacenes={almacenes}
         valores={{ q: f.q, periodo: f.periodo, estado: f.estado, almacen: f.almacen }}
+        periodoDefecto="todo"
         mostrarBusqueda
         estados={[{ v: "cerrada", t: "Cerrada" }, { v: "cancelada", t: "Cancelada" }]}
       />

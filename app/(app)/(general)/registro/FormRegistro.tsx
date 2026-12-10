@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PRIORIDADES } from "@/lib/catalogos";
 import { ahoraLocalInput } from "@/lib/formato";
 import { refEquipo } from "@/lib/equipos";
@@ -36,7 +36,7 @@ const ETIQUETAS: Record<string, string> = {
 export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, detenidos, almacenInicial, equipoInicial = "" }: Props) {
   const vacio = {
     folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_origen: "",
-    prioridad: "media" as Prioridad, fecha_ingreso: ahoraLocalInput(),
+    prioridad: "media" as Prioridad, fecha_ingreso: "",
     solicitante_nombre: operaciones ? usuario.nombre : "", solicitante_correo: operaciones ? usuario.correo : "",
     recibe_nombre: operaciones ? "" : usuario.nombre, descripcion: "",
   };
@@ -44,6 +44,9 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
   const [res, setRes] = useState<Resultado | null>(null);
   const [folioMsg, setFolioMsg] = useState<string | null>(null);
   const [pend, start] = useTransition();
+  // La hora se pone ya en el navegador: si viniera del servidor no coincidiría y React avisaría de un error de hidratación.
+  const [ahora, setAhora] = useState("");
+  useEffect(() => { const a = ahoraLocalInput(); setAhora(a); setD((x) => (x.fecha_ingreso ? x : { ...x, fecha_ingreso: a })); }, []);
   const resumenRef = useRef<HTMLDivElement>(null);
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD((x) => ({ ...x, [k]: v }));
   const err = (c: string) => (res && !res.ok ? res.campos?.[c] : undefined);
@@ -121,24 +124,9 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
               placeholder={d.id_almacen ? (opcEquipos.length ? (disponibles ? "Selecciona equipo" : "Todos los equipos de esta planta están detenidos") : "Esta planta no tiene equipos") : "Primero elige la planta"}
               opciones={opcEquipos} />
           </Campo>
-          <Campo id="fecha_ingreso" etiqueta="Fecha y hora del ingreso">
-            <input id="fecha_ingreso" type="datetime-local" className="campo" value={d.fecha_ingreso} max={ahoraLocalInput()} onChange={(e) => set("fecha_ingreso", e.target.value)} />
-          </Campo>
-          {/* El folio es opcional: si viene en el formato recibido se captura (no se puede repetir); si no, se asigna al guardar. */}
-          <Campo id="folio" etiqueta="Folio de la orden (opcional)" error={err("folio")} ayuda={folioMsg ?? "El que viene en el formato recibido. Si lo dejas vacío, se asigna al guardar."}>
-            <input id="folio" className="campo font-mono uppercase placeholder:font-sans placeholder:normal-case" value={d.folio} maxLength={20}
-              placeholder="Folio del formato" onChange={(e) => { set("folio", e.target.value); setFolioMsg(null); }} onBlur={revisarFolio}
-              aria-invalid={!!err("folio") || folioMsg === "Ese folio ya existe"} />
-          </Campo>
         </Bloque>
 
         <Bloque titulo="Falla">
-          {!operaciones && (
-            <Campo id="id_origen" etiqueta="Causa probable (opcional)" ayuda="Mantenimiento la confirma al cerrar junto con el componente que falló.">
-              <Desplegable id="id_origen" value={d.id_origen} onChange={(v) => set("id_origen", v)}
-                opciones={[{ valor: "", etiqueta: "Por definir" }, ...origenes.map((o) => ({ valor: o.id_origen, etiqueta: o.nombre }))]} />
-            </Campo>
-          )}
           <Campo id="descripcion" etiqueta="Descripción" error={err("descripcion")} completo>
             <textarea id="descripcion" rows={5} className="campo" value={d.descripcion} onChange={(e) => set("descripcion", e.target.value)}
               placeholder="Qué se observó, en qué condiciones, acciones tomadas" aria-invalid={!!err("descripcion")} />
@@ -156,22 +144,43 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
           </fieldset>
         </Bloque>
 
-        <Bloque titulo="Responsables">
-          <Campo id="solicitante_nombre" etiqueta="Solicitante" error={err("solicitante_nombre")}>
-            <input id="solicitante_nombre" className="campo" placeholder="Quién reporta la falla" value={d.solicitante_nombre} readOnly={operaciones}
-              onChange={(e) => set("solicitante_nombre", e.target.value)} aria-invalid={!!err("solicitante_nombre")} />
-          </Campo>
-          {operaciones ? (
-            <Campo id="solicitante_correo" etiqueta="Correo del solicitante">
-              <input id="solicitante_correo" type="email" className="campo" placeholder="nombre@empresa.com" value={d.solicitante_correo} readOnly={operaciones}
-                onChange={(e) => set("solicitante_correo", e.target.value)} />
+        {!operaciones && (
+          <Bloque titulo="Quién reporta">
+            <Campo id="solicitante_nombre" etiqueta="Solicitante" error={err("solicitante_nombre")}>
+              <input id="solicitante_nombre" className="campo" placeholder="Quién reporta la falla" value={d.solicitante_nombre}
+                onChange={(e) => set("solicitante_nombre", e.target.value)} aria-invalid={!!err("solicitante_nombre")} />
             </Campo>
-          ) : (
-            <Campo id="recibe_nombre" etiqueta="Recibe">
-              <input id="recibe_nombre" className="campo" value={d.recibe_nombre} onChange={(e) => set("recibe_nombre", e.target.value)} />
+          </Bloque>
+        )}
+
+        {/* Lo que casi nunca se llena a mano va recogido; los datos de quien registra ya vienen de su sesión. */}
+        <details className="caja-panel group p-5" open={!!(err("folio") || err("fecha_ingreso"))}>
+          <summary className="cursor-pointer list-none text-xl font-semibold marker:content-none">
+            Más datos <span className="text-[15px] font-normal text-suave">· opcional</span>
+          </summary>
+          <div className="mt-5 grid gap-5 md:grid-cols-2">
+            <Campo id="fecha_ingreso" etiqueta="Fecha y hora del ingreso">
+              <input id="fecha_ingreso" type="datetime-local" className="campo" value={d.fecha_ingreso} max={ahora || undefined} onChange={(e) => set("fecha_ingreso", e.target.value)} />
             </Campo>
-          )}
-        </Bloque>
+            {/* El folio es opcional: si viene en el formato recibido se captura (no se puede repetir); si no, se asigna al guardar. */}
+            <Campo id="folio" etiqueta="Folio de la orden (opcional)" error={err("folio")} ayuda={folioMsg ?? "El que viene en el formato recibido. Si lo dejas vacío, se asigna al guardar."}>
+              <input id="folio" className="campo font-mono uppercase placeholder:font-sans placeholder:normal-case" value={d.folio} maxLength={20}
+                placeholder="Folio del formato" onChange={(e) => { set("folio", e.target.value); setFolioMsg(null); }} onBlur={revisarFolio}
+                aria-invalid={!!err("folio") || folioMsg === "Ese folio ya existe"} />
+            </Campo>
+            {!operaciones && (
+              <Campo id="id_origen" etiqueta="Causa probable (opcional)" ayuda="Mantenimiento la confirma al cerrar junto con el componente que falló.">
+                <Desplegable id="id_origen" value={d.id_origen} onChange={(v) => set("id_origen", v)}
+                  opciones={[{ valor: "", etiqueta: "Por definir" }, ...origenes.map((o) => ({ valor: o.id_origen, etiqueta: o.nombre }))]} />
+              </Campo>
+            )}
+            {!operaciones && (
+              <Campo id="recibe_nombre" etiqueta="Recibe">
+                <input id="recibe_nombre" className="campo" value={d.recibe_nombre} onChange={(e) => set("recibe_nombre", e.target.value)} />
+              </Campo>
+            )}
+          </div>
+        </details>
       </div>
 
       <aside className="lg:sticky lg:top-24 lg:self-start">

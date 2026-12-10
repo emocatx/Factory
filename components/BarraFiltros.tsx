@@ -3,6 +3,7 @@ import { PERIODO_DEFECTO, PERIODOS } from "@/lib/filtros";
 import { refEquipo } from "@/lib/equipos";
 import { Desplegable } from "./Desplegable";
 import { FormFiltros } from "./FormFiltros";
+import { BuscarEnFiltro } from "./BuscarEnFiltro";
 import type { Almacen, Equipo, Linea } from "@/lib/tipos";
 
 /**
@@ -48,8 +49,7 @@ export function BarraFiltros({
       )}
       <div className="flex flex-wrap items-center gap-2">
         {mostrarBusqueda && (
-          <input key={valores.q ?? ""} name="q" defaultValue={valores.q} aria-label="Buscar" placeholder="Buscar folio, equipo o solicitante"
-            className="campo min-h-10 w-full rounded-full border-borde bg-panel px-4 text-[14px] sm:w-64" />
+          <BuscarEnFiltro valor={valores.q} placeholder="Buscar folio, equipo o solicitante" />
         )}
         {lineas && lineas.length > 0 && (
           <Desplegable key={`linea-${valores.linea ?? ""}`} id="f-linea" name="linea" etiqueta="Línea" compacto autoEnviar defaultValue={valores.linea ?? ""}
