@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
-import { puedeSolicitar } from "@/lib/catalogos";
+import { puedeAsignar, puedeSolicitar } from "@/lib/catalogos";
+import { ETAPAS_COMPRA } from "@/lib/compra";
 import { esUuid } from "@/lib/filtros";
 import type { Prioridad } from "@/lib/tipos";
 
@@ -12,6 +13,7 @@ const PRIORIDADES_OK: string[] = ["baja", "media", "alta"];
 export type Resultado = { ok: true; mensaje: string; folio?: string } | { ok: false; error: string; campos?: Record<string, string> };
 
 function traducir(m: string): string {
+  if (m.includes("No tienes permiso para actualizar la compra")) return "Solo administrador, supervisor y coordinador actualizan la compra.";
   if (m.includes("ordenes_equipo_abierta_unq")) return "Ese equipo ya está detenido con otra orden abierta. Libéralo primero desde Órdenes.";
   if (m.includes("folio_ticket")) return "Ese folio ya existe en tu organización.";
   if (m.includes("row-level security")) return "No tienes permiso para esta acción.";
@@ -141,4 +143,32 @@ export async function cancelarOrden(id: string, motivo: string): Promise<Resulta
   if (error) return { ok: false, error: traducir(error.message) };
   refrescar();
   return { ok: true, mensaje: "Solicitud cancelada" };
+}
+
+// ------------------------------------------------------------------ compra
+/** Etapa de compra de una orden (selector libre) con sus números. La base valida rol, planta y que no falte el número. */
+export async function actualizarCompraOrden(id: string, d: {
+  etapa: string; solped: string; oc: string; monto: string; fecha_comprometida: string; regularizacion: boolean;
+}): Promise<Resultado> {
+  const { perfil } = await obtenerSesion();
+  if (!puedeAsignar(perfil.rol)) return { ok: false, error: "Solo administrador, supervisor y coordinador actualizan la compra." };
+  if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
+  const campos: Record<string, string> = {};
+  const etapa = d.etapa.trim();
+  if (etapa && !ETAPAS_COMPRA.some((x) => x.valor === etapa)) campos.etapa = "Etapa inválida.";
+  const solped = d.solped.trim().slice(0, 40);
+  const oc = d.oc.trim().slice(0, 40);
+  const monto = d.monto.trim() === "" ? null : Number(d.monto.replace(/[,$\s]/g, ""));
+  if (monto !== null && (!Number.isFinite(monto) || monto < 0 || monto >= 1e12)) campos.monto = "El monto no es válido.";
+  if (d.fecha_comprometida && !/^\d{4}-\d{2}-\d{2}$/.test(d.fecha_comprometida)) campos.fecha_comprometida = "Fecha inválida.";
+  if (Object.keys(campos).length) return { ok: false, error: "Revisa los campos marcados.", campos };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("actualizar_compra_orden", {
+    p_id_orden: id, p_etapa: etapa || null, p_solped: solped || null, p_oc: oc || null, p_monto: monto,
+    p_fecha_comprometida: d.fecha_comprometida || null, p_fecha_entrega: null, p_regularizacion: d.regularizacion,
+  });
+  if (error) return { ok: false, error: traducir(error.message) };
+  refrescar();
+  return { ok: true, mensaje: "Compra actualizada" };
 }

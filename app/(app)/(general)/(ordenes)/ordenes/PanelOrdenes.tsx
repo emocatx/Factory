@@ -4,10 +4,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { PRIORIDADES, puedeAsignar, puedeAtender } from "@/lib/catalogos";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlerta, IcoEquipo, IcoPersona } from "@/components/Iconos";
-import { ahoraLocalInput, fechaHora, horas } from "@/lib/formato";
+import { ahoraLocalInput, fechaCorta, fechaHora, horas } from "@/lib/formato";
+import { ETAPAS_COMPRA, etiquetaEtapa, MONTO_SOLPED_MANUAL, resumenCompra } from "@/lib/compra";
 import { Aviso, ChipEstado, ChipPrioridad, Vacio } from "@/components/ui";
 import type { Modo, OrdenDetalle, Origen, Prioridad, Rol } from "@/lib/tipos";
-import { asignarOrden, cancelarOrden, concluirOrden, iniciarOrden, type Resultado } from "../../acciones";
+import { actualizarCompraOrden, asignarOrden, cancelarOrden, concluirOrden, iniciarOrden, type Resultado } from "../../acciones";
 
 type Props = {
   ordenes: OrdenDetalle[];
@@ -78,6 +79,12 @@ export function PanelOrdenes(props: Props) {
                   {!activo && <ChipPrioridad p={o.prioridad} />}
                   {o.nombre_asignado && <span className={`chip ${activo ? "bg-sobre-tinta/15 text-sobre-tinta" : "bg-papel text-suave"}`}>{o.nombre_asignado}</span>}
                 </div>
+                {o.etapa_compra && (
+                  <p className={`mt-3 text-[14px] font-medium ${activo ? "text-sobre-tinta" : "text-azul"}`}>
+                    {[etiquetaEtapa(o.etapa_compra), resumenCompra(o)].filter(Boolean).join(" · ")}
+                    {o.fecha_entrega_comprometida && o.etapa_compra !== "entregado" ? ` · entrega ${fechaCorta(o.fecha_entrega_comprometida)}` : ""}
+                  </p>
+                )}
               </button>
             </li>
           );
@@ -100,7 +107,7 @@ export function PanelOrdenes(props: Props) {
 function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props & { o: OrdenDetalle; onListo: () => void }) {
   const [pend, start] = useTransition();
   const [res, setRes] = useState<Resultado | null>(null);
-  const [modo, setModo] = useState<"ver" | "asignar" | "cerrar" | "cancelar">("ver");
+  const [modo, setModo] = useState<"ver" | "asignar" | "cerrar" | "cancelar" | "compra">("ver");
   const atiende = puedeAtender(rol);
   const asigna = puedeAsignar(rol);
   const puedeCancelar = asigna || (o.solicitante_id === miId && o.estatus_orden === "pendiente");
@@ -127,6 +134,15 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
     ["Asignada a", o.nombre_asignado ?? "Sin asignar"],
     ...(o.nombre_modo ? [["Componente", o.nombre_modo] as [string, React.ReactNode]] : []),
     ...(o.nombre_origen ? [["Causa", o.nombre_origen] as [string, React.ReactNode]] : []),
+    ...(o.etapa_compra ? [
+      ["Compra", etiquetaEtapa(o.etapa_compra)] as [string, React.ReactNode],
+      ...(o.solped_numero ? [["SolPed", <span key="sp" className="font-mono">{o.solped_numero}</span>] as [string, React.ReactNode]] : []),
+      ...(o.oc_numero ? [["Orden de compra", <span key="oc" className="font-mono">{o.oc_numero}</span>] as [string, React.ReactNode]] : []),
+      ...(o.monto_estimado !== null ? [["Monto estimado", Number(o.monto_estimado).toLocaleString("es-MX", { style: "currency", currency: "MXN" })] as [string, React.ReactNode]] : []),
+      ...(o.fecha_entrega_comprometida ? [["Entrega comprometida", fechaCorta(o.fecha_entrega_comprometida)] as [string, React.ReactNode]] : []),
+      ...(o.fecha_entrega_real ? [["Entregado el", fechaCorta(o.fecha_entrega_real)] as [string, React.ReactNode]] : []),
+      ...(o.regularizacion_pendiente ? [["Regularización", "Pendiente: se ejecutó antes de comprar"] as [string, React.ReactNode]] : []),
+    ] : []),
   ];
 
   return (
@@ -172,6 +188,7 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
             {/* Una sola acción azul: "Iniciar" mientras no se atiende; ya en proceso, "Liberar". */}
             {atiende && <button className={o.estatus_orden === "en_proceso" ? "btn-primario" : "btn-sec"} onClick={() => setModo("cerrar")}>{o.id_equipo ? "Liberar equipo" : "Concluir solicitud"}</button>}
             {asigna && <button className={!o.asignado_a && !atiende ? "btn-primario" : "btn-sec"} onClick={() => setModo("asignar")}>{o.asignado_a ? "Reasignar" : "Asignar"}</button>}
+            {asigna && <button className="btn-sec" onClick={() => setModo("compra")}>{o.etapa_compra ? "Actualizar compra" : "Compra"}</button>}
             {puedeCancelar && <button className="btn-peligro" onClick={() => setModo("cancelar")}>Cancelar orden</button>}
             {!atiende && !asigna && !puedeCancelar && <p className="text-[15px] text-suave">Mantenimiento ya tiene esta solicitud.</p>}
           </div>
@@ -186,6 +203,10 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
           <FormCerrar o={o} origenes={origenes} modos={modos} pend={pend} res={res}
             onCancelar={() => setModo("ver")}
             onEnviar={(d) => correr(() => concluirOrden(o.id_orden, d))} />
+        )}
+        {modo === "compra" && (
+          <FormCompra o={o} pend={pend} res={res} onCancelar={() => setModo("ver")}
+            onEnviar={(d) => correr(() => actualizarCompraOrden(o.id_orden, d))} />
         )}
         {modo === "cancelar" && (
           <FormCancelar pend={pend} res={res} onCancelar={() => setModo("ver")}
@@ -286,6 +307,49 @@ function FormCancelar({ pend, res, onEnviar, onCancelar }: { pend: boolean; res:
       </label>
       <div className="flex gap-2">
         <button className="btn-peligro flex-1" disabled={pend}>{pend ? "Cancelando…" : "Cancelar solicitud"}</button>
+        <button type="button" className="btn-sec" onClick={onCancelar}>Volver</button>
+      </div>
+    </form>
+  );
+}
+
+function FormCompra({ o, pend, res, onEnviar, onCancelar }: {
+  o: OrdenDetalle; pend: boolean; res: Resultado | null; onCancelar: () => void;
+  onEnviar: (d: { etapa: string; solped: string; oc: string; monto: string; fecha_comprometida: string; regularizacion: boolean }) => void;
+}) {
+  const [etapa, setEtapa] = useState(o.etapa_compra ?? "");
+  const [solped, setSolped] = useState(o.solped_numero ?? "");
+  const [oc, setOc] = useState(o.oc_numero ?? "");
+  const [monto, setMonto] = useState(o.monto_estimado !== null ? String(o.monto_estimado) : "");
+  const [fecha, setFecha] = useState(o.fecha_entrega_comprometida ?? "");
+  const [reg, setReg] = useState(o.regularizacion_pendiente);
+  const grande = Number(monto.replace(/[,$\s]/g, "")) > MONTO_SOLPED_MANUAL;
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onEnviar({ etapa, solped, oc, monto, fecha_comprometida: fecha, regularizacion: reg }); }}>
+      <div>
+        <label htmlFor="compra-etapa" className="etiqueta">Etapa de la compra</label>
+        <Desplegable id="compra-etapa" value={etapa} onChange={setEtapa} required invalido={!!errorDe(res, "etapa")}
+          opciones={ETAPAS_COMPRA.map((x) => ({ valor: x.valor, etiqueta: x.etiqueta }))} />
+        <p className="mt-1 text-[13px] text-suave">Elige la etapa en que va. No hay que seguir un orden: puedes saltar etapas.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block"><span className="etiqueta">Número de SolPed</span>
+          <input className="campo font-mono" value={solped} onChange={(e) => setSolped(e.target.value)} maxLength={40} autoComplete="off" /></label>
+        <label className="block"><span className="etiqueta">Orden de compra</span>
+          <input className="campo font-mono" value={oc} onChange={(e) => setOc(e.target.value)} maxLength={40} autoComplete="off" /></label>
+        <label className="block"><span className="etiqueta">Monto estimado (MXN)</span>
+          <input className="campo tabular-nums" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} maxLength={14}
+            aria-invalid={!!errorDe(res, "monto")} /></label>
+        <label className="block"><span className="etiqueta">Entrega comprometida</span>
+          <input type="date" className="campo" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+      </div>
+      {grande && <p className="text-[13px] text-suave">Arriba de $150,000 se libera con SolPed manual (presidencia).</p>}
+      <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[15px]">
+        <input type="checkbox" checked={reg} onChange={(e) => setReg(e.target.checked)} className="h-5 w-5" />
+        Se ejecutó antes de comprar (regularización pendiente)
+      </label>
+      <div className="flex gap-2">
+        <button className="btn-primario flex-1" disabled={pend}>{pend ? "Guardando…" : "Guardar compra"}</button>
         <button type="button" className="btn-sec" onClick={onCancelar}>Volver</button>
       </div>
     </form>

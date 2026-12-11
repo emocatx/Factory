@@ -31,3 +31,11 @@ export function ahoraLocalInput() {
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 16);
 }
+
+/** "2026-12-15" → "15 dic 2026" (fecha sin hora, tal cual se capturó). */
+export function fechaCorta(d: string | null | undefined) {
+  const m = d?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "—";
+  const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  return `${Number(m[3])} ${meses[Number(m[2]) - 1]} ${m[1]}`;
+}

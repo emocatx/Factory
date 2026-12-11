@@ -97,6 +97,13 @@ export interface OrdenDetalle {
   nombre_asignado: string | null;
   abierta: boolean;
   horas_transcurridas: number | null;
+  etapa_compra: string | null;
+  solped_numero: string | null;
+  oc_numero: string | null;
+  monto_estimado: number | null;
+  fecha_entrega_comprometida: string | null;
+  fecha_entrega_real: string | null;
+  regularizacion_pendiente: boolean;
 }
 
 export interface Indicadores {
