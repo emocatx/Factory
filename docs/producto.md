@@ -517,9 +517,11 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 ### Proceso de órdenes correctivas (borrador, 2026-12-10)
 
 Decisiones del usuario:
-- **Quién decide en el diagnóstico** si se hace al momento o se cotiza: el técnico, que a la vez es el supervisor.
-- **Autorización por monto:** no se resuelve en Factory. La liberación (coordinación, gerencia, dirección o presidencia)
-  se hace por la SolPed manual en SAP. Factory solo registra el número de SolPed y el de orden de compra según avance.
+- **Quién decide en el diagnóstico** si se hace al momento o se cotiza (SolPed): el **supervisor**. El técnico diagnostica y el supervisor define qué se hace.
+- **Autorización por monto: solo un selector de etapa, no un flujo.** Factory no obliga ni valida pasos; la persona
+  elige en qué etapa va la orden y la actualiza. Etapas de compra: SolPed · Liberación coordinación · Liberación gerente ·
+  Liberación dirección · Liberación SolPed manual (presidencia; montos arriba de $150,000). Hay compras que solo llegan hasta
+  coordinación o gerencia, por eso no hay una secuencia obligatoria. Además se registra el número de SolPed y el de orden de compra.
 - **SAP:** hoy no hay conexión; más adelante sí conviene. Por ahora, captura manual.
 - **Compras no entra a Factory:** recibe un correo que manda Factory al emitirse la SolPed. No se le piden datos ni acciones aquí.
 - **Se pueden saltar pasos:** a veces se ejecuta primero y la refacción o compra se regulariza después. No debe ser lo normal, pero el sistema lo permite y lo deja anotado.
