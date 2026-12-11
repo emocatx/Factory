@@ -62,6 +62,8 @@ export async function registrarMovimiento(entrada: {
   id_orden?: string; id_equipo?: string; referencia?: string; nota?: string; persona?: string;
   /** Salida que a propósito no es de un equipo ni de una orden: EPP, limpieza, inmueble, oficina, instalaciones o uso general. */
   destino?: string;
+  /** Fecha en que ocurrió el movimiento (AAAA-MM-DD), hasta 30 días atrás; vacío = hoy. */
+  fecha?: string;
 }): Promise<ResultadoRefacciones> {
   await exigirRol(ROLES_ALMACEN);
   if (!esUuid(entrada.id_bodega)) return { ok: false, mensaje: "Elige una planta para registrar el movimiento." };
@@ -74,6 +76,8 @@ export async function registrarMovimiento(entrada: {
   if (entrada.id_orden && !esUuid(entrada.id_orden)) return { ok: false, mensaje: "Orden inválida." };
   if (entrada.id_equipo && !esUuid(entrada.id_equipo)) return { ok: false, mensaje: "Equipo inválido." };
   if (entrada.destino && !esDestinoSalida(entrada.destino)) return { ok: false, mensaje: "Destino inválido." };
+  const fecha = texto(entrada.fecha, 10);
+  if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, mensaje: "La fecha no es válida." };
   const nota = texto(entrada.nota, LIMITES.nota);
   const persona = texto(entrada.persona, 80);
   if (entrada.tipo === "ajuste" && !nota) return { ok: false, mensaje: "Un ajuste lleva una nota con el motivo." };
@@ -100,6 +104,7 @@ export async function registrarMovimiento(entrada: {
     // La persona (quién recibe, a quién se entregó o quién devuelve) existe desde la migración de módulos.
     ...(persona ? { p_persona: persona } : {}),
     ...(destino ? { p_destino: destino } : {}),
+    ...(fecha ? { p_fecha: fecha } : {}),
   });
   if (error) return { ok: false, mensaje: traducir(error.message) };
   revalidatePath("/almacen", "layout");

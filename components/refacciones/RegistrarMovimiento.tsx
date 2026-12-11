@@ -6,6 +6,8 @@ import { Aviso } from "@/components/ui";
 import { Dialogo } from "./Dialogo";
 import { registrarMovimiento } from "@/app/(app)/almacen/acciones";
 import { leerNumero, LIMITES, RUBROS, TIPOS_REGISTRABLES } from "@/lib/refacciones";
+import { hoyMx } from "@/lib/planes";
+import { restarDias } from "@/lib/planAnual";
 
 /** `existencia`: lo que hay en la planta del formulario (sin dato = 0, el material aún no se mueve ahí). */
 export type MaterialOpcion = {
@@ -92,6 +94,8 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
         detalle: `${m.clave} · ${m.existencia !== undefined ? `hay ${cifra(m.existencia)} ${m.unidad}` : `sin existencia aquí · ${m.unidad}`}` }));
   }, [materiales, tipo, conteo]);
 
+  const hoy = useMemo(hoyMx, []);
+
   function cerrar() { setAbierto(false); setError(undefined); alCerrarFuera?.(); }
 
   function paso(delta: number) {
@@ -111,7 +115,7 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
         id_bodega: bodega.id, id_material: material, tipo, cantidad: enviada,
         id_orden: orden, id_equipo: orden || esDestino ? "" : equipo, destino: !orden && esDestino ? "general" : "",
         referencia: String(f.get("referencia") ?? ""),
-        nota: String(f.get("nota") ?? ""), persona: String(f.get("persona") ?? ""),
+        nota: String(f.get("nota") ?? ""), persona: String(f.get("persona") ?? ""), fecha: String(f.get("fecha") ?? ""),
       });
       if (!r.ok) { setError(r.mensaje); return; }
       const titulo = conteo ? "Conteo registrado" : `${etiquetaTipo} registrada`;
@@ -221,6 +225,13 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
             <label className="block">
               <span className="etiqueta">{rotulos.ref}</span>
               <input name="referencia" maxLength={LIMITES.referencia} autoComplete="off" className="campo font-mono" />
+            </label>
+          )}
+          {!conteo && tipo !== "ajuste" && (
+            <label className="block">
+              <span className="etiqueta">Fecha del movimiento</span>
+              <input type="date" name="fecha" defaultValue={hoy} min={restarDias(hoy, 30)} max={hoy} className="campo" />
+              <span className="mt-1 block text-[13px] text-suave">Cámbiala solo si ya ocurrió: hasta 30 días atrás.</span>
             </label>
           )}
           {rotulos.persona && (
