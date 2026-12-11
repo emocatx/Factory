@@ -39,7 +39,7 @@ export default async function Transacciones({ searchParams }: { searchParams: Pr
     <>
       <EncabezadoAlmacen titulo="Transacciones" sub="Entradas, salidas, devoluciones y conteos de la planta." plantas={plantas} almacen={almacen} q={q} />
       <AccionesTransaccion bodega={bodega ? { id: bodega.id_bodega, nombre: nombrePlanta ?? bodega.nombre } : null} motivo={motivo}
-        materiales={materiales.filter((m) => m.activo).map((m) => ({ id: m.id_material, clave: m.clave, descripcion: m.descripcion, unidad: m.unidad, existencia: hay.get(m.id_material) }))}
+        materiales={materiales.filter((m) => m.activo).map((m) => ({ id: m.id_material, clave: m.clave, descripcion: m.descripcion, unidad: m.unidad, rubro: m.rubro, paraEquipos: m.para_equipos, existencia: hay.get(m.id_material) }))}
         ordenes={destinos.ordenes} equipos={destinos.equipos} inicial={inicial} usuario={perfil.nombre} />
       <div className="entrar entrar-3">
         <FiltrosRefacciones vista="movimientos" almacen={almacen} plantas={plantas} q={q} tipo={tipo} estado="" />

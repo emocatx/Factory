@@ -5,14 +5,17 @@ import { Aviso, Vacio } from "@/components/ui";
 import { Dialogo } from "./Dialogo";
 import { coincide, EVENTO_NUEVO_MATERIAL, useBusqueda } from "@/components/almacen/busqueda";
 import { cambiarActivoMaterial, guardarMaterial } from "@/app/(app)/almacen/acciones";
-import { cantidad, dinero, LIMITES, type Material } from "@/lib/refacciones";
+import { Desplegable } from "@/components/Desplegable";
+import { cantidad, dinero, LIMITES, RUBROS, type Material } from "@/lib/refacciones";
 
-const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "PZA", costo_unitario: null, minimo: null, maximo: null, categoria: null, ubicacion: null, activo: true };
+const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "PZA", costo_unitario: null, minimo: null, maximo: null, categoria: null, ubicacion: null, activo: true, rubro: null, para_equipos: null };
 const MAX_FILAS = 300;
 
 /** Catálogo de materiales: lista, alta y edición (en una ventana) y baja/reactivación. `editable` = quien puede escribir. */
-export function TablaMateriales({ todos, editable, q, abrirNuevo, editarId }: {
+export function TablaMateriales({ todos, fabricantes, editable, q, abrirNuevo, editarId }: {
   todos: Material[]; editable: boolean; q: string; abrirNuevo?: boolean;
+  /** Fabricantes de los equipos: a cuál aplica una refacción. */
+  fabricantes: string[];
   /** Llega del QR de la refacción (?editar=): la ventana de edición abre con ese material. */
   editarId?: string;
 }) {
@@ -135,6 +138,18 @@ export function TablaMateriales({ todos, editable, q, abrirNuevo, editarId }: {
               {nuevo && <span className="mt-1 block text-[13px] text-suave">Si la clave ya existe, se abren sus datos para editarlos.</span>}</label>
             <label className="block"><span className="etiqueta">Descripción</span>
               <input name="descripcion" required defaultValue={editando.descripcion} maxLength={LIMITES.descripcion} className="campo" /></label>
+            <div>
+              <label htmlFor="mat-rubro" className="etiqueta">Rubro</label>
+              <Desplegable id="mat-rubro" name="rubro" defaultValue={editando.rubro ?? ""} placeholder="Sin clasificar"
+                opciones={[{ valor: "", etiqueta: "Sin clasificar" }, ...RUBROS.map((r) => ({ valor: r.valor, etiqueta: r.etiqueta, detalle: r.detalle }))]} />
+              <span className="mt-1 block text-[13px] text-suave">Una refacción de equipo pide el equipo al sacarla; lo demás se mide por rubro.</span>
+            </div>
+            <div>
+              <label htmlFor="mat-fabricante" className="etiqueta">Para equipos de (opcional)</label>
+              <Desplegable id="mat-fabricante" name="para_equipos" defaultValue={editando.para_equipos ?? ""} placeholder="Todos los equipos" buscar
+                opciones={[{ valor: "", etiqueta: "Todos los equipos" }, ...fabricantes.map((f) => ({ valor: f, etiqueta: f }))]} />
+              <span className="mt-1 block text-[13px] text-suave">Al sacarla solo se ofrecen los equipos de ese fabricante.</span>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block"><span className="etiqueta">Unidad</span>
                 <input name="unidad" defaultValue={editando.unidad} maxLength={LIMITES.unidad} className="campo" placeholder="PZA" /></label>

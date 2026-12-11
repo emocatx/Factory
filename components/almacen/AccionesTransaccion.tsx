@@ -16,7 +16,7 @@ export function AccionesTransaccion({ bodega, motivo, materiales, ordenes, equip
   motivo: string | null;
   materiales: MaterialOpcion[];
   ordenes: { id: string; folio: string; equipo: string | null }[];
-  equipos: { id: string; nombre: string; sap: string | null }[];
+  equipos: { id: string; nombre: string; sap: string | null; fabricante: string | null }[];
   /** Desde el QR de una refacción: la ventana abre sola con el tipo y el material elegidos. */
   inicial?: { tipo: TipoTarjeta; material: string } | null;
   usuario?: string;

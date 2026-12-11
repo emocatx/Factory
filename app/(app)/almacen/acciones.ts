@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
 import { ROLES_ALMACEN } from "@/lib/catalogos";
 import { esUuid } from "@/lib/filtros";
-import { esDestinoSalida, esTipoMovimiento, leerNumero, LIMITES, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
+import { esDestinoSalida, esRubro, esTipoMovimiento, leerNumero, LIMITES, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
 import type { CargaGlobal } from "@/lib/inventarioGlobal";
 
 const AVISO_MIGRACION = "El almacén de refacciones se activa al aplicar la migración.";
@@ -73,16 +73,20 @@ export async function registrarMovimiento(entrada: {
   if (entrada.id_orden && !esUuid(entrada.id_orden)) return { ok: false, mensaje: "Orden inválida." };
   if (entrada.id_equipo && !esUuid(entrada.id_equipo)) return { ok: false, mensaje: "Equipo inválido." };
   if (entrada.destino && !esDestinoSalida(entrada.destino)) return { ok: false, mensaje: "Destino inválido." };
-  const destino = entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && entrada.destino ? entrada.destino : null;
-  // Toda salida dice a dónde va: a un equipo, a su orden (que trae el equipo) o a un destino (EPP, limpieza…).
-  if (entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && !destino) {
-    return { ok: false, mensaje: "Elige para qué equipo o destino sale el material." };
-  }
   const nota = texto(entrada.nota, LIMITES.nota);
   const persona = texto(entrada.persona, 80);
   if (entrada.tipo === "ajuste" && !nota) return { ok: false, mensaje: "Un ajuste lleva una nota con el motivo." };
 
   const supabase = await createClient();
+  // El destino de una salida sin equipo ni orden lo manda el rubro del material (EPP, limpieza, inmueble, oficina);
+  // una refacción de equipo (o un material sin clasificar) pide el equipo, o "sin equipo (taller)" a propósito.
+  let destino: string | null = null;
+  if (entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo) {
+    const { data: mat } = await supabase.from("materiales").select("rubro").eq("id_material", entrada.id_material).maybeSingle();
+    const rubro = (mat as { rubro: string | null } | null)?.rubro ?? null;
+    destino = rubro && rubro !== "equipo" ? rubro : entrada.destino === "general" ? "general" : null;
+    if (!destino) return { ok: false, mensaje: "Elige para qué equipo sale la refacción (o Sin equipo, taller)." };
+  }
   const { data, error } = await supabase.rpc("registrar_movimiento_refaccion", {
     p_id_bodega: entrada.id_bodega,
     p_id_material: entrada.id_material,
@@ -111,6 +115,12 @@ export async function guardarMaterial(entrada: Record<string, string>): Promise<
   const supabase = await createClient();
   const { error } = await supabase.rpc("importar_materiales", { p_filas: [fila] });
   if (error) return { ok: false, mensaje: traducir(error.message) };
+  // Rubro y fabricante al que aplica: no pasan por la carga masiva, se guardan aparte (vacío = sin clasificar).
+  const rubro = texto(entrada.rubro, 20);
+  if (rubro && !esRubro(rubro)) return { ok: false, mensaje: "Rubro inválido." };
+  const { error: e2 } = await supabase.from("materiales").update({ rubro: rubro || null, para_equipos: nulo(texto(entrada.para_equipos, 80)) })
+    .eq("clave", fila.clave);
+  if (e2) return { ok: false, mensaje: traducir(e2.message) };
   revalidatePath("/almacen", "layout");
   return { ok: true, mensaje: `Material ${fila.clave} guardado.` };
 }

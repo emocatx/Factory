@@ -8,7 +8,7 @@ import { ImportarRefacciones } from "@/components/refacciones/ImportarRefaccione
 import { TablaExistencias } from "@/components/refacciones/TablaExistencias";
 import { TablaMateriales } from "@/components/refacciones/TablaMateriales";
 import { contextoAlmacen, type ParamsAlmacen } from "@/lib/almacenPagina";
-import { bodegaDe, existenciasDe, materialesDe } from "@/lib/refaccionesDatos";
+import { bodegaDe, existenciasDe, fabricantesDe, materialesDe } from "@/lib/refaccionesDatos";
 import { normalizarClave } from "@/lib/refacciones";
 
 export const metadata = { title: "Inventario" };
@@ -17,7 +17,10 @@ export const metadata = { title: "Inventario" };
 export default async function Inventario({ searchParams }: { searchParams: Promise<ParamsAlmacen & { nuevo?: string }> }) {
   const { plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const vista = f.vista === "materiales" ? "materiales" : "existencias";
-  const [{ materiales }, { bodega }] = await Promise.all([materialesDe(), almacen ? bodegaDe(almacen) : Promise.resolve({ bodega: null })]);
+  const [{ materiales }, { bodega }, fabricantes] = await Promise.all([
+    materialesDe(), almacen ? bodegaDe(almacen) : Promise.resolve({ bodega: null }),
+    vista === "materiales" ? fabricantesDe() : Promise.resolve([] as string[]),
+  ]);
   const claves = materiales.map((m) => normalizarClave(m.clave));
   const enlace = (v: string, extra = "") => `?${new URLSearchParams({ vista: v, ...(almacen ? { almacen } : {}), ...(q ? { q } : {}) })}${extra}`;
   const bodegaPropia = bodega ? { id: bodega.id_bodega, nombre: nombrePlanta ?? bodega.nombre } : null;
@@ -25,7 +28,7 @@ export default async function Inventario({ searchParams }: { searchParams: Promi
   const cuerpo = vista === "materiales" ? (
     <>
       {editable && <div id="carga" className="scroll-mt-24"><ImportarRefacciones tipo="materiales" claves={claves} /></div>}
-      <TablaMateriales todos={materiales} editable={editable} q={q} abrirNuevo={(await searchParams).nuevo === "1"} editarId={f.editar} />
+      <TablaMateriales todos={materiales} fabricantes={fabricantes} editable={editable} q={q} abrirNuevo={(await searchParams).nuevo === "1"} editarId={f.editar} />
     </>
   ) : await (async () => {
     const { existencias, falla } = await existenciasDe(almacen);

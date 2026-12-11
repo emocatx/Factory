@@ -28,13 +28,19 @@ export const etiquetaTipo = (t: string) => TIPOS_MOVIMIENTO.find((x) => x.valor 
 /** Los que el usuario registra a mano (la existencia inicial llega por la carga de Excel). */
 export const TIPOS_REGISTRABLES = TIPOS_MOVIMIENTO.filter((t) => t.valor !== "inicial");
 
-/** A dónde va una salida que no es de un equipo ni de una orden (columna `destino` de los movimientos). */
-export const DESTINOS_SALIDA = [
+/** Rubro del material (columna `rubro`): manda en la salida y en el gasto por rubro. `equipo` es la refacción que se carga a un equipo. */
+export const RUBROS = [
+  { valor: "equipo", etiqueta: "Refacción de equipo", detalle: "Se carga a un equipo: montacargas, rampa, andén…" },
   { valor: "epp", etiqueta: "Equipo de protección personal", detalle: "Guantes, lentes, casco, chalecos" },
   { valor: "limpieza", etiqueta: "Insumos de limpieza", detalle: "Detergentes, trapos, escobas, bolsas" },
   { valor: "inmueble", etiqueta: "Mantenimiento de inmueble", detalle: "Pintura, plomería, electricidad del edificio" },
   { valor: "oficina", etiqueta: "Oficina y papelería", detalle: "Papel, tintas, útiles" },
-  { valor: "instalaciones", etiqueta: "Instalaciones", detalle: "Naves, andenes, anaqueles, cercos" },
+] as const;
+export const esRubro = (v: unknown) => RUBROS.some((r) => r.valor === v);
+
+/** A dónde va una salida que no es de un equipo ni de una orden (columna `destino` de los movimientos): el rubro del material, o "general" (taller). */
+export const DESTINOS_SALIDA = [
+  ...RUBROS.filter((r) => r.valor !== "equipo"),
   { valor: "general", etiqueta: "Uso general de la planta", detalle: "Taller y consumibles que no son de un equipo" },
 ] as const;
 export type DestinoSalida = (typeof DESTINOS_SALIDA)[number]["valor"];
@@ -54,6 +60,10 @@ export interface Material {
   categoria: string | null;
   ubicacion: string | null;
   activo: boolean;
+  /** Clase de gasto (`RUBROS`); sin clasificar = null. */
+  rubro: string | null;
+  /** Fabricante al que aplica la refacción: la salida ofrece solo sus equipos. */
+  para_equipos: string | null;
 }
 
 /** Fila de la vista v_existencias: un material en una bodega (planta). */
