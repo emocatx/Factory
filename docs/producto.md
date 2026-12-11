@@ -198,8 +198,8 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
     cámara del celular); PNG de alta resolución.
 
 ### Servicio preventivo en campo: iniciar y terminar desde el QR (2026-12-10)
-Decidido con el cliente; **código y migración `20261210000003_servicio_en_campo.sql` listos, migración sin aplicar**
-(probada con rollback: asignar, iniciar, rechazos, terminar, horas).
+Decidido con el cliente; **código publicado y migración `20261210000003_servicio_en_campo.sql` aplicada el 2026-12-11**
+(probada antes con rollback: asignar, iniciar, rechazos, terminar, horas; el aviso de seguridad de Supabase no marca nada nuevo).
 - Al escanear el QR del equipo, si el programa tiene un servicio abierto aparece su tarjeta: **Hoy toca**, **Pendiente
   desde…** (vencido) o **Próximo**. Iniciar lo hace la persona asignada o un supervisor; pasa a "en ejecución" y guarda
   la hora de inicio.
@@ -661,3 +661,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-10 | Seguimiento del preventivo en campo: iniciar y terminar desde el QR del equipo; un mantenimiento lo hacen de 2 a 4 personas y cualquiera de ellas lo cierra anotando a las demás (el técnico debe estar entre ellas); horas por persona de inicio a fin (`v_programa_horas`); alerta "Hoy toca" en el Resumen. Migración `20261210000003` escrita y probada con rollback, sin aplicar. Simulación del programa CDN2 2027 (707 activos: 451 equipos y 256 servicios; 670 nuevos y 37 existentes por SAP; 35 planes; 2,386 fechas del 6 de enero al 1 de diciembre de 2027): el importador no lee el archivo original porque el almacén viene solo en el encabezado, y 58 activos no traen frecuencia |
 | 2026-12-10 | Programa CDN2 2027 se lee tal cual viene: almacén del encabezado, filas con asterisco ignoradas, frecuencia tomada de lanzamientos o fechas cuando no hay código de plan, y una fecha con varias frecuencias cuenta como una sola visita (la mayor); categorías nuevas con render (Pallet Runner, Tractor, Intercambiador de tarimas, Elevador, Hidroneumático); `LI160` pasa a `LI 160` |
 | 2026-12-11 | Etapa de compra de las órdenes aplicada en la base (migraciones `etapa_de_compra_orden` y `etapa_de_compra_corrige_historial`): selector libre, números de SolPed y orden de compra, historial de etapas y tiempos de entrega por orden y por planta; solo admin, supervisor y coordinador la cambian. Falta la pantalla |
+| 2026-12-11 | Aplicada la migración `20261210000003` (servicio en campo): inicio y fin del servicio, equipo de 2 a 4 personas, horas por persona y vista `v_programa` con inicio y fin; el QR ya muestra Iniciar y Terminar. Pendiente: cargar el programa CDN2 2027 con el importador y probar el flujo con un solo servicio |
