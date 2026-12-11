@@ -7,8 +7,9 @@ import { coincide, EVENTO_NUEVO_MATERIAL, useBusqueda } from "@/components/almac
 import { cambiarActivoMaterial, guardarMaterial } from "@/app/(app)/almacen/acciones";
 import { Desplegable } from "@/components/Desplegable";
 import { cantidad, dinero, LIMITES, RUBROS, type Material } from "@/lib/refacciones";
+import { CATEGORIAS, CON_RENDER } from "@/lib/planAnual";
 
-const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "PZA", costo_unitario: null, minimo: null, maximo: null, categoria: null, ubicacion: null, activo: true, rubro: null, para_equipos: null };
+const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "PZA", costo_unitario: null, minimo: null, maximo: null, categoria: null, ubicacion: null, activo: true, rubro: null, para_equipos: null, tipo_equipo: null, componente: null };
 const MAX_FILAS = 300;
 
 /** Catálogo de materiales: lista, alta y edición (en una ventana) y baja/reactivación. `editable` = quien puede escribir. */
@@ -149,6 +150,18 @@ export function TablaMateriales({ todos, fabricantes, editable, q, abrirNuevo, e
               <Desplegable id="mat-fabricante" name="para_equipos" defaultValue={editando.para_equipos ?? ""} placeholder="Todos los equipos" buscar
                 opciones={[{ valor: "", etiqueta: "Todos los equipos" }, ...fabricantes.map((f) => ({ valor: f, etiqueta: f }))]} />
               <span className="mt-1 block text-[13px] text-suave">Al sacarla solo se ofrecen los equipos de ese fabricante.</span>
+            </div>
+            <div>
+              <label htmlFor="mat-tipo" className="etiqueta">Tipo de equipo (opcional)</label>
+              <Desplegable id="mat-tipo" name="tipo_equipo" defaultValue={editando.tipo_equipo ?? ""} placeholder="Todos los tipos" buscar
+                opciones={[{ valor: "", etiqueta: "Todos los tipos" }, ...[...CON_RENDER].map((k) => ({ valor: k, etiqueta: CATEGORIAS[k] }))]} />
+              <span className="mt-1 block text-[13px] text-suave">Al sacarla solo se ofrecen los equipos de ese tipo (Andén, Montacargas…).</span>
+            </div>
+            <div>
+              <label htmlFor="mat-componente" className="etiqueta">Componente (opcional)</label>
+              <input id="mat-componente" name="componente" defaultValue={editando.componente ?? ""} maxLength={80} className="campo"
+                placeholder="Rampa niveladora, gancho de retención…" />
+              <span className="mt-1 block text-[13px] text-suave">Reparte el gasto de refacciones dentro del equipo.</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block"><span className="etiqueta">Unidad</span>

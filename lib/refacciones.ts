@@ -64,6 +64,10 @@ export interface Material {
   rubro: string | null;
   /** Fabricante al que aplica la refacción: la salida ofrece solo sus equipos. */
   para_equipos: string | null;
+  /** Tipo de equipo (clave de categoría, p. ej. "anden") al que aplica; la salida ofrece solo equipos de ese tipo. */
+  tipo_equipo: string | null;
+  /** Parte del equipo a la que va (rampa niveladora, gancho de retención…): reparte el gasto dentro del equipo. */
+  componente: string | null;
 }
 
 /** Fila de la vista v_existencias: un material en una bodega (planta). */

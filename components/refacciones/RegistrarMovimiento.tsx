@@ -14,6 +14,8 @@ export type MaterialOpcion = {
   rubro?: string | null;
   /** Fabricante al que aplica la refacción: la lista de equipos se acota a él. */
   paraEquipos?: string | null;
+  tipoEquipo?: string | null;
+  componente?: string | null;
 };
 
 const cifra = (n: number) => new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(n);
@@ -33,7 +35,7 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
   motivo: string | null;
   materiales: MaterialOpcion[];
   ordenes: { id: string; folio: string; equipo: string | null }[];
-  equipos: { id: string; nombre: string; sap: string | null; fabricante: string | null }[];
+  equipos: { id: string; nombre: string; sap: string | null; fabricante: string | null; categoria: string | null }[];
   /** Transacciones: el tipo ya viene elegido y la ventana la abre una tarjeta de afuera. "conteo" = ajuste por conteo físico. */
   tipoFijo?: string;
   abiertoFuera?: boolean;
@@ -68,8 +70,9 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
   // Con fabricante en el material, solo sus equipos; si ninguno coincide se ofrecen todos (no dejar la salida sin salida).
   const equiposOpc = useMemo(() => {
     const f = elegido?.paraEquipos?.trim().toLowerCase();
-    const de = f ? equipos.filter((x) => (x.fabricante ?? "").toLowerCase() === f) : [];
-    return de.length ? de : equipos;
+    const t = elegido?.tipoEquipo?.trim();
+    const de = equipos.filter((x) => (!f || (x.fabricante ?? "").toLowerCase() === f) && (!t || x.categoria === t));
+    return (f || t) && de.length ? de : equipos;
   }, [equipos, elegido]);
   const unidad = elegido?.unidad ?? "";
   const hay = elegido?.existencia ?? 0;
@@ -207,7 +210,7 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
                       : [{ valor: "", etiqueta: "Sin equipo" }, ...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined }))]} />
                   {tipo === "salida" && (
                     <span className="mt-1 block text-[13px] text-suave">
-                      {elegido?.paraEquipos ? `Equipos ${elegido.paraEquipos}. ` : ""}Así se sabe cuánto se gasta por equipo.
+                      {elegido?.paraEquipos ? `Equipos ${elegido.paraEquipos}. ` : ""}{elegido?.componente ? `Componente: ${elegido.componente}. ` : ""}Así se sabe cuánto se gasta por equipo.
                     </span>
                   )}
                 </div>

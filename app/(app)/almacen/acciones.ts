@@ -7,6 +7,7 @@ import { ROLES_ALMACEN } from "@/lib/catalogos";
 import { esUuid } from "@/lib/filtros";
 import { esDestinoSalida, esRubro, esTipoMovimiento, leerNumero, LIMITES, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
 import type { CargaGlobal } from "@/lib/inventarioGlobal";
+import { CON_RENDER, type Categoria } from "@/lib/planAnual";
 
 const AVISO_MIGRACION = "El almacén de refacciones se activa al aplicar la migración.";
 
@@ -118,7 +119,11 @@ export async function guardarMaterial(entrada: Record<string, string>): Promise<
   // Rubro y fabricante al que aplica: no pasan por la carga masiva, se guardan aparte (vacío = sin clasificar).
   const rubro = texto(entrada.rubro, 20);
   if (rubro && !esRubro(rubro)) return { ok: false, mensaje: "Rubro inválido." };
-  const { error: e2 } = await supabase.from("materiales").update({ rubro: rubro || null, para_equipos: nulo(texto(entrada.para_equipos, 80)) })
+  const tipo = texto(entrada.tipo_equipo, 40);
+  if (tipo && !CON_RENDER.has(tipo as Categoria)) return { ok: false, mensaje: "Tipo de equipo inválido." };
+  const { error: e2 } = await supabase.from("materiales").update({
+    rubro: rubro || null, para_equipos: nulo(texto(entrada.para_equipos, 80)), tipo_equipo: tipo || null, componente: nulo(texto(entrada.componente, 80)),
+  })
     .eq("clave", fila.clave);
   if (e2) return { ok: false, mensaje: traducir(e2.message) };
   revalidatePath("/almacen", "layout");

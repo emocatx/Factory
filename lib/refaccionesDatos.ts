@@ -16,7 +16,7 @@ export const LIMITE_MOVIMIENTOS = 200;
 
 const COLUMNAS_EXISTENCIA =
   "id_bodega, id_almacen, nombre_almacen, id_material, clave, descripcion, unidad, categoria, ubicacion, existencia, minimo, maximo, costo_unitario, valor, bajo_minimo";
-const COLUMNAS_MATERIAL = "id_material, clave, descripcion, unidad, costo_unitario, minimo, maximo, categoria, ubicacion, activo, rubro, para_equipos";
+const COLUMNAS_MATERIAL = "id_material, clave, descripcion, unidad, costo_unitario, minimo, maximo, categoria, ubicacion, activo, rubro, para_equipos, tipo_equipo, componente";
 
 /**
  * Existencias por material de una planta (o de todas si no se elige: consolidado por bodega).
@@ -122,8 +122,8 @@ export async function destinosDe(almacen: string) {
   if (!esUuid(almacen)) return { ordenes: [], equipos: [] };
   const supabase = await createClient();
   const [e, o] = await Promise.all([
-    todasLasPaginas<{ id_equipo: string; nombre_equipo: string; sap_id: string | null; fabricante: string | null }>((d, h) =>
-      supabase.from("equipos").select("id_equipo, nombre_equipo, sap_id, fabricante").eq("id_almacen", almacen).neq("estatus", "baja")
+    todasLasPaginas<{ id_equipo: string; nombre_equipo: string; sap_id: string | null; fabricante: string | null; categoria: string | null }>((d, h) =>
+      supabase.from("equipos").select("id_equipo, nombre_equipo, sap_id, fabricante, categoria").eq("id_almacen", almacen).neq("estatus", "baja")
         .order("nombre_equipo").order("id_equipo").range(d, h)),
     supabase.from("ordenes_mantenimiento").select("id_orden, folio_ticket, id_equipo, id_almacen")
       .in("estatus_orden", ESTADOS_ABIERTOS).order("folio_ticket", { ascending: false }).limit(500),
@@ -134,7 +134,7 @@ export async function destinosDe(almacen: string) {
   const ordenes = ((o.data ?? []) as { id_orden: string; folio_ticket: string; id_equipo: string | null; id_almacen: string | null }[])
     .filter((x) => x.id_almacen === almacen || (x.id_equipo && delaPlanta.has(x.id_equipo)))
     .map((x) => ({ id: x.id_orden, folio: x.folio_ticket, equipo: x.id_equipo ? nombre.get(x.id_equipo) ?? null : null }));
-  return { ordenes, equipos: equipos.map((x) => ({ id: x.id_equipo, nombre: x.nombre_equipo, sap: x.sap_id, fabricante: x.fabricante })) };
+  return { ordenes, equipos: equipos.map((x) => ({ id: x.id_equipo, nombre: x.nombre_equipo, sap: x.sap_id, fabricante: x.fabricante, categoria: x.categoria })) };
 }
 
 
