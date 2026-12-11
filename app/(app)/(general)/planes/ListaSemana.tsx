@@ -6,6 +6,7 @@ import { Desplegable, type Opcion } from "@/components/Desplegable";
 import { sumarDias } from "@/lib/planes";
 import { ETIQUETA_ESTATUS, MAX_MOTIVO, rangoSemana, semanaDe, type EstatusPrograma, type FilaLista } from "@/lib/programa";
 import { asignarPrograma, cambiarEstatusPrograma } from "./accionesPrograma";
+import { CampoFecha } from "@/components/CampoFecha";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -189,8 +190,8 @@ export function ListaSemana({ id, filas, desde, agrupar = "dia", hoy, yo, editor
               {(modo === "completar" || modo === "reprogramar") && (
                 <label className="w-full sm:w-auto">
                   <span className="etiqueta">{modo === "completar" ? "Fecha realizada" : "Nueva fecha"}</span>
-                  <input type="date" required className="campo min-h-11" value={fecha} onChange={(e) => setFecha(e.target.value)}
-                    min={limites[modo].min} max={limites[modo].max} aria-describedby={`${id}-limite`} />
+                  <CampoFecha required compacto value={fecha} onChange={setFecha}
+                    min={limites[modo].min} max={limites[modo].max} describedBy={`${id}-limite`} />
                   <span id={`${id}-limite`} className="mt-1 block text-[12px] text-suave">
                     {modo === "completar" ? `Del ${corta(limites.completar.min)} a hoy` : `De hoy al ${corta(limites.reprogramar.max)} ${limites.reprogramar.max.slice(0, 4)}`}
                   </span>

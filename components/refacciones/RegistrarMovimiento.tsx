@@ -8,6 +8,7 @@ import { registrarMovimiento } from "@/app/(app)/almacen/acciones";
 import { leerNumero, LIMITES, RUBROS, TIPOS_REGISTRABLES } from "@/lib/refacciones";
 import { hoyMx } from "@/lib/planes";
 import { restarDias } from "@/lib/planAnual";
+import { CampoFecha } from "@/components/CampoFecha";
 
 /** `existencia`: lo que hay en la planta del formulario (sin dato = 0, el material aún no se mueve ahí). */
 export type MaterialOpcion = {
@@ -230,7 +231,7 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
           {!conteo && tipo !== "ajuste" && (
             <label className="block">
               <span className="etiqueta">Fecha del movimiento</span>
-              <input type="date" name="fecha" defaultValue={hoy} min={restarDias(hoy, 30)} max={hoy} className="campo" />
+              <CampoFecha name="fecha" defaultValue={hoy} min={restarDias(hoy, 30)} max={hoy} required />
               <span className="mt-1 block text-[13px] text-suave">Cámbiala solo si ya ocurrió: hasta 30 días atrás.</span>
             </label>
           )}

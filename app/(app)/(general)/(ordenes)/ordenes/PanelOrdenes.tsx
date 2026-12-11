@@ -9,6 +9,7 @@ import { ETAPAS_COMPRA, etiquetaEtapa, MONTO_SOLPED_MANUAL, resumenCompra } from
 import { Aviso, ChipEstado, ChipPrioridad, Vacio } from "@/components/ui";
 import type { Modo, OrdenDetalle, Origen, Prioridad, Rol } from "@/lib/tipos";
 import { actualizarCompraOrden, asignarOrden, cancelarOrden, concluirOrden, iniciarOrden, type Resultado } from "../../acciones";
+import { CampoFecha } from "@/components/CampoFecha";
 
 type Props = {
   ordenes: OrdenDetalle[];
@@ -341,7 +342,7 @@ function FormCompra({ o, pend, res, onEnviar, onCancelar }: {
           <input className="campo tabular-nums" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} maxLength={14}
             aria-invalid={!!errorDe(res, "monto")} /></label>
         <label className="block"><span className="etiqueta">Entrega comprometida</span>
-          <input type="date" className="campo" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+          <CampoFecha value={fecha} onChange={setFecha} /></label>
       </div>
       {grande && <p className="text-[13px] text-suave">Arriba de $150,000 se libera con SolPed manual (presidencia).</p>}
       <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[15px]">

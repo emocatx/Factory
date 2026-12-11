@@ -8,6 +8,7 @@ import { frecuencia, TIPOS_PLAN } from "@/lib/planes";
 import { refEquipo } from "@/lib/equipos";
 import type { Almacen, PlanMantenimiento, TipoPlan } from "@/lib/tipos";
 import { asignarPlan, crearPlan, quitarPlan } from "./acciones";
+import { CampoFecha } from "@/components/CampoFecha";
 
 type EquipoLigero = { id: string; nombre: string; sap: string | null; serie: string | null; id_almacen: string };
 type Res = { ok: boolean; mensaje: string } | null;
@@ -144,7 +145,7 @@ export function PanelPlanes({ planes, equipos, almacenes, asignados, almacenInic
             <div className="mt-4 flex flex-wrap items-end gap-3">
               <label>
                 <span className="etiqueta">Último servicio (opcional)</span>
-                <input type="date" className="campo min-h-11" value={ultimo} onChange={(e) => setUltimo(e.target.value)} />
+                <CampoFecha compacto value={ultimo} onChange={setUltimo} />
               </label>
               <button type="button" className="btn-primario" disabled={pend || !sel.size}
                 onClick={() => correr(() => asignarPlan(plan, [...sel], ultimo), () => setSel(new Set()))}>
