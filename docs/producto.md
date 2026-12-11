@@ -405,9 +405,22 @@ patineta, batería, cargador, cambiador de baterías, diablo, restregadora y pla
 | Obligatorio | Opcional |
 |---|---|
 | Una fila de encabezados con **N°** y **DENOMINACIÓN** | Hoja llamada `CABLOMTO-F01-I41` (si no, se toma la primera que se reconozca) |
-| Columna **ALMACEN** a la izquierda (en esa fila o arriba; sin título se toma la columna con texto) | **LANZAMIENTOS** y **TIEMPO POR FRECUENCIA (H)** |
+| **Almacén**: columna ALMACEN a la izquierda (en esa fila o arriba; sin título se toma la columna con texto) **o** un solo almacén en el encabezado (`ALMACÉN: CDN2`) | **LANZAMIENTOS** y **TIEMPO POR FRECUENCIA (H)** |
 | Bloque **PLAN DE MANTENIMIENTO** con la fila de frecuencias **1M · 2M · 3M · 4M · 6M · 12M** | Calendario a la derecha de **NÚMERO DE SEMANA** con celdas `DD MMM AA 4M` |
 | Una fila por activo | Columnas extra (célula, mercado…): se ignoran |
+
+Cuarto archivo (Móviles CDN 2, programa 2027, 2026-12-10): el almacén viene una sola vez en el encabezado
+(`ALMACÉN: CDN2`) y el lector lo toma; las filas que empiezan con `*` (notas al pie) se ignoran. 707 activos (452
+equipos y 255 servicios), 39 planes y 2,328 fechas, que coinciden semana por semana con la fila de totales del
+archivo. Reglas que decidió el cliente y el lector aplica:
+- **Sin código de plan en SAP:** la frecuencia sale de los lanzamientos o, si no, de lo que dicen sus fechas
+  (58 activos, todos anuales el 1 de diciembre); quedan como aviso "frecuencia inferida" para revisar.
+- **Una fecha con varias frecuencias** (`2M-6M-12M`) es **una sola visita** y cuenta para la mayor.
+- **Todo lo que es equipo se dibuja** (render): además de las categorías de móviles, Pallet Runner, Tractor de arrastre,
+  Intercambiador de tarimas, Elevador e Hidroneumático. Lo que es revisión o reparación de muros, pisos, oficinas o
+  andenes es servicio de inmueble y no se dibuja.
+- `LI160` se lee como `LI 160` (como ya está en la base). Un SAP que cambia de almacén en el archivo es un traslado
+  y se aplica (SAP 22840, de CDN 3 a CDN 2).
 
 **Carga** (`cargar_programa_anual`, migración `20261028000003`): todo en una transacción, con los permisos del
 admin que la hace, y repetible sin duplicar.
@@ -646,3 +659,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-10 | El destino de una salida lo manda el material, no el formulario: cada material trae un **rubro** (Refacción de equipo, EPP, Limpieza, Mantenimiento de inmueble, Oficina y papelería) que edita el almacenista en la ficha, y opcionalmente el fabricante al que aplica. Una refacción de equipo pide el equipo (solo los del fabricante, más "Sin equipo (taller)"); EPP, limpieza, inmueble y oficina no piden equipo y su gasto sale por rubro en "Para qué se usó". Los materiales de Equipos Móviles, Limpieza y EPP arrancan con su rubro; Inmuebles, Servicios Críticos y Dorsal quedan sin clasificar hasta que el almacenista los revise, y después se retira la categoría de texto. Sustituye a la lista de destinos del formulario del mismo día. Pendiente: aplicar `20261210000002_rubro_del_material.sql` (con OK) y columna de rubro en la carga de Excel |
 | 2026-12-10 | Proceso de órdenes correctivas (borrador): decide el técnico/supervisor; autorización por SolPed manual en SAP; Factory registra número de SolPed y orden de compra; Compras solo recibe correo; se permite saltar pasos y dejarlo anotado |
 | 2026-12-10 | Seguimiento del preventivo en campo: iniciar y terminar desde el QR del equipo; un mantenimiento lo hacen de 2 a 4 personas y cualquiera de ellas lo cierra anotando a las demás (el técnico debe estar entre ellas); horas por persona de inicio a fin (`v_programa_horas`); alerta "Hoy toca" en el Resumen. Migración `20261210000003` escrita y probada con rollback, sin aplicar. Simulación del programa CDN2 2027 (707 activos: 451 equipos y 256 servicios; 670 nuevos y 37 existentes por SAP; 35 planes; 2,386 fechas del 6 de enero al 1 de diciembre de 2027): el importador no lee el archivo original porque el almacén viene solo en el encabezado, y 58 activos no traen frecuencia |
+| 2026-12-10 | Programa CDN2 2027 se lee tal cual viene: almacén del encabezado, filas con asterisco ignoradas, frecuencia tomada de lanzamientos o fechas cuando no hay código de plan, y una fecha con varias frecuencias cuenta como una sola visita (la mayor); categorías nuevas con render (Pallet Runner, Tractor, Intercambiador de tarimas, Elevador, Hidroneumático); `LI160` pasa a `LI 160` |

@@ -13,9 +13,10 @@ export const NOMBRE_FRECUENCIA: Record<Frecuencia, string> = {
 };
 
 export const CATEGORIAS = {
-  montacargas: "Montacargas", transpaleta: "Transpaleta", patineta: "Patineta", bateria: "Batería", cargador: "Cargador",
+  montacargas: "Montacargas", palletrunner: "Pallet Runner", tractor: "Tractor de arrastre", intercambiador: "Intercambiador de tarimas", elevador: "Elevador",
+  transpaleta: "Transpaleta", patineta: "Patineta", bateria: "Batería", cargador: "Cargador",
   cambiador: "Cambiador de baterías", diablo: "Diablo de carga", plataforma: "Plataforma o apilador", restregadora: "Restregadora o barredora",
-  climatizacion: "Climatización", refrigeracion: "Refrigeración", compresor: "Compresor", osmosis: "Ósmosis", carcamo: "Cárcamo", louver: "Louver", extractor: "Extractor", inyector: "Inyector", racks: "Racks", anden: "Andén", cortina: "Cortina o portón",
+  climatizacion: "Climatización", refrigeracion: "Refrigeración", compresor: "Compresor", osmosis: "Ósmosis", carcamo: "Cárcamo", hidroneumatico: "Hidroneumático", louver: "Louver", extractor: "Extractor", inyector: "Inyector", racks: "Racks", anden: "Andén", cortina: "Cortina o portón",
   puerta: "Puertas y salidas", taller: "Taller", vestidor: "Vestidores", bano: "Baños", comedor: "Comedor", oficina: "Oficinas",
   area: "Áreas operativas", estructura: "Muros y pisos", balizamiento: "Balizamiento", electrico: "Instalación eléctrica",
   hidraulico: "Instalación hidráulica", exterior: "Exterior y cubierta", jardineria: "Jardinería",
@@ -24,8 +25,8 @@ export const CATEGORIAS = {
 export type Categoria = keyof typeof CATEGORIAS;
 
 /** Categorías que son un objeto en la nave (se dibujan en 3D); las demás son áreas o actividades. */
-export const CON_RENDER = new Set<Categoria>(["montacargas", "transpaleta", "patineta", "bateria", "cargador", "cambiador", "diablo", "plataforma", "restregadora",
-  "climatizacion", "refrigeracion", "compresor", "osmosis", "carcamo", "louver", "extractor", "inyector", "racks", "anden", "cortina", "puerta", "electrico"]);
+export const CON_RENDER = new Set<Categoria>(["montacargas", "palletrunner", "tractor", "intercambiador", "elevador", "transpaleta", "patineta", "bateria", "cargador", "cambiador", "diablo", "plataforma", "restregadora",
+  "climatizacion", "refrigeracion", "compresor", "osmosis", "carcamo", "hidroneumatico", "louver", "extractor", "inyector", "racks", "anden", "cortina", "puerta", "electrico"]);
 
 /**
  * Una actividad, no un equipo: "Revisión y reparación andén CDNL 203", "Resane y pintura andén CDNF 03". Es otra fila
@@ -40,17 +41,19 @@ const AREAS = new Set<Categoria>(["taller", "vestidor", "bano", "comedor", "ofic
 // andén…") no toman la categoría del equipo que nombran: van a pintura, limpieza o servicios generales.
 // Los equipos móviles van al inicio y anclados al principio del nombre ("Cargador LI…", no "Área de cargadores").
 const REGLAS: [Categoria, RegExp][] = [
-  ["montacargas", /^montacarga/], ["transpaleta", /^(transpaleta|patin\b)/], ["patineta", /^patineta/],
+  ["montacargas", /^montacarga/], ["palletrunner", /^pallet ?runner/], ["tractor", /^tractor/], ["intercambiador", /^intercambiador de tarima/], ["elevador", /^elevador/],
+  ["transpaleta", /^(transpaleta|patin\b)/], ["patineta", /^patineta/],
   ["cambiador", /^(inter)?cambiador de bateria/], ["bateria", /^bateria/], ["cargador", /^cargador\b/], ["diablo", /^diablo/], ["plataforma", /^(plataforma|apilador)/],
   ["restregadora", /^(restregadora|barredora|lavadora de piso)/],
-  ["osmosis", /osmosis|cloracion/], ["carcamo", /carcamo/],
+  ["electrico", /^tabl\w*ro/], // un tablero es eléctrico aunque nombre al equipo que alimenta ("Tablero eléctrico extractores")
+  ["osmosis", /osmosis|cloracion/], ["carcamo", /carcamo/], ["hidroneumatico", /hidroneumatico/],
   ["climatizacion", /mini ?splits?|cass?ett?e|casette|\buma\b|hvac|condensador|aire acondicionado|chiller|fan ?coil|paquete de aire|unidad paquete|adiabatico/],
   ["refrigeracion", /congela|refrigera|camara fria|mesa fria|cuarto frio|enfriador|antecamara|precamara|multipack/],
   ["compresor", /compresor/],
   ["louver", /louver/], ["extractor", /extractor/], ["inyector", /inyector/], ["racks", /\brack|proteccion/], ["anden", /\banden/],
   ["cortina", /cortina|porton/], ["puerta", /puerta|salida/], ["taller", /taller/], ["vestidor", /vestidor|lock/],
   ["bano", /\bbano|sanitari|mingitorio/], ["comedor", /comedor|cocineta/],
-  ["oficina", /oficina|lobby|looby|sala de|archivo|recepcion|\bsite\b|sistemas|mobiliario/],
+  ["oficina", /oficina|lobby|looby|sala de|archivo|recepcion|\bsite\b|sistemas|mobiliario|relaciones laborales|pasillo administrativo/],
   ["area", /area tecnica|area de|seguridad patrimonial|modulo|mesa de control|sala friso|segregacion|volteador|dorsal|mezzanine|cargadores|caseta|almacen de/],
   ["estructura", /muro|junta|grieta|losa|loza|\bpiso/],
   ["balizamiento", /baliza|senal/], ["electrico", /electric|lum+inaria|tierras|centro de carga|regulador|planta de emergencia|tabl\w*ro|tra[ns]{1,3}formador|\bups\b|subestacion|pl\w*ta (de )?emergencia|planta electrica|qdlogic|alumbrado|iluminacion|capacitores/],
@@ -104,7 +107,7 @@ export type FichaArchivo = { almacen: string; activos: number; andenes: number; 
 export type PlanPropuesto = { nombre: string; categoria: Categoria; frecuencia: Frecuencia; cada_dias: number; activos: number; codigos: string[]; tareas?: string };
 export type TipoProblema =
   | "sin-sap" | "sap-repetido" | "sin-frecuencia" | "frecuencia-desconocida" | "fecha-invalida" | "fila-incompleta"
-  | "fechas-corregidas" | "fechas-fuera" | "fecha-otra-columna" | "sin-fechas" | "frecuencia-no-cuadra" | "sin-pasillos" | "sin-andenes";
+  | "frecuencia-inferida" | "fechas-corregidas" | "fechas-fuera" | "fecha-otra-columna" | "sin-fechas" | "frecuencia-no-cuadra" | "sin-pasillos" | "sin-andenes";
 /** Una fila del archivo detrás de un problema, para mostrarla en la lista desplegable del aviso. */
 export type FilaProblema = { fila: number; almacen: string; denominacion: string; detalle: string };
 /**
@@ -156,10 +159,23 @@ function columnas(tabla: Celda[][]) {
       if (muestra.length && conTexto >= muestra.length * 0.8) alm = i;
     }
   }
+  // un solo almacén para todo el archivo: "ALMACÉN: CDN2" en las filas de arriba (el valor va unas columnas a la derecha)
+  let almFijo = "";
+  if (alm < 0) {
+    for (let r = 0; r <= fEnc && !almFijo; r++) {
+      const fila = tabla[r] ?? [];
+      const i = fila.findIndex((c) => /^(almacen|planta):?$/.test(normalizar(c)));
+      if (i < 0) continue;
+      for (let k = i + 1; k < Math.min(fila.length, i + 8) && !almFijo; k++) {
+        const v = String(fila[k] ?? "").replace(/\s+/g, " ").trim().toUpperCase();
+        if (v && /[A-Z0-9]/.test(v) && !/:$/.test(v)) almFijo = v;
+      }
+    }
+  }
   // calendario: las columnas a la derecha de "NÚMERO DE SEMANA"
   let semanas = -1, fSem = -1;
   for (let r = 0; r <= fEnc && semanas < 0; r++) { semanas = tabla[r].findIndex((c) => /^numero de semana/.test(normalizar(c))); if (semanas >= 0) fSem = r; }
-  return { fEnc, den, num, alm, semanas, fSem, plan: frec(gPlan, gLanz), lanz: frec(gLanz, gTiempo), tiempo: frec(gTiempo, gTiempo + 6) };
+  return { fEnc, den, num, alm, almFijo, semanas, fSem, plan: frec(gPlan, gLanz), lanz: frec(gLanz, gTiempo), tiempo: frec(gTiempo, gTiempo + 6) };
 }
 
 /** "AÑO: 2026" en las filas de arriba del encabezado (el valor va unas columnas a la derecha). */
@@ -257,14 +273,17 @@ const HOLGURA_SEMANAS = 0;
 export function leerPlanAnual(tabla: Celda[][], hoja = ""): Lectura | null {
   const c = columnas(tabla);
   // el formato se reconoce por el bloque "PLAN DE MANTENIMIENTO" con sus columnas 1M…12M (una tabla plana no lo trae)
-  if (!c || c.den < 0 || c.alm < 0 || !Object.keys(c.plan).length) return null;
+  if (!c || c.den < 0 || (c.alm < 0 && !c.almFijo) || !Object.keys(c.plan).length) return null;
   type Leida = { col: number; texto: string; fecha: string; frecuencias: Frecuencia[] };
   const leidos: { a: Activo; fechas: Leida[] }[] = [];
+  const inferidas: FilaProblema[] = [];
   for (let i = c.fEnc + 1; i < tabla.length; i++) {
     const r = tabla[i];
-    const denominacion = String(r[c.den] ?? "").replace(/\s+/g, " ").trim();
-    const almacen = String(r[c.alm] ?? "").replace(/\s+/g, " ").trim().toUpperCase();
-    if (!denominacion || !almacen) continue;
+    // "LI160" y "LI 160" son el mismo montacargas: se escribe con espacio, como ya está en la base
+    const denominacion = String(r[c.den] ?? "").replace(/\s+/g, " ").trim().replace(/\bLI(\d+)\b/g, "LI $1");
+    const almacen = c.alm >= 0 ? String(r[c.alm] ?? "").replace(/\s+/g, " ").trim().toUpperCase() : c.almFijo;
+    // las notas al pie del formato empiezan con asterisco ("* Este formato se resguarda…")
+    if (!denominacion || !almacen || denominacion.startsWith("*")) continue;
     const sap = String(r[c.num] ?? "").trim();
     const planes: Partial<Record<Frecuencia, string>> = {};
     for (const f of FRECUENCIAS) {
@@ -281,10 +300,19 @@ export function leerPlanAnual(tabla: Celda[][], hoja = ""): Lectura | null {
       const p = fechaProgramada(r[k]);
       if (p) fechas.push({ col: k, texto: r[k] instanceof Date ? fechaTexto(p.fecha) : String(r[k]).replace(/\s+/g, " ").trim(), ...p });
     }
+    // Sin código de plan en SAP, la frecuencia sale de los lanzamientos (la columna con un número) o, si no, de lo que
+    // dicen sus fechas ("01 DIC 27 12M"): así el activo no se queda sin plan.
+    let frecuencias = FRECUENCIAS.filter((f) => planes[f]);
+    if (!frecuencias.length) {
+      const porLanz = FRECUENCIAS.filter((f) => c.lanz[f] !== undefined && Number(r[c.lanz[f]!]) > 0);
+      const porFechas = FRECUENCIAS.filter((f) => fechas.some((x) => x.frecuencias.includes(f)));
+      frecuencias = porLanz.length ? porLanz : porFechas;
+      if (frecuencias.length) inferidas.push({ fila: i + 1, almacen, denominacion, detalle: `${frecuencias.join(", ")} (${porLanz.length ? "de sus lanzamientos" : "de sus fechas"})` });
+    }
     leidos.push({
       a: {
         fila: i + 1, almacen, sap, sinSap: !/^\d{4,}$/.test(sap), denominacion, categoria: categoriaDe(denominacion),
-        frecuencias: FRECUENCIAS.filter((f) => planes[f]), planes, lanzamientos: suma(c.lanz), horas: suma(c.tiempo), programadas: [],
+        frecuencias, planes, lanzamientos: suma(c.lanz), horas: suma(c.tiempo), programadas: [],
       },
       fechas,
     });
@@ -330,6 +358,10 @@ export function leerPlanAnual(tabla: Celda[][], hoja = ""): Lectura | null {
   const activos = leidos.map((x) => x.a);
   const extra: Problema[] = [];
   const s = (n: number, uno = "", varios = "s") => (n === 1 ? uno : varios);
+  if (inferidas.length) extra.push({
+    tipo: "frecuencia-inferida", nivel: "info", filas: inferidas,
+    texto: `${inferidas.length} activo${s(inferidas.length)} sin código de plan en SAP: su frecuencia se tomó de sus lanzamientos o de sus fechas (revisa que sea la correcta). Entra${s(inferidas.length, "", "n")} al plan de esa frecuencia con sus fechas.`,
+  });
   if (corregidas.length) extra.push({
     tipo: "fechas-corregidas", nivel: "info", filas: corregidas,
     texto: `${corregidas.length} fecha${s(corregidas.length)} con año mal capturado corregida${s(corregidas.length)} a ${anio}: su columna es de una semana de ${anio}.`,
@@ -516,9 +548,17 @@ export function restarDias(fecha: string, dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Fechas del calendario que corresponden a esa frecuencia (si la fecha no la dice y el activo solo tiene una, es esa). */
+/**
+ * Fechas del calendario que corresponden a esa frecuencia (si la fecha no la dice y el activo solo tiene una, es esa).
+ * Una fecha con varias frecuencias ("2M-6M-12M") es una sola visita y cuenta para la mayor: la que cubre a las demás.
+ */
 function fechasDe(a: Activo, f: Frecuencia) {
-  return a.programadas.filter((p) => p.frecuencias.includes(f) || (!p.frecuencias.length && a.frecuencias.length === 1)).map((p) => p.fecha);
+  return a.programadas.filter((p) => {
+    if (!p.frecuencias.length) return a.frecuencias.length === 1;
+    const propias = p.frecuencias.filter((g) => a.frecuencias.includes(g));
+    const mayor = (propias.length ? propias : p.frecuencias).reduce((x, y) => (DIAS_FRECUENCIA[y] > DIAS_FRECUENCIA[x] ? y : x));
+    return mayor === f;
+  }).map((p) => p.fecha);
 }
 
 /** Próxima fecha programada del activo a partir de hoy (cualquier frecuencia). */
