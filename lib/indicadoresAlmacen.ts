@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "./supabase/server";
 import { todasLasPaginas } from "./datos";
 import { esUuid } from "./filtros";
+import { DESTINOS_SALIDA } from "./refacciones";
 
 /**
  * Indicadores de inventario de una planta, calculados de sus movimientos (12 meses) y sus existencias de hoy.
@@ -18,7 +19,7 @@ export const esPeriodo = (v: unknown): v is Periodo => PERIODOS.some((p) => p.v 
 
 type Mov = {
   id: string; id_material: string; tipo: string; cantidad: number; costo_unitario: number | null;
-  id_orden: string | null; id_equipo: string | null; nota: string | null; fecha: string;
+  id_orden: string | null; id_equipo: string | null; nota: string | null; destino: string | null; fecha: string;
 };
 type Exis = {
   id_material: string; clave: string; descripcion: string; unidad: string; categoria: string | null;
@@ -69,7 +70,7 @@ export async function indicadoresInventario(almacen: string, periodo: Periodo, z
   const ids = (bod ?? []).map((b) => b.id_bodega as string);
   const [mov, exis] = await Promise.all([
     ids.length ? todasLasPaginas<Mov>((d, h) => supabase.from("movimientos_refaccion")
-      .select("id, id_material, tipo, cantidad, costo_unitario, id_orden, id_equipo, nota, fecha")
+      .select("id, id_material, tipo, cantidad, costo_unitario, id_orden, id_equipo, nota, destino, fecha")
       .in("id_bodega", ids).gte("fecha", desdeLectura + "T00:00:00Z").order("fecha").order("id").range(d, h))
       : Promise.resolve({ data: [] as Mov[], error: null }),
     todasLasPaginas<Exis>((d, h) => supabase.from("v_existencias")
@@ -89,7 +90,8 @@ export async function indicadoresInventario(almacen: string, periodo: Periodo, z
   const porMaterial = new Map<string, { piezas: number; salidas: number; importe: number }>();
   const consumo90 = new Map<string, number>();
   const ultimaSalida = new Map<string, string>();
-  const destino = { orden: 0, equipo: 0, general: 0, sinDato: 0 };
+  // orden, equipo y sinDato, más una clave por cada destino de DESTINOS_SALIDA (epp, limpieza, inmueble, oficina, instalaciones, general).
+  const destino: Record<string, number> = { orden: 0, equipo: 0, sinDato: 0, ...Object.fromEntries(DESTINOS_SALIDA.map((d) => [d.valor, 0])) };
   const semana = DIAS_SEMANA.map((t) => ({ etiqueta: t, salidas: 0, importe: 0 }));
   const porEquipo = new Map<string, { importe: number; salidas: number }>();
   const inicio12 = restar(hoy, 364).slice(0, 7);
@@ -131,6 +133,7 @@ export async function indicadoresInventario(almacen: string, periodo: Periodo, z
       semana[l.semana].salidas += 1; semana[l.semana].importe += imp;
       if (m.id_orden) destino.orden += imp;
       else if (m.id_equipo) destino.equipo += imp;
+      else if (m.destino && m.destino in destino) destino[m.destino] += imp;
       else if ((m.nota ?? "").startsWith(USO_GENERAL)) destino.general += imp;
       else destino.sinDato += imp;
     }

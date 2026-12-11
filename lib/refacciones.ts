@@ -28,6 +28,19 @@ export const etiquetaTipo = (t: string) => TIPOS_MOVIMIENTO.find((x) => x.valor 
 /** Los que el usuario registra a mano (la existencia inicial llega por la carga de Excel). */
 export const TIPOS_REGISTRABLES = TIPOS_MOVIMIENTO.filter((t) => t.valor !== "inicial");
 
+/** A dónde va una salida que no es de un equipo ni de una orden (columna `destino` de los movimientos). */
+export const DESTINOS_SALIDA = [
+  { valor: "epp", etiqueta: "Equipo de protección personal", detalle: "Guantes, lentes, casco, chalecos" },
+  { valor: "limpieza", etiqueta: "Insumos de limpieza", detalle: "Detergentes, trapos, escobas, bolsas" },
+  { valor: "inmueble", etiqueta: "Mantenimiento de inmueble", detalle: "Pintura, plomería, electricidad del edificio" },
+  { valor: "oficina", etiqueta: "Oficina y papelería", detalle: "Papel, tintas, útiles" },
+  { valor: "instalaciones", etiqueta: "Instalaciones", detalle: "Naves, andenes, anaqueles, cercos" },
+  { valor: "general", etiqueta: "Uso general de la planta", detalle: "Taller y consumibles que no son de un equipo" },
+] as const;
+export type DestinoSalida = (typeof DESTINOS_SALIDA)[number]["valor"];
+export const esDestinoSalida = (v: unknown): v is DestinoSalida => DESTINOS_SALIDA.some((d) => d.valor === v);
+export const etiquetaDestino = (v: string) => DESTINOS_SALIDA.find((d) => d.valor === v)?.etiqueta ?? v;
+
 export interface Bodega { id_bodega: string; id_almacen: string; nombre: string; activo: boolean }
 
 export interface Material {

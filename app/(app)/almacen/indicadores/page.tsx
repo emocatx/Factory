@@ -4,7 +4,7 @@ import { Barras } from "@/components/almacen/Barras";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { contextoAlmacen, type ParamsAlmacen } from "@/lib/almacenPagina";
 import { indicadoresInventario, esPeriodo, PERIODOS, type Periodo } from "@/lib/indicadoresAlmacen";
-import { cantidad, dineroCompacto, dineroCorto } from "@/lib/refacciones";
+import { cantidad, DESTINOS_SALIDA, dineroCompacto, dineroCorto } from "@/lib/refacciones";
 import { catalogos } from "@/lib/datos";
 
 export const metadata = { title: "Indicadores del almacén" };
@@ -65,7 +65,8 @@ export default async function IndicadoresAlmacen({ searchParams }: { searchParam
   const destino = [
     { t: "Con orden de mantenimiento", v: ind.destino.orden, clase: "bg-azul" },
     { t: "A un equipo, sin orden", v: ind.destino.equipo, clase: "bg-ok" },
-    { t: "Uso general de la planta", v: ind.destino.general, clase: "bg-renta" },
+    // Destinos que no son un equipo (EPP, limpieza…): solo los que tuvieron gasto en el periodo.
+    ...DESTINOS_SALIDA.filter((d) => ind.destino[d.valor] > 0).map((d) => ({ t: d.etiqueta, v: ind.destino[d.valor], clase: "bg-renta" })),
     { t: "Sin dato (salidas anteriores al cambio)", v: ind.destino.sinDato, clase: "bg-suave" },
   ];
   const totalDestino = destino.reduce((s, d) => s + d.v, 0);

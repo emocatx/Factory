@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
 import { ROLES_ALMACEN } from "@/lib/catalogos";
 import { esUuid } from "@/lib/filtros";
-import { esTipoMovimiento, leerNumero, LIMITES, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
+import { esDestinoSalida, esTipoMovimiento, leerNumero, LIMITES, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
 import type { CargaGlobal } from "@/lib/inventarioGlobal";
 
 const AVISO_MIGRACION = "El almacén de refacciones se activa al aplicar la migración.";
@@ -59,8 +59,8 @@ function limpiarMaterial(f: Record<string, unknown>): FilaMaterial | string {
 export async function registrarMovimiento(entrada: {
   id_bodega: string; id_material: string; tipo: string; cantidad: string;
   id_orden?: string; id_equipo?: string; referencia?: string; nota?: string; persona?: string;
-  /** Salida que a propósito no es de ningún equipo (taller, consumibles). */
-  uso_general?: boolean;
+  /** Salida que a propósito no es de un equipo ni de una orden: EPP, limpieza, inmueble, oficina, instalaciones o uso general. */
+  destino?: string;
 }): Promise<ResultadoRefacciones> {
   await exigirRol(ROLES_ALMACEN);
   if (!esUuid(entrada.id_bodega)) return { ok: false, mensaje: "Elige una planta para registrar el movimiento." };
@@ -72,12 +72,13 @@ export async function registrarMovimiento(entrada: {
   if (cant < 0 && entrada.tipo !== "ajuste") return { ok: false, mensaje: "La cantidad debe ser positiva; el tipo de movimiento define si suma o resta." };
   if (entrada.id_orden && !esUuid(entrada.id_orden)) return { ok: false, mensaje: "Orden inválida." };
   if (entrada.id_equipo && !esUuid(entrada.id_equipo)) return { ok: false, mensaje: "Equipo inválido." };
-  const general = entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && entrada.uso_general === true;
-  // Toda salida dice a qué equipo va (o su orden, que trae el equipo): así se sabe el gasto en refacciones por equipo.
-  if (entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && !general) {
-    return { ok: false, mensaje: "Elige para qué equipo sale la refacción (o Uso general de la planta)." };
+  if (entrada.destino && !esDestinoSalida(entrada.destino)) return { ok: false, mensaje: "Destino inválido." };
+  const destino = entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && entrada.destino ? entrada.destino : null;
+  // Toda salida dice a dónde va: a un equipo, a su orden (que trae el equipo) o a un destino (EPP, limpieza…).
+  if (entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo && !destino) {
+    return { ok: false, mensaje: "Elige para qué equipo o destino sale el material." };
   }
-  const nota = texto(entrada.nota, LIMITES.nota) || (general ? "Uso general de la planta" : "");
+  const nota = texto(entrada.nota, LIMITES.nota);
   const persona = texto(entrada.persona, 80);
   if (entrada.tipo === "ajuste" && !nota) return { ok: false, mensaje: "Un ajuste lleva una nota con el motivo." };
 
@@ -93,6 +94,7 @@ export async function registrarMovimiento(entrada: {
     p_nota: nulo(nota),
     // La persona (quién recibe, a quién se entregó o quién devuelve) existe desde la migración de módulos.
     ...(persona ? { p_persona: persona } : {}),
+    ...(destino ? { p_destino: destino } : {}),
   });
   if (error) return { ok: false, mensaje: traducir(error.message) };
   revalidatePath("/almacen", "layout");

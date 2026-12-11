@@ -5,15 +5,15 @@ import { Desplegable } from "@/components/Desplegable";
 import { Aviso } from "@/components/ui";
 import { Dialogo } from "./Dialogo";
 import { registrarMovimiento } from "@/app/(app)/almacen/acciones";
-import { leerNumero, LIMITES, TIPOS_REGISTRABLES } from "@/lib/refacciones";
+import { DESTINOS_SALIDA, leerNumero, LIMITES, TIPOS_REGISTRABLES } from "@/lib/refacciones";
 
 /** `existencia`: lo que hay en la planta del formulario (sin dato = 0, el material aún no se mueve ahí). */
 export type MaterialOpcion = { id: string; clave: string; descripcion: string; unidad: string; existencia?: number };
 
 const cifra = (n: number) => new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(n);
 
-/** Valor del desplegable de equipo para una salida que no es de ningún equipo (se registra sin equipo, a propósito). */
-const GENERAL = "general";
+/** Prefijo del valor del desplegable para una salida que no es de un equipo sino de un destino (EPP, limpieza…). */
+const PREFIJO_DESTINO = "destino:";
 
 /**
  * Formulario de movimiento de la planta elegida: entrada, salida, devolución o conteo físico. La cantidad empieza en 1
@@ -54,6 +54,7 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
   const [pend, start] = useTransition();
   const campoCantidad = useRef<HTMLInputElement>(null);
 
+  const esDestino = equipo.startsWith(PREFIJO_DESTINO);
   const elegido = useMemo(() => materiales.find((m) => m.id === material), [materiales, material]);
   const unidad = elegido?.unidad ?? "";
   const hay = elegido?.existencia ?? 0;
@@ -90,7 +91,7 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
     start(async () => {
       const r = await registrarMovimiento({
         id_bodega: bodega.id, id_material: material, tipo, cantidad: enviada,
-        id_orden: orden, id_equipo: orden || equipo === GENERAL ? "" : equipo, uso_general: !orden && equipo === GENERAL,
+        id_orden: orden, id_equipo: orden || esDestino ? "" : equipo, destino: !orden && esDestino ? equipo.slice(PREFIJO_DESTINO.length) : "",
         referencia: String(f.get("referencia") ?? ""),
         nota: String(f.get("nota") ?? ""), persona: String(f.get("persona") ?? ""),
       });
@@ -175,18 +176,18 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
                 <Desplegable id="mov-orden" value={orden} onChange={setOrden} buscar placeholder="Sin orden"
                   opciones={[{ valor: "", etiqueta: "Sin orden" }, ...ordenes.map((o) => ({ valor: o.id, etiqueta: o.folio, detalle: o.equipo ?? undefined }))]} />
               </div>
-              {/* Con orden, el equipo es el de la orden: no se pide. En una salida sin orden el equipo es obligatorio
-                  (así se sabe cuánto se gasta en cada uno); lo que no es de un equipo se marca a propósito como uso general. */}
+              {/* Con orden, el equipo es el de la orden: no se pide. En una salida sin orden se pide el equipo o el destino
+                  (así se sabe cuánto se gasta en cada uno); lo que no es de un equipo va a un destino: EPP, limpieza, etc. */}
               {!orden && (
                 <div>
-                  <label htmlFor="mov-equipo" className="etiqueta">{tipo === "salida" ? "Equipo" : "Equipo (opcional)"}</label>
+                  <label htmlFor="mov-equipo" className="etiqueta">{tipo === "salida" ? "Equipo o destino" : "Equipo (opcional)"}</label>
                   <Desplegable id="mov-equipo" value={equipo} onChange={setEquipo} buscar required={tipo === "salida"}
-                    placeholder={tipo === "salida" ? "¿Para qué equipo sale?" : "Sin equipo"}
+                    placeholder={tipo === "salida" ? "¿Para qué equipo o destino sale?" : "Sin equipo"}
                     opciones={tipo === "salida"
-                      ? [...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined })),
-                        { valor: GENERAL, etiqueta: "Uso general de la planta", detalle: "No es de un equipo (taller, consumibles)" }]
+                      ? [...DESTINOS_SALIDA.map((d) => ({ valor: PREFIJO_DESTINO + d.valor, etiqueta: d.etiqueta, detalle: d.detalle })),
+                        ...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined }))]
                       : [{ valor: "", etiqueta: "Sin equipo" }, ...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined }))]} />
-                  {tipo === "salida" && <span className="mt-1 block text-[13px] text-suave">Así se sabe cuánto se gasta en refacciones por equipo.</span>}
+                  {tipo === "salida" && <span className="mt-1 block text-[13px] text-suave">Así se sabe cuánto se gasta por equipo y por destino.</span>}
                 </div>
               )}
             </>
