@@ -75,3 +75,22 @@ export async function cambiarEstatusPrograma(
   revalidatePath(`/planes`);
   return { ok: true, cambiados: n, mensaje: `${plural(n, "servicio", "servicios")} en «${ETIQUETA_ESTATUS[estatus]}».` };
 }
+
+/**
+ * Termina un servicio en ejecución con su equipo de trabajo (2 a 4 personas). Quien no es editor debe estar entre
+ * ellas; cualquiera de las anotadas puede cerrar. Es la única forma en que un técnico completa un servicio.
+ */
+export async function terminarServicio(id: string, personas: string[], nota = ""): Promise<Resultado> {
+  await exigirRol(["admin", "supervisor", "coordinador", "tecnico"]);
+  if (!esUuid(id)) return { ok: false, mensaje: "Servicio inválido." };
+  const unicas = [...new Set(Array.isArray(personas) ? personas : [])];
+  if (!unicas.every((x) => typeof x === "string" && esUuid(x))) return { ok: false, mensaje: "Alguna persona no es válida." };
+  if (unicas.length < 2) return { ok: false, mensaje: "Anota al menos a 2 personas que hicieron el mantenimiento." };
+  if (unicas.length > 4) return { ok: false, mensaje: "Máximo 4 personas por mantenimiento." };
+  const texto = typeof nota === "string" ? nota.trim() : "";
+  if (texto.length > MAX_MOTIVO) return { ok: false, mensaje: `La nota es demasiado larga (máximo ${MAX_MOTIVO} caracteres).` };
+  const { error } = await (await createClient()).rpc("terminar_servicio", { p_id: id, p_personas: unicas, p_nota: texto || null });
+  if (error) return { ok: false, mensaje: traducir(error) };
+  revalidatePath(`/planes`);
+  return { ok: true, cambiados: 1, mensaje: "Mantenimiento terminado y registrado." };
+}

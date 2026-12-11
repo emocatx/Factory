@@ -8,10 +8,10 @@ import { horas } from "./formato";
 
 const DIA = 86_400_000;
 
-export type Regla = "sin_asignar" | "vencidos" | "repetitiva" | "reincidente" | "sin_movimiento" | "calidad";
+export type Regla = "hoy_toca" | "sin_asignar" | "vencidos" | "repetitiva" | "reincidente" | "sin_movimiento" | "calidad";
 
 /** Orden en pantalla: lo urgente primero, luego lo que más paro evita. */
-const PRIORIDAD: Record<Regla, number> = { sin_asignar: 1, vencidos: 2, repetitiva: 3, reincidente: 4, sin_movimiento: 5, calidad: 6 };
+const PRIORIDAD: Record<Regla, number> = { hoy_toca: 0, sin_asignar: 1, vencidos: 2, repetitiva: 3, reincidente: 4, sin_movimiento: 5, calidad: 6 };
 
 /** Umbrales de cada regla. Si cambian, anótalo en docs/producto.md → Hallazgos automáticos. */
 export const UMBRALES = {
@@ -43,6 +43,9 @@ export type AbiertaH = {
 };
 export type VencidoH = { id_almacen: string | null; nombre_almacen: string | null; dias_restantes: number };
 
+/** Servicio del programa que toca hoy (abierto con fecha de hoy) o que ya está en ejecución. */
+export type HoyTocaH = { id_almacen: string | null; nombre_almacen: string | null; estatus: string };
+
 export type EntradaHallazgos = {
   ahora: number;
   /** Cómo se llama lo que se analiza: toda la empresa o el almacén elegido. */
@@ -58,6 +61,8 @@ export type EntradaHallazgos = {
   abiertas: AbiertaH[];
   /** Servicios preventivos con más de 7 días de atraso. */
   vencidos: VencidoH[];
+  /** Servicios del programa que tocan hoy o están en ejecución. */
+  hoyToca?: HoyTocaH[];
   /** Categoría de cada equipo que la tiene (llega con el programa anual). */
   categorias: Map<string, string>;
   /** Nombres de los planes. */
@@ -135,6 +140,27 @@ function sinAsignar(e: EntradaHallazgos): Hallazgo[] {
     porque: avisoImportadas(os) ?? "Mientras nadie la tome, el equipo sigue detenido.",
     accion: { texto: "Asignar", href: enlace(e, "ordenes", { estado: "pendiente" }) },
     impacto: os.length,
+  }];
+}
+
+function hoyToca(e: EntradaHallazgos): Hallazgo[] {
+  const xs = e.hoyToca ?? [];
+  const n = xs.length;
+  if (!n) return [];
+  const enCurso = xs.filter((x) => x.estatus === "en_ejecucion").length;
+  const porAlmacen = new Map<string, number>();
+  for (const x of xs) { const k = x.nombre_almacen ?? "sin planta"; porAlmacen.set(k, (porAlmacen.get(k) ?? 0) + 1); }
+  const [top, nTop] = [...porAlmacen].sort((a, b) => b[1] - a[1])[0];
+  const donde = e.almacen ? "" : porAlmacen.size === 1 ? ` en ${top}` : `; ${num(nTop)} en ${top}`;
+  const curso = enCurso ? `, ${num(enCurso)} ya en ejecución` : "";
+  return [{
+    clave: "hoy_toca",
+    regla: "hoy_toca",
+    tono: "info",
+    texto: `Hoy ${plural(n, "toca", "tocan")} ${num(n)} ${plural(n, "mantenimiento preventivo", "mantenimientos preventivos")}${donde}${curso}.`,
+    porque: "Asígnalos a quien los hace; ellos los inician y los terminan con el QR del equipo.",
+    accion: { texto: "Ver programa", href: enlace(e, "planes") },
+    impacto: n,
   }];
 }
 
@@ -268,6 +294,6 @@ function calidad(e: EntradaHallazgos, f30: FallaH[]): Hallazgo[] {
 export function calcularHallazgos(e: EntradaHallazgos): Hallazgo[] {
   const desde = e.ahora - UMBRALES.ventanaDias * DIA;
   const f30 = e.fallas.filter((f) => tiempo(f.fecha_ingreso) >= desde);
-  return [...sinAsignar(e), ...vencidos(e), ...repetitiva(e, f30), ...reincidente(e, f30), ...sinMovimiento(e), ...calidad(e, f30)]
+  return [...hoyToca(e), ...sinAsignar(e), ...vencidos(e), ...repetitiva(e, f30), ...reincidente(e, f30), ...sinMovimiento(e), ...calidad(e, f30)]
     .sort((a, b) => PRIORIDAD[a.regla] - PRIORIDAD[b.regla] || b.impacto - a.impacto);
 }

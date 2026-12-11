@@ -2,7 +2,8 @@ import "server-only";
 import { createClient } from "./supabase/server";
 import { todasLasPaginas } from "./datos";
 import { ESTADOS_ABIERTOS, puedeAsignar } from "./catalogos";
-import { calcularHallazgos, type AbiertaH, type FallaH, type Hallazgo, type VencidoH } from "./hallazgos";
+import { calcularHallazgos, type AbiertaH, type FallaH, type Hallazgo, type HoyTocaH, type VencidoH } from "./hallazgos";
+import { hoyMx } from "./planes";
 import type { Rol } from "./tipos";
 
 const COLUMNAS_FALLA = "id_orden, id_equipo, nombre_equipo, sap_id, serie, id_linea, nombre_linea, id_origen, nombre_origen, id_modo, nombre_modo, "
@@ -19,7 +20,7 @@ export async function hallazgosDe({ rol, alcance, almacen = null, de }: {
     const supabase = await createClient();
     const ahora = Date.now();
     const hace90 = new Date(ahora - 90 * 86_400_000).toISOString();
-    const [{ data: fallas }, { data: abiertas }, { data: vencidos }, { data: equipos }, { data: planes }] = await Promise.all([
+    const [{ data: fallas }, { data: abiertas }, { data: vencidos }, { data: equipos }, { data: planes }, { data: hoyToca }] = await Promise.all([
       todasLasPaginas<FallaH>((a, b) => supabase.from("v_ordenes_detalle").select(COLUMNAS_FALLA)
         .neq("estatus_orden", "cancelada").gte("fecha_ingreso", hace90).order("fecha_ingreso").order("id_orden").range(a, b)),
       todasLasPaginas<AbiertaH>((a, b) => supabase.from("ordenes_mantenimiento")
@@ -30,6 +31,9 @@ export async function hallazgosDe({ rol, alcance, almacen = null, de }: {
       todasLasPaginas<{ id_equipo: string; id_almacen: string | null; categoria: string | null }>((a, b) => supabase.from("equipos")
         .select("id_equipo, id_almacen, categoria").order("id_equipo").range(a, b)),
       supabase.from("planes_mantenimiento").select("nombre"),
+      // Lo que toca hoy en el programa (abierto con fecha de hoy) y lo que ya está en ejecución.
+      supabase.from("v_programa").select("id_almacen, nombre_almacen, estatus")
+        .or(`estatus.eq.en_ejecucion,and(fecha_programada.eq.${hoyMx()},estatus.in.(programado,asignado,reprogramado))`).limit(1000),
     ]);
 
     // Un almacén: la orden es suya si la registraron ahí o si su equipo vive ahí.
@@ -46,6 +50,7 @@ export async function hallazgosDe({ rol, alcance, almacen = null, de }: {
       fallas: fallas.filter(enAlcance),
       abiertas: abiertas.filter(enAlcance),
       vencidos: vencidos.filter((v) => !almacen || v.id_almacen === almacen),
+      hoyToca: ((hoyToca ?? []) as HoyTocaH[]).filter((x) => !almacen || x.id_almacen === almacen),
       categorias: new Map(equipos.filter((x) => x.categoria).map((x) => [x.id_equipo, x.categoria as string])),
       planes: ((planes ?? []) as { nombre: string }[]).map((p) => p.nombre),
       gestiona: puedeAsignar(rol),

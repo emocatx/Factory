@@ -2,8 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
-import { puedeAdministrar, puedeSolicitar } from "@/lib/catalogos";
+import { puedeAdministrar, puedeAsignar, puedeSolicitar } from "@/lib/catalogos";
 import { catalogos } from "@/lib/datos";
+import { hoyMx } from "@/lib/planes";
+import { responsablesPrograma } from "@/lib/programaDatos";
+import { ServicioEnCampo, type ServicioQr } from "@/components/planes/ServicioEnCampo";
 import { esCodigoEquipo } from "@/lib/qr";
 import { Aviso, ChipEquipo, Encabezado, Seccion, Vacio } from "@/components/ui";
 import type { EstatusEquipo } from "@/lib/tipos";
@@ -27,12 +30,29 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
   // La RLS decide qué equipos ve cada persona: uno de otra empresa o planta se ve igual que uno que no existe.
   if (!e) notFound();
 
-  const [cat, { data: ordenes }] = await Promise.all([
+  const [cat, { data: ordenes }, { data: servicios }, personas] = await Promise.all([
     catalogos({ equipos: false }),
     supabase.from("ordenes_mantenimiento")
       .select("id_orden, folio_ticket, estatus_orden, fecha_ingreso, descripcion_falla")
       .eq("id_equipo", e.id_equipo).order("fecha_ingreso", { ascending: false }).limit(5),
+    // Lo que toca hacer: lo que está en ejecución, lo vencido, lo de hoy y lo próximo (la RLS recorta por planta).
+    supabase.from("v_programa")
+      .select("id, plan, fecha_programada, estatus, vencido, responsable, id_responsable, iniciado_en")
+      .eq("id_equipo", e.id_equipo).in("estatus", ["programado", "asignado", "en_ejecucion", "reprogramado"])
+      .order("fecha_programada").limit(20),
+    responsablesPrograma(),
   ]);
+  const hoy = hoyMx();
+  const abiertos = servicios ?? [];
+  // Primero lo que ya está en ejecución; luego lo vencido o de hoy; si no, lo próximo.
+  const servicio = abiertos.find((s) => s.estatus === "en_ejecucion")
+    ?? abiertos.find((s) => s.fecha_programada <= hoy) ?? abiertos[0] ?? null;
+  const toca: "hoy" | "vencido" | "proximo" = !servicio ? "proximo"
+    : servicio.fecha_programada === hoy || servicio.estatus === "en_ejecucion" ? "hoy"
+    : servicio.fecha_programada < hoy ? "vencido" : "proximo";
+  const editor = puedeAsignar(perfil.rol);
+  const puedeIniciar = !!servicio && e.estatus !== "baja" && (editor || (perfil.rol === "tecnico" && servicio.id_responsable === perfil.id));
+  const accionable = !!servicio && toca !== "proximo" && puedeIniciar;
   const planta = cat.almacenes.find((a) => a.id_almacen === e.id_almacen)?.nombre_almacen;
   const abierta = (ordenes ?? []).find((o) => ABIERTAS.includes(o.estatus_orden));
   const fecha = (v: string) => new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: tenant.zona_horaria }).format(new Date(v));
@@ -50,9 +70,17 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
       )}
       {e.estatus === "baja" && <div className="mb-5"><Aviso tono="alerta">Este equipo está de baja.</Aviso></div>}
 
+      {servicio && (
+        <ServicioEnCampo
+          servicio={{ id: servicio.id, plan: servicio.plan, fecha: servicio.fecha_programada, estatus: servicio.estatus as ServicioQr["estatus"],
+            vencido: servicio.vencido, responsable: servicio.responsable, iniciado_en: servicio.iniciado_en }}
+          toca={toca} puedeIniciar={puedeIniciar} personas={personas.map((p) => ({ id: p.id, nombre: p.nombre }))}
+          yo={perfil.id} zona={tenant.zona_horaria} />
+      )}
+
       <div className="entrar flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         {puedeFalla && (
-          <Link href={`/registro?equipo=${e.id_equipo}`} className="btn-primario min-h-12 sm:min-w-56">Registrar falla</Link>
+          <Link href={`/registro?equipo=${e.id_equipo}`} className={`${accionable ? "btn-sec" : "btn-primario"} min-h-12 sm:min-w-56`}>Registrar falla</Link>
         )}
         <Link href="/ordenes" className="btn-sec min-h-12 sm:min-w-56">Ver órdenes</Link>
         {puedeAdministrar(perfil.rol) && (

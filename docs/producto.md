@@ -194,8 +194,27 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
     formato (el mismo que se recuerda por computadora) y cuántas copias; "Imprimir N etiquetas" saca solo esas copias,
     una por etiqueta del tamaño del rollo (o varias por hoja en hoja carta). En refacciones, "Abrir" lleva a lo que abre su QR.
     En hoja carta el QR se ajusta al ancho de la etiqueta y ya no se corta.
-  - **Falta:** iniciar el preventivo y revisión o inspección desde el QR; lector dentro de la app (hoy se escanea con la
+  - **Falta:** revisión o inspección desde el QR; lector dentro de la app (hoy se escanea con la
     cámara del celular); PNG de alta resolución.
+
+### Servicio preventivo en campo: iniciar y terminar desde el QR (2026-12-10)
+Decidido con el cliente; **código y migración `20261210000003_servicio_en_campo.sql` listos, migración sin aplicar**
+(probada con rollback: asignar, iniciar, rechazos, terminar, horas).
+- Al escanear el QR del equipo, si el programa tiene un servicio abierto aparece su tarjeta: **Hoy toca**, **Pendiente
+  desde…** (vencido) o **Próximo**. Iniciar lo hace la persona asignada o un supervisor; pasa a "en ejecución" y guarda
+  la hora de inicio.
+- **Un mantenimiento lo hacen de 2 a 4 personas.** Al terminar se marcan todas; cualquiera de ellas puede cerrar y anotar
+  a las demás, pero un técnico solo cierra si él mismo está entre las anotadas. Admin, supervisor y coordinador también
+  cierran (anotan a quien lo hizo). Quedan en `programa_ejecutores`.
+- Un técnico ya no completa por la vía directa de la lista (`cambiar_estatus_programa`): solo con `terminar_servicio`.
+  Los editores conservan el cierre directo para capturar servicios pasados.
+- **Horas por persona** (`v_programa_horas`): tiempo corrido entre iniciar y terminar, para cada persona anotada. Aún no
+  hay pantalla; la vista queda lista.
+- **Alerta "Hoy toca N mantenimientos"** en los hallazgos del Resumen (regla `hoy_toca`, la primera en el orden): lo
+  abierto con fecha de hoy y lo que ya está en ejecución.
+- El plan se carga una vez por año: los equipos ya existentes (mismo SAP) no se duplican; un plan nuevo solo agrega fechas.
+- **Pendiente:** quién cierra si nadie de los dos tiene celular, horas hombre en una pantalla, avisos push, y el
+  importador del programa (ver bitácora del 2026-12-10, simulación del CDN2 2027).
 
 ### Inventario global: un material, datos por planta (2026-12-08)
 
@@ -626,3 +645,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-10 | Destino de la salida de almacén más allá del equipo: además de equipo u orden, una salida puede ir a Equipo de protección personal, Insumos de limpieza, Mantenimiento de inmueble, Oficina y papelería, Instalaciones o Uso general de la planta (columna `destino`, lista en `DESTINOS_SALIDA`). Los destinos salen primero en el desplegable "Equipo o destino". "Para qué se usó" en Almacén › Indicadores muestra cada destino con gasto. Los equipos que aún no tienen plan cargado (Pallet Runner) aparecerán cuando se cargue su plan. Pendiente: aplicar la migración `20261210000001_destino_de_salida.sql` (con OK del usuario) antes de publicar |
 | 2026-12-10 | El destino de una salida lo manda el material, no el formulario: cada material trae un **rubro** (Refacción de equipo, EPP, Limpieza, Mantenimiento de inmueble, Oficina y papelería) que edita el almacenista en la ficha, y opcionalmente el fabricante al que aplica. Una refacción de equipo pide el equipo (solo los del fabricante, más "Sin equipo (taller)"); EPP, limpieza, inmueble y oficina no piden equipo y su gasto sale por rubro en "Para qué se usó". Los materiales de Equipos Móviles, Limpieza y EPP arrancan con su rubro; Inmuebles, Servicios Críticos y Dorsal quedan sin clasificar hasta que el almacenista los revise, y después se retira la categoría de texto. Sustituye a la lista de destinos del formulario del mismo día. Pendiente: aplicar `20261210000002_rubro_del_material.sql` (con OK) y columna de rubro en la carga de Excel |
 | 2026-12-10 | Proceso de órdenes correctivas (borrador): decide el técnico/supervisor; autorización por SolPed manual en SAP; Factory registra número de SolPed y orden de compra; Compras solo recibe correo; se permite saltar pasos y dejarlo anotado |
+| 2026-12-10 | Seguimiento del preventivo en campo: iniciar y terminar desde el QR del equipo; un mantenimiento lo hacen de 2 a 4 personas y cualquiera de ellas lo cierra anotando a las demás (el técnico debe estar entre ellas); horas por persona de inicio a fin (`v_programa_horas`); alerta "Hoy toca" en el Resumen. Migración `20261210000003` escrita y probada con rollback, sin aplicar. Simulación del programa CDN2 2027 (707 activos: 451 equipos y 256 servicios; 670 nuevos y 37 existentes por SAP; 35 planes; 2,386 fechas del 6 de enero al 1 de diciembre de 2027): el importador no lee el archivo original porque el almacén viene solo en el encabezado, y 58 activos no traen frecuencia |
