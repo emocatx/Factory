@@ -514,6 +514,32 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 - **La barra lateral está en toda la app de trabajo**: Historial, Configuración y Usuarios muestran la del último pilar
   abierto (cookie `pilar`; si no hay, el primero que la persona puede ver). Solo "Elige tu pilar" va sin barra.
 
+### Proceso de órdenes correctivas (borrador, 2026-12-10)
+
+Decisiones del usuario:
+- **Quién decide en el diagnóstico** si se hace al momento o se cotiza: el técnico, que a la vez es el supervisor.
+- **Autorización por monto:** no se resuelve en Factory. La liberación (coordinación, gerencia, dirección o presidencia)
+  se hace por la SolPed manual en SAP. Factory solo registra el número de SolPed y el de orden de compra según avance.
+- **SAP:** hoy no hay conexión; más adelante sí conviene. Por ahora, captura manual.
+- **Compras no entra a Factory:** recibe un correo que manda Factory al emitirse la SolPed. No se le piden datos ni acciones aquí.
+- **Se pueden saltar pasos:** a veces se ejecuta primero y la refacción o compra se regulariza después. No debe ser lo normal, pero el sistema lo permite y lo deja anotado.
+
+Ruta:
+1. **Recepción:** falla por QR o formulario; las preguntas del árbol calculan la prioridad y su tiempo límite.
+2. **Diagnóstico** (técnico/supervisor): ¿se resuelve al momento?
+3. **Rama A, al momento:** ejecución con personal propio (con o sin refacción de almacén), pruebas y cierre.
+4. **Rama B, requiere compra o proveedor:** cotización, SolPed (número de SAP; correo a Compras), orden de compra (número y fecha
+   comprometida), ejecución del servicio o llegada de la refacción, pruebas.
+5. **Finalización:** cierre con validación del solicitante, tiempo de paro y costo real.
+
+Estados nuevos por agregar a los actuales (pendiente, asignada, en proceso, cerrada, cancelada): en diagnóstico, en cotización,
+con SolPed, con orden de compra, esperando refacción o proveedor, en ejecución, en pruebas.
+
+**Pendiente de definir con el usuario:** niveles y nombres de prioridad, las 4 o 5 preguntas del árbol, tiempos límite por nivel,
+criticidad por equipo (dato que hoy no existe), y quién recibe y quién cierra en cada planta. Después, robustecer el plan de
+mantenimiento (frecuencias por calendario/horas/kilometraje, tareas y checklists por tipo de activo, órdenes preventivas
+automáticas, cumplimiento contra plan).
+
 ## 8. Planes de suscripción (borrador)
 
 | Plan | Incluye |
@@ -597,3 +623,4 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 | 2026-12-09 | Semáforo de indicadores con una sola regla (`lib/semaforo.ts`) para Resumen e Indicadores: Disponibilidad Bien si llega a la meta, Atención hasta 3 puntos abajo, Mal más abajo; MTTR Bien dentro de la meta, Atención hasta 1.5 veces, Mal más; MTBF Bien con la meta, Atención desde 75 %, Mal menos; sin meta o sin datos no se juzga y dice dónde definirla. Cada indicador muestra la palabra y la distancia a la meta. Antes Indicadores usaba 10 puntos de margen y el Resumen no distinguía Atención. Análisis previo: los números salen bien de las fórmulas; lo que distorsiona es el historial importado (corte hasta el 15 oct, 34 abiertas viejas, MTTR con paros de meses, sin fechas de inicio) |
 | 2026-12-10 | Destino de la salida de almacén más allá del equipo: además de equipo u orden, una salida puede ir a Equipo de protección personal, Insumos de limpieza, Mantenimiento de inmueble, Oficina y papelería, Instalaciones o Uso general de la planta (columna `destino`, lista en `DESTINOS_SALIDA`). Los destinos salen primero en el desplegable "Equipo o destino". "Para qué se usó" en Almacén › Indicadores muestra cada destino con gasto. Los equipos que aún no tienen plan cargado (Pallet Runner) aparecerán cuando se cargue su plan. Pendiente: aplicar la migración `20261210000001_destino_de_salida.sql` (con OK del usuario) antes de publicar |
 | 2026-12-10 | El destino de una salida lo manda el material, no el formulario: cada material trae un **rubro** (Refacción de equipo, EPP, Limpieza, Mantenimiento de inmueble, Oficina y papelería) que edita el almacenista en la ficha, y opcionalmente el fabricante al que aplica. Una refacción de equipo pide el equipo (solo los del fabricante, más "Sin equipo (taller)"); EPP, limpieza, inmueble y oficina no piden equipo y su gasto sale por rubro en "Para qué se usó". Los materiales de Equipos Móviles, Limpieza y EPP arrancan con su rubro; Inmuebles, Servicios Críticos y Dorsal quedan sin clasificar hasta que el almacenista los revise, y después se retira la categoría de texto. Sustituye a la lista de destinos del formulario del mismo día. Pendiente: aplicar `20261210000002_rubro_del_material.sql` (con OK) y columna de rubro en la carga de Excel |
+| 2026-12-10 | Proceso de órdenes correctivas (borrador): decide el técnico/supervisor; autorización por SolPed manual en SAP; Factory registra número de SolPed y orden de compra; Compras solo recibe correo; se permite saltar pasos y dejarlo anotado |
