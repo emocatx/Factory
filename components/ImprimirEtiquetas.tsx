@@ -13,6 +13,7 @@ import { Desplegable } from "@/components/Desplegable";
  */
 const FORMATOS = [
   { valor: "hoja", etiqueta: "Hoja carta", detalle: "Impresora normal, varias por hoja", ancho: 0, alto: 0 },
+  { valor: "76x25", etiqueta: "Térmica 76 × 25 mm", detalle: "Zebra de 3 × 1 in, una por etiqueta", ancho: 76.2, alto: 25.4 },
   { valor: "101x76", etiqueta: "Térmica 101 × 76 mm", detalle: "Zebra de 4 × 3 in, una por etiqueta", ancho: 101.6, alto: 76.2 },
   { valor: "101x51", etiqueta: "Térmica 101 × 51 mm", detalle: "Zebra de 4 × 2 in, una por etiqueta", ancho: 101.6, alto: 50.8 },
   { valor: "otra", etiqueta: "Otra medida", detalle: "Ancho y alto del rollo en milímetros", ancho: 0, alto: 0 },
@@ -35,8 +36,9 @@ export function medidaDe(e: Estado): { ancho: number; alto: number } | null {
 }
 
 /** Formato elegido, compartido por todos los componentes de la página (el botón de la hoja y la ventana de cada etiqueta). */
-export function useFormatoEtiquetas() {
-  const [estado, setEstado] = useState<Estado>({ formato: "hoja", ancho: "", alto: "" });
+/** `porOmision`: formato que se usa mientras esa computadora no haya elegido otro (p. ej. "76x25" en las etiquetas de almacén). */
+export function useFormatoEtiquetas(porOmision = "hoja") {
+  const [estado, setEstado] = useState<Estado>({ formato: porOmision, ancho: "", alto: "" });
 
   // El formato guardado se lee después de montar, para que el servidor y el navegador pinten lo mismo.
   useEffect(() => {
@@ -90,8 +92,8 @@ export function SelectorFormato({ estado, cambiar, faltaMedida }: { estado: Esta
 
 export const AVISO_MEDIDA = `Escribe ancho y alto entre ${MIN} y ${MAX} mm`;
 
-export function ImprimirEtiquetas({ cuantas }: { cuantas: number }) {
-  const { estado, cambiar, medida, faltaMedida } = useFormatoEtiquetas();
+export function ImprimirEtiquetas({ cuantas, porOmision }: { cuantas: number; porOmision?: string }) {
+  const { estado, cambiar, medida, faltaMedida } = useFormatoEtiquetas(porOmision);
 
   // Con formato térmico, el tamaño de la página y de la etiqueta lo pone esta pantalla (ver globals.css).
   useEffect(() => {

@@ -13,15 +13,17 @@ const MAX_COPIAS = 200;
  * (térmico del tamaño del rollo u hoja carta). Si trae `href`, la ventana también deja abrir lo que abre su QR.
  * Al imprimir se dibujan las copias aparte (`.hoja-copias`) y la hoja completa se oculta (ver globals.css).
  */
-export function EtiquetaClic({ children, titulo, href, descargas }: {
+export function EtiquetaClic({ children, titulo, href, descargas, porOmision }: {
   children: React.ReactNode; titulo: string; href?: string;
+  /** Formato de impresión que se propone si la computadora no ha elegido otro (ver useFormatoEtiquetas). */
+  porOmision?: string;
   /** Archivos del QR para placas y rótulos (PNG sin fondo, PNG con fondo, SVG). */
   descargas?: { href: string; texto: string }[];
 }) {
   const [abierta, setAbierta] = useState(false);
   const [copias, setCopias] = useState("1");
   const [imprimiendo, setImprimiendo] = useState(false);
-  const { estado, cambiar, medida, faltaMedida } = useFormatoEtiquetas();
+  const { estado, cambiar, medida, faltaMedida } = useFormatoEtiquetas(porOmision);
 
   const n = Math.min(MAX_COPIAS, Math.max(1, Math.floor(Number(copias)) || 1));
   const copiasValidas = Number.isInteger(Number(copias)) && Number(copias) >= 1 && Number(copias) <= MAX_COPIAS;

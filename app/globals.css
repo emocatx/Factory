@@ -281,13 +281,13 @@ select.campo option { color: var(--color-tinta); }
   html[data-etiquetas="termica"] .hoja-etiquetas { position: static; display: block; width: var(--etq-ancho); }
   html[data-etiquetas="termica"] .etiqueta-qr {
     --etq-letra: clamp(2mm, calc(var(--etq-alto) / 17), 4.6mm);
-    display: flex; align-items: center; gap: 3mm; box-sizing: border-box;
-    width: var(--etq-ancho); height: var(--etq-alto); padding: 3mm; overflow: hidden;
+    display: flex; align-items: center; gap: min(3mm, calc(var(--etq-alto) / 12)); box-sizing: border-box;
+    width: var(--etq-ancho); height: var(--etq-alto); padding: min(3mm, calc(var(--etq-alto) / 12)); overflow: hidden;
     border: 0; break-after: page; break-inside: avoid; font-size: var(--etq-letra); line-height: 1.2;
   }
   html[data-etiquetas="termica"] .etiqueta-qr:last-child { break-after: auto; }
   html[data-etiquetas="termica"] .etiqueta-qr > svg {
-    flex: none; width: min(calc(var(--etq-alto) - 6mm), 52%); height: auto; aspect-ratio: 1; border-radius: 0;
+    flex: none; width: min(calc(var(--etq-alto) * 0.8), 52%); height: auto; aspect-ratio: 1; border-radius: 0;
   }
   html[data-etiquetas="termica"] .etiqueta-qr p { margin: 0 0 0.35em; font-size: 1em; line-height: 1.2; }
   html[data-etiquetas="termica"] .etiqueta-qr .etq-titulo { font-size: 1.6em; font-weight: 700; line-height: 1.1; }

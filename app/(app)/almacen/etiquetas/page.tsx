@@ -63,7 +63,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
             <div className="flex flex-wrap items-center gap-2">
               {pagina > 1 && <Link href={otra(pagina - 1)} className="btn-sec min-h-11">Hoja anterior</Link>}
               {pagina < paginas && <Link href={otra(pagina + 1)} className="btn-sec min-h-11">Hoja siguiente</Link>}
-              <ImprimirEtiquetas cuantas={filas.length} />
+              <ImprimirEtiquetas cuantas={filas.length} porOmision="76x25" />
             </div>
           </div>
         )}
@@ -98,7 +98,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
             // En pantalla, tocar una etiqueta abre la ventana para imprimir solo esa (copias y formato).
-            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`}>
+            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`} porOmision="76x25">
               <Qr texto={urlMaterial(e.id_material)} titulo={`QR de ${e.clave}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
