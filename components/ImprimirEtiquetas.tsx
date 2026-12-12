@@ -100,6 +100,8 @@ export function ImprimirEtiquetas({ cuantas, porOmision }: { cuantas: number; po
     if (!medida) return;
     const raiz = document.documentElement;
     raiz.dataset.etiquetas = "termica";
+    // Etiqueta de poca altura (3 × 1 in): letra más grande y margen izquierdo mayor (la impresora no imprime al borde).
+    if (medida.alto < 35) raiz.dataset.etiquetasChica = "si";
     raiz.style.setProperty("--etq-ancho", `${medida.ancho}mm`);
     raiz.style.setProperty("--etq-alto", `${medida.alto}mm`);
     const pagina = document.createElement("style");
@@ -108,6 +110,7 @@ export function ImprimirEtiquetas({ cuantas, porOmision }: { cuantas: number; po
     return () => {
       pagina.remove();
       delete raiz.dataset.etiquetas;
+      delete raiz.dataset.etiquetasChica;
       raiz.style.removeProperty("--etq-ancho");
       raiz.style.removeProperty("--etq-alto");
     };

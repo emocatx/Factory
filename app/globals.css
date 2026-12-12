@@ -295,4 +295,9 @@ select.campo option { color: var(--color-tinta); }
   html[data-etiquetas="termica"] .etiqueta-qr .etq-fuerte { font-size: 1.25em; font-weight: 700; }
   html[data-etiquetas="termica"] .etiqueta-qr .etq-fuerte span { white-space: nowrap; }
   html[data-etiquetas="termica"] .etiqueta-qr .etq-chico { font-size: 0.85em; }
+  /* Rollo de poca altura (3 × 1 in): letra mayor, margen izquierdo de 4 mm y renglones sin separación. */
+  html[data-etiquetas-chica] .etiqueta-qr { --etq-letra: 2.4mm; padding: 2mm 2.5mm 2mm 4mm; gap: 2.5mm; }
+  html[data-etiquetas-chica] .etiqueta-qr > svg { width: calc(var(--etq-alto) - 4mm); }
+  html[data-etiquetas-chica] .etiqueta-qr p { margin: 0 0 0.1em; }
+  html[data-etiquetas-chica] .etiqueta-qr .etq-texto { -webkit-line-clamp: 2; }
 }
