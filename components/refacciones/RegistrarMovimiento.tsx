@@ -136,7 +136,9 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
     : tipo === "devolucion" ? { ref: "Folio de devolución", persona: "Quién devuelve" }
     : { ref: "Referencia (vale, pedido o documento de SAP)", persona: "" };
   // Una salida dice a qué equipo va (o por qué orden); sin eso no se registra.
-  const conDestino = tipo !== "salida" || !!orden || !!equipo || sinEquipo;
+  // Solo una refacción de equipo (rubro "equipo") exige decir el equipo; un material sin clasificar puede salir sin equipo.
+  const pideEquipo = tipo === "salida" && elegido?.rubro === "equipo";
+  const conDestino = tipo !== "salida" || !!orden || !!equipo || sinEquipo || !pideEquipo;
   const listo = !!material && valida && !noAlcanza && conDestino && (conteo ? diferencia !== 0 : n !== 0) && !motivo;
   const textoBoton = pend ? "Guardando…" : conteo ? (diferencia === 0 ? "Sin diferencia" : "Registrar conteo")
     : tipoFijo ? `Registrar ${etiquetaTipo.toLowerCase()}` : "Registrar";
@@ -207,10 +209,11 @@ export function RegistrarMovimiento({ bodega, motivo, materiales, ordenes, equip
               {!orden && !sinEquipo && (
                 <div>
                   <label htmlFor="mov-equipo" className="etiqueta">{tipo === "salida" ? "Equipo" : "Equipo (opcional)"}</label>
-                  <Desplegable id="mov-equipo" value={equipo} onChange={setEquipo} buscar required={tipo === "salida"}
-                    placeholder={tipo === "salida" ? "¿Para qué equipo sale?" : "Sin equipo"}
+                  <Desplegable id="mov-equipo" value={equipo} onChange={setEquipo} buscar required={pideEquipo}
+                    placeholder={pideEquipo ? "¿Para qué equipo sale?" : "Sin equipo (uso general)"}
                     opciones={tipo === "salida"
-                      ? [...equiposOpc.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined })),
+                      ? [...(pideEquipo ? [] : [{ valor: "", etiqueta: "Sin equipo (uso general)", detalle: "No es de un equipo" }]),
+                        ...equiposOpc.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined })),
                         { valor: PREFIJO_DESTINO + "general", etiqueta: "Sin equipo (taller)", detalle: "Uso general de la planta, no es de un equipo" }]
                       : [{ valor: "", etiqueta: "Sin equipo" }, ...equipos.map((x) => ({ valor: x.id, etiqueta: x.nombre, detalle: x.sap ? `SAP ${x.sap}` : undefined }))]} />
                   {tipo === "salida" && (

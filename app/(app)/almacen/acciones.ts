@@ -89,7 +89,8 @@ export async function registrarMovimiento(entrada: {
   if (entrada.tipo === "salida" && !entrada.id_orden && !entrada.id_equipo) {
     const { data: mat } = await supabase.from("materiales").select("rubro").eq("id_material", entrada.id_material).maybeSingle();
     const rubro = (mat as { rubro: string | null } | null)?.rubro ?? null;
-    destino = rubro && rubro !== "equipo" ? rubro : entrada.destino === "general" ? "general" : null;
+    // Sin clasificar (rubro vacío) no se exige equipo: sale como uso general hasta que se le ponga rubro.
+    destino = rubro && rubro !== "equipo" ? rubro : entrada.destino === "general" || !rubro ? "general" : null;
     if (!destino) return { ok: false, mensaje: "Elige para qué equipo sale la refacción (o Sin equipo, taller)." };
   }
   const { data, error } = await supabase.rpc("registrar_movimiento_refaccion", {
