@@ -69,7 +69,7 @@ export async function movimientosDe(f: { almacen?: string; tipo?: string; q?: st
   if (delAlmacen && !delAlmacen.length) return { movimientos: [] as MovimientoVista[], falla: null };
 
   let q = supabase.from("movimientos_refaccion")
-    .select("id, id_bodega, id_material, tipo, cantidad, costo_unitario, id_orden, id_equipo, referencia, nota, usuario_id, fecha");
+    .select("id, id_bodega, id_material, tipo, cantidad, costo_unitario, id_orden, id_equipo, referencia, nota, usuario_id, fecha, anulado_en, motivo_anulacion, id_anula");
   if (delAlmacen) q = q.in("id_bodega", delAlmacen);
   if (esTipoMovimiento(f.tipo)) q = q.eq("tipo", f.tipo as TipoMovimiento);
   const t = f.q?.trim().toLowerCase().slice(0, 80);
@@ -157,7 +157,7 @@ export async function gastoPorEquipo({ almacen, dias = 90 }: { almacen?: string;
   if (ids && !ids.length) return vacio;
   const { data, error } = await todasLasPaginas<{ id: string; id_equipo: string | null; tipo: string; cantidad: number; costo_unitario: number | null; fecha: string }>((d, h) => {
     let q = supabase.from("movimientos_refaccion").select("id, id_equipo, tipo, cantidad, costo_unitario, fecha")
-      .in("tipo", ["salida", "devolucion"]).gte("fecha", desde);
+      .in("tipo", ["salida", "devolucion"]).is("anulado_en", null).gte("fecha", desde);
     if (ids) q = q.in("id_bodega", ids);
     return q.order("fecha").order("id").range(d, h);
   });
@@ -192,7 +192,7 @@ export async function consumoSemanal(almacen: string | undefined, semanas = 12) 
     if (!ids.length) return { semanas: [] as { desde: string; piezas: number; salidas: number }[], falla: null as FallaRefacciones | null };
   }
   const { data, error } = await todasLasPaginas<{ id: string; fecha: string; cantidad: number }>((d, h) => {
-    let q = supabase.from("movimientos_refaccion").select("id, fecha, cantidad").eq("tipo", "salida").gte("fecha", inicio.toISOString());
+    let q = supabase.from("movimientos_refaccion").select("id, fecha, cantidad").eq("tipo", "salida").is("anulado_en", null).gte("fecha", inicio.toISOString());
     if (ids) q = q.in("id_bodega", ids);
     return q.order("fecha").order("id").range(d, h);
   });
@@ -224,7 +224,7 @@ export async function movimientosPorPlanta(zona: string, dias = 30) {
   const [bod, mov] = await Promise.all([
     supabase.from("bodegas").select("id_bodega, id_almacen"),
     todasLasPaginas<{ id: string; id_bodega: string; id_material: string; tipo: string; cantidad: number; fecha: string }>((d, h) =>
-      supabase.from("movimientos_refaccion").select("id, id_bodega, id_material, tipo, cantidad, fecha").gte("fecha", desde)
+      supabase.from("movimientos_refaccion").select("id, id_bodega, id_material, tipo, cantidad, fecha").is("anulado_en", null).is("id_anula", null).gte("fecha", desde)
         .order("fecha").order("id").range(d, h)),
   ]);
   const planta = new Map((bod.data ?? []).map((b) => [b.id_bodega as string, b.id_almacen as string]));

@@ -114,6 +114,22 @@ export async function registrarMovimiento(entrada: {
 }
 
 /** Alta o edición de un material por clave (una fila a la misma función de la carga masiva). */
+/** Anula un movimiento capturado por error: crea el contrario y marca el original. Solo el administrador. */
+export async function anularMovimiento(id: string, motivo: string): Promise<ResultadoRefacciones> {
+  await exigirRol(["admin"]);
+  if (!esUuid(id)) return { ok: false, mensaje: "Movimiento inválido." };
+  const m = texto(motivo, 300);
+  if (!m) return { ok: false, mensaje: "Escribe el motivo de la anulación." };
+  const { error } = await (await createClient()).rpc("anular_movimiento_refaccion", { p_id: id, p_motivo: m });
+  if (error) {
+    // Los mensajes de la función ya vienen en español y explican por qué no se puede.
+    if (error.code === "22023" || error.code === "42501") return { ok: false, mensaje: error.message };
+    return { ok: false, mensaje: traducir(error.message) };
+  }
+  revalidatePath("/almacen", "layout");
+  return { ok: true, mensaje: "Movimiento anulado." };
+}
+
 /** Cambia la clave (SKU) de un material. Solo el administrador; el historial se conserva porque se liga por id, no por clave. */
 export async function cambiarClaveMaterial(idMaterial: string, clave: string): Promise<ResultadoRefacciones> {
   await exigirRol(["admin"]);

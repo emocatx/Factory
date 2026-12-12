@@ -102,6 +102,11 @@ export interface Movimiento {
   nota: string | null;
   usuario_id: string | null;
   fecha: string;
+  /** Cuándo se anuló (el movimiento queda en el historial, marcado) y el motivo. */
+  anulado_en: string | null;
+  motivo_anulacion: string | null;
+  /** Si es la anulación de otro movimiento, el id del original. */
+  id_anula: string | null;
 }
 
 /** Movimiento con los nombres ya resueltos para mostrarlo. */

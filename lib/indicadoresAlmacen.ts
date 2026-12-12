@@ -71,7 +71,7 @@ export async function indicadoresInventario(almacen: string, periodo: Periodo, z
   const [mov, exis] = await Promise.all([
     ids.length ? todasLasPaginas<Mov>((d, h) => supabase.from("movimientos_refaccion")
       .select("id, id_material, tipo, cantidad, costo_unitario, id_orden, id_equipo, nota, destino, fecha")
-      .in("id_bodega", ids).gte("fecha", desdeLectura + "T00:00:00Z").order("fecha").order("id").range(d, h))
+      .in("id_bodega", ids).is("anulado_en", null).is("id_anula", null).gte("fecha", desdeLectura + "T00:00:00Z").order("fecha").order("id").range(d, h))
       : Promise.resolve({ data: [] as Mov[], error: null }),
     todasLasPaginas<Exis>((d, h) => supabase.from("v_existencias")
       .select("id_material, clave, descripcion, unidad, categoria, existencia, minimo, maximo, valor, bajo_minimo, clasificacion")

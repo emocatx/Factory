@@ -44,15 +44,15 @@ export default async function Transacciones({ searchParams }: { searchParams: Pr
       <div className="entrar entrar-3">
         <FiltrosRefacciones vista="movimientos" almacen={almacen} plantas={plantas} q={q} tipo={tipo} estado="" />
         <Suspense key={`${almacen}|${tipo}|${q}`} fallback={<Esqueleto filas={3} />}>
-          <Historial almacen={almacen} tipo={tipo} q={q} zona={tenant.zona_horaria} />
+          <Historial almacen={almacen} tipo={tipo} q={q} zona={tenant.zona_horaria} esAdmin={perfil.rol === "admin"} />
         </Suspense>
       </div>
     </>
   );
 }
 
-async function Historial({ almacen, tipo, q, zona }: { almacen: string; tipo: string; q: string; zona: string }) {
+async function Historial({ almacen, tipo, q, zona, esAdmin }: { almacen: string; tipo: string; q: string; zona: string; esAdmin: boolean }) {
   const { movimientos, falla } = await movimientosDe({ almacen, tipo, q });
   return falla ? <Aviso tono="paro">No se pudieron leer los movimientos. Recarga la página.</Aviso>
-    : <TablaMovimientos filas={movimientos} consolidado={!almacen} zona={zona} hayFiltro={!!(q || tipo)} limite={LIMITE_MOVIMIENTOS} />;
+    : <TablaMovimientos filas={movimientos} consolidado={!almacen} zona={zona} hayFiltro={!!(q || tipo)} limite={LIMITE_MOVIMIENTOS} esAdmin={esAdmin} />;
 }
