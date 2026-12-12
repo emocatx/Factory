@@ -286,6 +286,8 @@ select.campo option { color: var(--color-tinta); }
     border: 0; break-after: page; break-inside: avoid; font-size: var(--etq-letra); line-height: 1.2;
   }
   html[data-etiquetas="termica"] .etiqueta-qr:last-child { break-after: auto; }
+  /* Corrimiento dentro de la página del driver (se ajusta en la pantalla de etiquetas); no cambia dónde corta la página. */
+  html[data-etiquetas="termica"] .etiqueta-qr { transform: translate(var(--etq-izq, 0mm), var(--etq-sup, 0mm)); }
   html[data-etiquetas="termica"] .etiqueta-qr > svg {
     flex: none; width: min(calc(var(--etq-alto) * 0.8), 52%); height: auto; aspect-ratio: 1; border-radius: 0;
   }

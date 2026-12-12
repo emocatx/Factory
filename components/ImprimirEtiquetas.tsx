@@ -23,7 +23,11 @@ const GUARDADO = "factory-etiquetas";
 const MIN = 20;
 const MAX = 220;
 
-export type Estado = { formato: string; ancho: string; alto: string };
+/** izq y sup: corrimiento en mm de la etiqueta dentro de la página del driver (cada impresora lo necesita distinto). */
+export type Estado = { formato: string; ancho: string; alto: string; izq: string; sup: string };
+/** Lo que se probó en la Zebra de almacén con rollo de 3 × 1 in: 12 mm a la izquierda y 1 mm arriba. */
+const ajusteInicial = (formato: string) => (formato === "76x25" ? { izq: "12", sup: "1" } : { izq: "0", sup: "0" });
+const mmAjuste = (v: string) => { const n = Number(v); return Number.isFinite(n) ? Math.min(40, Math.max(0, n)) : 0; };
 const EVENTO = "factory-etiquetas-cambio";
 
 /** Medida en mm de la etiqueta térmica elegida, o null si es hoja carta (o la medida a mano no es válida). */
@@ -39,14 +43,14 @@ export function medidaDe(e: Estado): { ancho: number; alto: number } | null {
 /** Formato elegido, compartido por todos los componentes de la página (el botón de la hoja y la ventana de cada etiqueta). */
 /** `porOmision`: formato que se usa mientras esa computadora no haya elegido otro (p. ej. "76x25" en las etiquetas de almacén). */
 export function useFormatoEtiquetas(porOmision = "hoja") {
-  const [estado, setEstado] = useState<Estado>({ formato: porOmision, ancho: "", alto: "" });
+  const [estado, setEstado] = useState<Estado>({ formato: porOmision, ancho: "", alto: "", ...ajusteInicial(porOmision) });
 
   // El formato guardado se lee después de montar, para que el servidor y el navegador pinten lo mismo.
   useEffect(() => {
     const leer = () => {
       try {
         const g = JSON.parse(localStorage.getItem(GUARDADO) ?? "null") as Partial<Estado> | null;
-        if (g && FORMATOS.some((f) => f.valor === g.formato)) setEstado({ formato: g.formato!, ancho: g.ancho ?? "", alto: g.alto ?? "" });
+        if (g && FORMATOS.some((f) => f.valor === g.formato)) setEstado({ formato: g.formato!, ancho: g.ancho ?? "", alto: g.alto ?? "", izq: g.izq ?? ajusteInicial(g.formato!).izq, sup: g.sup ?? ajusteInicial(g.formato!).sup });
       } catch { /* sin almacenamiento */ }
     };
     leer();
@@ -73,6 +77,20 @@ export function SelectorFormato({ estado, cambiar, faltaMedida }: { estado: Esta
     <>
       <Desplegable etiqueta="Formato" compacto value={estado.formato} onChange={(v) => cambiar({ formato: v })}
         opciones={FORMATOS.map(({ valor, etiqueta, detalle }) => ({ valor, etiqueta, detalle }))} />
+      {medidaDe(estado) && (
+        <>
+          <div className="flex items-center gap-2" title="Corre la etiqueta dentro de la hoja del driver de la impresora">
+            <label className="text-[13px] text-suave" htmlFor="etq-izq">Izquierda mm</label>
+            <input id="etq-izq" className="campo min-h-10 w-20" inputMode="decimal" value={estado.izq}
+              onChange={(e) => cambiar({ izq: e.target.value.replace(",", ".") })} />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-[13px] text-suave" htmlFor="etq-sup">Arriba mm</label>
+            <input id="etq-sup" className="campo min-h-10 w-20" inputMode="decimal" value={estado.sup}
+              onChange={(e) => cambiar({ sup: e.target.value.replace(",", ".") })} />
+          </div>
+        </>
+      )}
       {estado.formato === "otra" && (
         <>
           <div className="flex items-center gap-2">
@@ -112,6 +130,8 @@ export function ImprimirEtiquetas({ cuantas, porOmision, etiquetas }: {
     if (medida.alto < 35) raiz.dataset.etiquetasChica = "si";
     raiz.style.setProperty("--etq-ancho", `${medida.ancho}mm`);
     raiz.style.setProperty("--etq-alto", `${medida.alto}mm`);
+    raiz.style.setProperty("--etq-izq", `${mmAjuste(estado.izq)}mm`);
+    raiz.style.setProperty("--etq-sup", `${mmAjuste(estado.sup)}mm`);
     const pagina = document.createElement("style");
     pagina.textContent = `@media print { @page { size: ${medida.ancho}mm ${medida.alto}mm; margin: 0; } }`;
     document.head.appendChild(pagina);
@@ -121,8 +141,10 @@ export function ImprimirEtiquetas({ cuantas, porOmision, etiquetas }: {
       delete raiz.dataset.etiquetasChica;
       raiz.style.removeProperty("--etq-ancho");
       raiz.style.removeProperty("--etq-alto");
+      raiz.style.removeProperty("--etq-izq");
+      raiz.style.removeProperty("--etq-sup");
     };
-  }, [medida?.ancho, medida?.alto]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [medida?.ancho, medida?.alto, estado.izq, estado.sup]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
