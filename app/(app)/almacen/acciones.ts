@@ -114,11 +114,29 @@ export async function registrarMovimiento(entrada: {
 }
 
 /** Alta o edición de un material por clave (una fila a la misma función de la carga masiva). */
+/** Cambia la clave (SKU) de un material. Solo el administrador; el historial se conserva porque se liga por id, no por clave. */
+export async function cambiarClaveMaterial(idMaterial: string, clave: string): Promise<ResultadoRefacciones> {
+  await exigirRol(["admin"]);
+  if (!esUuid(idMaterial)) return { ok: false, mensaje: "Material inválido." };
+  const nueva = texto(clave, LIMITES.clave);
+  if (!nueva) return { ok: false, mensaje: "Escribe la nueva clave." };
+  if (/\s/.test(nueva)) return { ok: false, mensaje: "La clave no lleva espacios." };
+  const { data, error } = await (await createClient()).from("materiales").update({ clave: nueva }).eq("id_material", idMaterial).select("id_material");
+  if (error) {
+    if (error.code === "23505") return { ok: false, mensaje: "Esa clave ya la usa otro material." };
+    return { ok: false, mensaje: traducir(error.message) };
+  }
+  if (!data?.length) return { ok: false, mensaje: "No se pudo cambiar la clave." };
+  revalidatePath("/almacen", "layout");
+  return { ok: true, mensaje: `Clave cambiada a ${nueva}.` };
+}
+
 export async function guardarMaterial(entrada: Record<string, string>): Promise<ResultadoRefacciones> {
   await exigirRol(ROLES_ALMACEN);
   const fila = limpiarMaterial(entrada);
   if (typeof fila === "string") return { ok: false, mensaje: fila };
   const supabase = await createClient();
+  const { data: antes } = await supabase.from("materiales").select("id_material, ubicacion").eq("clave", fila.clave).maybeSingle();
   const { error } = await supabase.rpc("importar_materiales", { p_filas: [fila] });
   if (error) return { ok: false, mensaje: traducir(error.message) };
   // Rubro y fabricante al que aplica: no pasan por la carga masiva, se guardan aparte (vacío = sin clasificar).
@@ -131,6 +149,17 @@ export async function guardarMaterial(entrada: Record<string, string>): Promise<
   })
     .eq("clave", fila.clave);
   if (e2) return { ok: false, mensaje: traducir(e2.message) };
+  // Las existencias muestran la ubicación de cada planta (materiales_bodega) por encima de la de la ficha: si la
+  // ubicación cambió en la ficha, las plantas que tenían una propia la toman también (las demás ya usan la de la ficha).
+  const nueva = fila.ubicacion ?? null;
+  // Con una sola planta que tenga ubicación propia no hay a qué otra darle prioridad: también se alinea (arregla lo ya editado).
+  if (antes) {
+    const { data: propias } = await supabase.from("materiales_bodega").select("id_bodega").eq("id_material", antes.id_material).not("ubicacion", "is", null);
+    if ((antes.ubicacion ?? null) !== nueva || (propias ?? []).length === 1) {
+      const { error: e3 } = await supabase.from("materiales_bodega").update({ ubicacion: nueva }).eq("id_material", antes.id_material).not("ubicacion", "is", null);
+      if (e3) return { ok: false, mensaje: traducir(e3.message) };
+    }
+  }
   revalidatePath("/almacen", "layout");
   return { ok: true, mensaje: `Material ${fila.clave} guardado.` };
 }

@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Aviso, Vacio } from "@/components/ui";
 import { Dialogo } from "./Dialogo";
 import { coincide, EVENTO_NUEVO_MATERIAL, useBusqueda } from "@/components/almacen/busqueda";
-import { cambiarActivoMaterial, guardarMaterial } from "@/app/(app)/almacen/acciones";
+import { cambiarActivoMaterial, cambiarClaveMaterial, guardarMaterial } from "@/app/(app)/almacen/acciones";
 import { Desplegable } from "@/components/Desplegable";
 import { cantidad, dinero, LIMITES, RUBROS, type Material } from "@/lib/refacciones";
 import { CATEGORIAS, CON_RENDER } from "@/lib/planAnual";
@@ -13,8 +13,10 @@ const VACIO: Material = { id_material: "", clave: "", descripcion: "", unidad: "
 const MAX_FILAS = 300;
 
 /** Catálogo de materiales: lista, alta y edición (en una ventana) y baja/reactivación. `editable` = quien puede escribir. */
-export function TablaMateriales({ todos, fabricantes, editable, q, abrirNuevo, editarId }: {
-  todos: Material[]; editable: boolean; q: string; abrirNuevo?: boolean;
+export function TablaMateriales({ todos, fabricantes, editable, esAdmin, q, abrirNuevo, editarId }: {
+  todos: Material[]; editable: boolean;
+  /** Solo el administrador cambia la clave (SKU) de un material que ya existe. */
+  esAdmin?: boolean; q: string; abrirNuevo?: boolean;
   /** Fabricantes de los equipos: a cuál aplica una refacción. */
   fabricantes: string[];
   /** Llega del QR de la refacción (?editar=): la ventana de edición abre con ese material. */
@@ -41,6 +43,11 @@ export function TablaMateriales({ todos, fabricantes, editable, q, abrirNuevo, e
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     setError(undefined);
     start(async () => {
+      // El administrador puede cambiar la clave: primero se renombra y luego se guardan los demás datos con la clave nueva.
+      if (esAdmin && editando && editando.id_material && f.clave.trim() !== editando.clave) {
+        const c = await cambiarClaveMaterial(editando.id_material, f.clave);
+        if (!c.ok) { setError(c.mensaje); return; }
+      }
       const r = await guardarMaterial(f);
       if (!r.ok) { setError(r.mensaje); return; }
       setAviso(r.mensaje);
@@ -133,10 +140,11 @@ export function TablaMateriales({ todos, fabricantes, editable, q, abrirNuevo, e
         {editando && (
           <form key={editando.id_material || "nuevo"} onSubmit={guardar} className="space-y-4">
             <label className="block"><span className="etiqueta">Clave (número de material de SAP)</span>
-              <input name="clave" required readOnly={!nuevo} defaultValue={editando.clave} maxLength={LIMITES.clave} autoComplete="off" className="campo font-mono read-only:bg-panel-2"
+              <input name="clave" required readOnly={!nuevo && !esAdmin} defaultValue={editando.clave} maxLength={LIMITES.clave} autoComplete="off" className="campo font-mono read-only:bg-panel-2"
                 onBlur={nuevo ? (e) => buscarClave(e.target.value) : undefined}
                 onKeyDown={nuevo ? (e) => { if (e.key === "Enter") { e.preventDefault(); buscarClave(e.currentTarget.value); } } : undefined} />
-              {nuevo && <span className="mt-1 block text-[13px] text-suave">Si la clave ya existe, se abren sus datos para editarlos.</span>}</label>
+              {nuevo && <span className="mt-1 block text-[13px] text-suave">Si la clave ya existe, se abren sus datos para editarlos.</span>}
+              {!nuevo && esAdmin && <span className="mt-1 block text-[13px] text-suave">Solo el administrador la cambia. El historial y las existencias se conservan.</span>}</label>
             <label className="block"><span className="etiqueta">Descripción</span>
               <input name="descripcion" required defaultValue={editando.descripcion} maxLength={LIMITES.descripcion} className="campo" /></label>
             <div>

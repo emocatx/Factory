@@ -15,7 +15,7 @@ export const metadata = { title: "Inventario" };
 
 /** Inventario: existencias por material y catálogo (alta, edición y baja). Carga de existencias y materiales por Excel. */
 export default async function Inventario({ searchParams }: { searchParams: Promise<ParamsAlmacen & { nuevo?: string }> }) {
-  const { plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
+  const { perfil, plantas, almacen, q, f, editable, nombrePlanta } = await contextoAlmacen(searchParams, { requerirPlanta: true });
   const vista = f.vista === "materiales" ? "materiales" : "existencias";
   const [{ materiales }, { bodega }, fabricantes] = await Promise.all([
     materialesDe(), almacen ? bodegaDe(almacen) : Promise.resolve({ bodega: null }),
@@ -28,7 +28,7 @@ export default async function Inventario({ searchParams }: { searchParams: Promi
   const cuerpo = vista === "materiales" ? (
     <>
       {editable && <div id="carga" className="scroll-mt-24"><ImportarRefacciones tipo="materiales" claves={claves} /></div>}
-      <TablaMateriales todos={materiales} fabricantes={fabricantes} editable={editable} q={q} abrirNuevo={(await searchParams).nuevo === "1"} editarId={f.editar} />
+      <TablaMateriales todos={materiales} fabricantes={fabricantes} editable={editable} esAdmin={perfil.rol === "admin"} q={q} abrirNuevo={(await searchParams).nuevo === "1"} editarId={f.editar} />
     </>
   ) : await (async () => {
     const { existencias, falla } = await existenciasDe(almacen);
