@@ -10,11 +10,22 @@ import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen } from "@/components/Iconos";
 import { Qr } from "@/components/Qr";
 import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
+import type { DatosEtiqueta } from "@/lib/zpl";
 import { EtiquetaClic } from "@/components/EtiquetaClic";
 
 export const metadata = { title: "Etiquetas QR" };
 
 type Fila = { id_equipo: string; id_almacen: string; nombre_equipo: string; sap_id: string | null; serie: string | null; codigo_qr: string };
+
+/** Lo que lleva la etiqueta, para imprimirla directo en la Zebra. */
+const datosEtiqueta = (e: Fila, planta: string): DatosEtiqueta => ({
+  url: urlEquipo(e.codigo_qr), titulo: e.nombre_equipo,
+  lineas: [
+    { texto: planta, tam: "chico" },
+    ...(e.sap_id ? [{ texto: `SAP ${e.sap_id}` }] : []),
+    { texto: e.codigo_qr, tam: "fuerte" as const },
+  ],
+});
 
 /** Hoja de etiquetas con el QR de cada equipo: por planta o de un solo equipo. Solo el administrador. */
 export default async function Etiquetas({ searchParams }: { searchParams: Promise<{ almacen?: string; equipo?: string }> }) {
@@ -43,7 +54,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
       <div className="no-imprimir">
         <Encabezado titulo="Etiquetas QR" ruta={[{ href: "/equipos", texto: "Equipos" }]}
           sub="Una etiqueta por equipo. Al escanearla se abre el equipo y se puede registrar una falla.">
-          {filas.length > 0 && <ImprimirEtiquetas cuantas={filas.length} />}
+          {filas.length > 0 && <ImprimirEtiquetas cuantas={filas.length} etiquetas={filas.map((e) => datosEtiqueta(e, planta.get(e.id_almacen) ?? ""))} />}
         </Encabezado>
 
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
@@ -68,7 +79,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
       {filas.length > 0 && (
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
-            <EtiquetaClic key={e.id_equipo} titulo={`Etiqueta ${e.nombre_equipo}`} descargas={[
+            <EtiquetaClic key={e.id_equipo} titulo={`Etiqueta ${e.nombre_equipo}`} datos={datosEtiqueta(e, planta.get(e.id_almacen) ?? "")} descargas={[
               { href: `/e/${e.codigo_qr}/qr?formato=png&fondo=transparente`, texto: "PNG sin fondo" },
               { href: `/e/${e.codigo_qr}/qr?formato=png`, texto: "PNG fondo blanco" },
               { href: `/e/${e.codigo_qr}/qr?fondo=transparente`, texto: "SVG sin fondo" },

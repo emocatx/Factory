@@ -8,6 +8,7 @@ import { Aviso, Vacio } from "@/components/ui";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { Qr } from "@/components/Qr";
 import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
+import type { DatosEtiqueta } from "@/lib/zpl";
 import { EtiquetaClic } from "@/components/EtiquetaClic";
 
 export const metadata = { title: "Etiquetas QR de refacciones" };
@@ -63,7 +64,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
             <div className="flex flex-wrap items-center gap-2">
               {pagina > 1 && <Link href={otra(pagina - 1)} className="btn-sec min-h-11">Hoja anterior</Link>}
               {pagina < paginas && <Link href={otra(pagina + 1)} className="btn-sec min-h-11">Hoja siguiente</Link>}
-              <ImprimirEtiquetas cuantas={filas.length} porOmision="76x25" />
+              <ImprimirEtiquetas cuantas={filas.length} porOmision="76x25" etiquetas={filas.map(datosEtiqueta)} />
             </div>
           </div>
         )}
@@ -98,7 +99,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
             // En pantalla, tocar una etiqueta abre la ventana para imprimir solo esa (copias y formato).
-            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`} porOmision="76x25">
+            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`} porOmision="76x25" datos={datosEtiqueta(e)}>
               <Qr texto={urlMaterial(e.id_material)} titulo={`QR de ${e.clave}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
@@ -114,6 +115,17 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
     </>
   );
 }
+
+/** Lo que lleva la etiqueta, para imprimirla directo en la Zebra. */
+const datosEtiqueta = (e: Fila): DatosEtiqueta => ({
+  url: urlMaterial(e.id_material), titulo: e.clave,
+  lineas: [
+    { texto: e.descripcion, max: 2 },
+    { texto: `Unidad ${e.unidad}` },
+    { texto: `Ubicación ${e.ubicacion || "—"}`, tam: "fuerte" },
+    { texto: e.nombre_almacen, tam: "chico" },
+  ],
+});
 
 /** Cuántas etiquetas (materiales activos) tiene cada planta visible; solo las que tienen alguna, de más a menos. */
 async function plantasConMaterial(visibles: string[]) {
