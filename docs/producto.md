@@ -195,7 +195,7 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
     una por etiqueta del tamaño del rollo (o varias por hoja en hoja carta). En refacciones, "Abrir" lleva a lo que abre su QR.
     En hoja carta el QR se ajusta al ancho de la etiqueta y ya no se corta.
   - **Falta:** revisión o inspección desde el QR; lector dentro de la app (hoy se escanea con la
-    cámara del celular); PNG de alta resolución.
+    cámara del celular).
 
 ### Servicio preventivo en campo: iniciar y terminar desde el QR (2026-12-10)
 Decidido con el cliente; **código publicado y migración `20261210000003_servicio_en_campo.sql` aplicada el 2026-12-11**
@@ -666,3 +666,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-11 | La ficha del material suma **Tipo de equipo** (clave de categoría: Andén, Montacargas…, la misma de `equipos.categoria`) y **Componente** (rampa niveladora, gancho de retención, cortina de aire…), ambos opcionales. La salida ofrece solo los equipos de ese tipo y fabricante (si ninguno coincide, todos); el mantenimiento de un andén es uno solo y el componente permite repartir el gasto de refacciones dentro de él. Migración `20261211000003` aplicada. Pendiente: reporte de gasto por componente en Indicadores; el filtro por tipo se nota cuando el plan CDN2 ponga la categoría a los equipos |
 | 2026-12-11 | Fecha del movimiento de refacciones: una entrada, salida o devolución se captura con la fecha en que ocurrió, de hoy a 30 días atrás y nunca futura, igual para todos los roles (el almacenista lo controla); un ajuste o conteo siempre es de hoy. Se guarda la fecha del movimiento y, aparte, cuándo se capturó (`capturado_en`); la existencia no depende de la fecha. Migración `20261211000004` aplicada |
 | 2026-12-11 | Selector de fecha propio (`components/CampoFecha.tsx`) en lugar del calendario nativo del navegador, que salía cuadrado y no se puede estilizar: botón como los demás campos y tarjeta flotante redondeada con el mes (navegación por mes, hoy resaltado, días fuera de rango apagados, atajo "Hoy", teclado con flechas, RePág y AvPág, Esc). Reemplaza los cuatro campos de fecha: fecha del movimiento, entrega comprometida de la orden, completar o reprogramar en Planes y último servicio al asignar un plan |
+| 2026-12-12 | QR de equipos para placas y rótulos: descarga en PNG (300 a 4000 px, 2000 por omisión) con fondo blanco o **transparente**, y en SVG con o sin fondo, desde la ventana de cada etiqueta en Equipos › Etiquetas QR (`/e/<código>/qr?formato=png&fondo=transparente&px=2000`). Siempre módulos negros con corrección de errores alta; sin fondo, sobre material oscuro hay que ponerle un fondo claro |

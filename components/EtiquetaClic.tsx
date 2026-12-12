@@ -13,7 +13,11 @@ const MAX_COPIAS = 200;
  * (térmico del tamaño del rollo u hoja carta). Si trae `href`, la ventana también deja abrir lo que abre su QR.
  * Al imprimir se dibujan las copias aparte (`.hoja-copias`) y la hoja completa se oculta (ver globals.css).
  */
-export function EtiquetaClic({ children, titulo, href }: { children: React.ReactNode; titulo: string; href?: string }) {
+export function EtiquetaClic({ children, titulo, href, descargas }: {
+  children: React.ReactNode; titulo: string; href?: string;
+  /** Archivos del QR para placas y rótulos (PNG sin fondo, PNG con fondo, SVG). */
+  descargas?: { href: string; texto: string }[];
+}) {
   const [abierta, setAbierta] = useState(false);
   const [copias, setCopias] = useState("1");
   const [imprimiendo, setImprimiendo] = useState(false);
@@ -59,6 +63,15 @@ export function EtiquetaClic({ children, titulo, href }: { children: React.React
           </div>
           <span className="text-[13px] text-suave">{medida ? `Una por etiqueta de ${medida.ancho} × ${medida.alto} mm` : "En hoja carta, varias por hoja"}</span>
         </div>
+        {descargas && descargas.length > 0 && (
+          <div className="mb-5">
+            <p className="etiqueta">Descargar el QR para una placa o rótulo</p>
+            <div className="flex flex-wrap gap-2">
+              {descargas.map((d) => <a key={d.href} href={d.href} download className="btn-sec min-h-10 text-[14px]">{d.texto}</a>)}
+            </div>
+            <p className="mt-1 text-[13px] text-suave">Sin fondo es solo el QR en negro: sobre un material oscuro ponle un fondo claro. El SVG sirve para grabado láser y cualquier tamaño.</p>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {href && <Link href={href} className="btn-sec min-h-11">Abrir</Link>}
           <button type="button" onClick={() => setImprimiendo(true)} disabled={faltaMedida || !copiasValidas} className="btn-primario min-h-11"

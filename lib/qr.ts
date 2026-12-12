@@ -32,10 +32,22 @@ export function dibujoQr(texto: string): { lado: number; ruta: string } {
   return { lado: n + MARGEN * 2, ruta };
 }
 
-/** SVG completo para descargar. Negro sobre blanco siempre: un QR invertido no lo leen todos los lectores. */
-export function svgQr(texto: string): string {
+/**
+ * SVG completo para descargar. Siempre módulos negros (un QR invertido no lo leen todos los lectores); con fondo
+ * blanco o, para placas y rótulos, sin fondo (transparente): sobre un material oscuro hay que ponerle un fondo claro.
+ */
+export function svgQr(texto: string, transparente = false): string {
   const { lado, ruta } = dibujoQr(texto);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" shape-rendering="crispEdges"><rect width="${lado}" height="${lado}" fill="white"/><path d="${ruta}" fill="black"/></svg>`;
+  const fondo = transparente ? "" : `<rect width="${lado}" height="${lado}" fill="white"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" shape-rendering="crispEdges">${fondo}<path d="${ruta}" fill="black"/></svg>`;
+}
+
+/** PNG del QR: módulos negros, con fondo blanco o transparente; `px` es el lado en píxeles. */
+export function pngQr(texto: string, px: number, transparente: boolean): Promise<Buffer> {
+  return QRCode.toBuffer(texto, {
+    errorCorrectionLevel: "H", type: "png", width: px, margin: MARGEN,
+    color: { dark: "#000000ff", light: transparente ? "#00000000" : "#ffffffff" },
+  });
 }
 
 /** QR de una refacción: abre el material en Almacén con sus existencias y los botones de entrada y salida. */

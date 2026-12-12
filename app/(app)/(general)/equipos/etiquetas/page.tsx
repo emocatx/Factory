@@ -68,7 +68,11 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
       {filas.length > 0 && (
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
-            <EtiquetaClic key={e.id_equipo} titulo={`Etiqueta ${e.nombre_equipo}`}>
+            <EtiquetaClic key={e.id_equipo} titulo={`Etiqueta ${e.nombre_equipo}`} descargas={[
+              { href: `/e/${e.codigo_qr}/qr?formato=png&fondo=transparente`, texto: "PNG sin fondo" },
+              { href: `/e/${e.codigo_qr}/qr?formato=png`, texto: "PNG fondo blanco" },
+              { href: `/e/${e.codigo_qr}/qr?fondo=transparente`, texto: "SVG sin fondo" },
+            ]}>
               <Qr texto={urlEquipo(e.codigo_qr)} titulo={`QR de ${e.nombre_equipo}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo text-[15px] font-semibold leading-tight">{e.nombre_equipo}</p>
