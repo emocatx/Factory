@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PRIORIDADES } from "@/lib/catalogos";
 import { ahoraLocalInput } from "@/lib/formato";
 import { refEquipo } from "@/lib/equipos";
@@ -9,6 +9,7 @@ import { Aviso } from "@/components/ui";
 import { Diente } from "@/components/Sierra";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen, IcoEquipo } from "@/components/Iconos";
+import { EscanearQr } from "@/components/EscanearQr";
 import type { Almacen, Equipo, Origen, Prioridad } from "@/lib/tipos";
 import { registrarSolicitud, validarFolio, type Resultado } from "../acciones";
 
@@ -69,6 +70,18 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
   }).sort((x, y) => Number(x.deshabilitada) - Number(y.deshabilitada));
   const disponibles = opcEquipos.filter((o) => !o.deshabilitada).length;
 
+  // Lector de QR: el código de la placa elige la planta y el equipo; si no se puede, se dice por qué y se elige a mano.
+  const [leyendo, setLeyendo] = useState(false);
+  const [avisoQr, setAvisoQr] = useState<{ ok: boolean; texto: string } | null>(null);
+  const alLeerQr = useCallback((codigo: string) => {
+    setLeyendo(false);
+    const e = equipos.find((x) => x.codigo_qr === codigo);
+    if (!e) { setAvisoQr({ ok: false, texto: "Ese QR no corresponde a ningún equipo que puedas ver. Elígelo a mano." }); return; }
+    if (detenidos[e.id_equipo]) { setAvisoQr({ ok: false, texto: `${e.nombre_equipo} ya está detenido con la orden ${detenidos[e.id_equipo]}.` }); return; }
+    setD((x) => ({ ...x, id_almacen: e.id_almacen, id_equipo: e.id_equipo }));
+    setAvisoQr({ ok: true, texto: `Equipo leído: ${e.nombre_equipo}.` });
+  }, [equipos, detenidos]);
+
   async function revisarFolio() {
     if (!d.folio.trim()) return setFolioMsg(null);
     setFolioMsg((await validarFolio(d.folio)) ? "Folio disponible" : "Ese folio ya existe");
@@ -115,6 +128,14 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
         )}
 
         <Bloque titulo="Activo">
+          <div className="md:col-span-2">
+            <button type="button" onClick={() => { setAvisoQr(null); setLeyendo(true); }} className="btn-sec min-h-12 w-full sm:w-auto">
+              Escanear QR del equipo
+            </button>
+            <span className="ml-0 mt-2 block text-[13px] text-suave sm:ml-3 sm:mt-0 sm:inline">o elige la planta y el equipo a mano.</span>
+            {avisoQr && <p role="status" className={`mt-2 text-[15px] ${avisoQr.ok ? "text-ok-texto" : "text-paro-texto"}`}>{avisoQr.texto}</p>}
+          </div>
+          <EscanearQr abierto={leyendo} alCerrar={() => setLeyendo(false)} alLeer={alLeerQr} />
           <Campo id="id_almacen" etiqueta="Planta" error={err("id_almacen")}>
             <Desplegable id="id_almacen" value={d.id_almacen} onChange={(v) => { set("id_almacen", v); set("id_equipo", ""); }} invalido={!!err("id_almacen")} icono={<IcoAlmacen />}
               placeholder="Selecciona planta" opciones={almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))} />

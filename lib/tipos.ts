@@ -60,6 +60,8 @@ export interface Equipo {
   proveedor: string | null;
   nombre_equipo: string;
   estatus: EstatusEquipo;
+  /** Código de la etiqueta QR del equipo (lo que se lee al escanearla). */
+  codigo_qr?: string | null;
 }
 
 export interface OrdenDetalle {
