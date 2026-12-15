@@ -254,7 +254,7 @@ function FormAsignar({ o, tecnicos, pend, res, onEnviar, onCancelar }: {
   );
 }
 
-function FormCerrar({ o, origenes, modos, pend, res, onEnviar, onCancelar }: {
+export function FormCerrar({ o, origenes, modos, pend, res, onEnviar, onCancelar }: {
   o: OrdenDetalle; origenes: Origen[]; modos: Modo[]; pend: boolean; res: Resultado | null;
   onEnviar: (d: { id_origen: string; id_modo: string; notas: string; fecha_cierre: string }) => void;
   onCancelar: () => void;

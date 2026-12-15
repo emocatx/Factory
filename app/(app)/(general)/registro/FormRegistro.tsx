@@ -72,12 +72,12 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
 
   // Lector de QR: el código de la placa elige la planta y el equipo; si no se puede, se dice por qué y se elige a mano.
   const [leyendo, setLeyendo] = useState(false);
-  const [avisoQr, setAvisoQr] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [avisoQr, setAvisoQr] = useState<{ ok: boolean; texto: string; href?: string } | null>(null);
   const alLeerQr = useCallback((codigo: string) => {
     setLeyendo(false);
     const e = equipos.find((x) => x.codigo_qr === codigo);
     if (!e) { setAvisoQr({ ok: false, texto: "Ese QR no corresponde a ningún equipo que puedas ver. Elígelo a mano." }); return; }
-    if (detenidos[e.id_equipo]) { setAvisoQr({ ok: false, texto: `${e.nombre_equipo} ya está detenido con la orden ${detenidos[e.id_equipo]}.` }); return; }
+    if (detenidos[e.id_equipo]) { setAvisoQr({ ok: false, texto: `${e.nombre_equipo} ya está detenido con la orden ${detenidos[e.id_equipo]}.`, href: `/e/${codigo}` }); return; }
     setD((x) => ({ ...x, id_almacen: e.id_almacen, id_equipo: e.id_equipo }));
     setAvisoQr({ ok: true, texto: `Equipo leído: ${e.nombre_equipo}.` });
   }, [equipos, detenidos]);
@@ -133,7 +133,7 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
               Escanear QR del equipo
             </button>
             <span className="ml-0 mt-2 block text-[13px] text-suave sm:ml-3 sm:mt-0 sm:inline">o elige la planta y el equipo a mano.</span>
-            {avisoQr && <p role="status" className={`mt-2 text-[15px] ${avisoQr.ok ? "text-ok-texto" : "text-paro-texto"}`}>{avisoQr.texto}</p>}
+            {avisoQr && <p role="status" className={`mt-2 text-[15px] ${avisoQr.ok ? "text-ok-texto" : "text-paro-texto"}`}>{avisoQr.texto}{avisoQr.href && <> <Link href={avisoQr.href} className="font-semibold underline">Ver la orden y liberar el equipo</Link></>}</p>}
           </div>
           <EscanearQr abierto={leyendo} alCerrar={() => setLeyendo(false)} alLeer={alLeerQr} />
           <Campo id="id_almacen" etiqueta="Planta" error={err("id_almacen")}>

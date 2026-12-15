@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
-import { puedeAdministrar, puedeAsignar, puedeSolicitar } from "@/lib/catalogos";
+import { puedeAdministrar, puedeAsignar, puedeAtender, puedeSolicitar } from "@/lib/catalogos";
 import { catalogos } from "@/lib/datos";
 import { hoyMx } from "@/lib/planes";
 import { responsablesPrograma } from "@/lib/programaDatos";
 import { ServicioEnCampo, type ServicioQr } from "@/components/planes/ServicioEnCampo";
+import { OrdenAbiertaQr } from "@/components/ordenes/OrdenAbiertaQr";
+import type { OrdenDetalle } from "@/lib/tipos";
 import { esCodigoEquipo } from "@/lib/qr";
 import { Aviso, ChipEquipo, Encabezado, Seccion, Vacio } from "@/components/ui";
 import type { EstatusEquipo } from "@/lib/tipos";
@@ -30,7 +32,7 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
   // La RLS decide qué equipos ve cada persona: uno de otra empresa o planta se ve igual que uno que no existe.
   if (!e) notFound();
 
-  const [cat, { data: ordenes }, { data: servicios }, personas] = await Promise.all([
+  const [cat, { data: ordenes }, { data: servicios }, personas, { data: detalle }] = await Promise.all([
     catalogos({ equipos: false }),
     supabase.from("ordenes_mantenimiento")
       .select("id_orden, folio_ticket, estatus_orden, fecha_ingreso, descripcion_falla")
@@ -41,6 +43,9 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
       .eq("id_equipo", e.id_equipo).in("estatus", ["programado", "asignado", "en_ejecucion", "reprogramado"])
       .order("fecha_programada").limit(20),
     responsablesPrograma(),
+    // La orden abierta completa (la que detiene el equipo), para iniciarla y liberarla desde aquí.
+    supabase.from("v_ordenes_detalle").select("*").eq("id_equipo", e.id_equipo).in("estatus_orden", ABIERTAS)
+      .order("fecha_ingreso", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const hoy = hoyMx();
   const abiertos = servicios ?? [];
@@ -65,8 +70,14 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
         <ChipEquipo e={e.estatus as EstatusEquipo} />
       </Encabezado>
 
-      {abierta && (
+      {abierta && !detalle && (
         <div className="mb-5"><Aviso tono="paro">Detenido con la orden {abierta.folio_ticket} ({ESTATUS[abierta.estatus_orden].toLowerCase()}). No admite otra falla hasta que se libere.</Aviso></div>
+      )}
+      {abierta && detalle && (
+        <>
+          <div className="mb-5"><Aviso tono="paro">Equipo detenido. No admite otra falla hasta que se libere esta orden.</Aviso></div>
+          <OrdenAbiertaQr o={detalle as OrdenDetalle} origenes={cat.origenes} modos={cat.modos} atiende={puedeAtender(perfil.rol)} zona={tenant.zona_horaria} />
+        </>
       )}
       {e.estatus === "baja" && <div className="mb-5"><Aviso tono="alerta">Este equipo está de baja.</Aviso></div>}
 
