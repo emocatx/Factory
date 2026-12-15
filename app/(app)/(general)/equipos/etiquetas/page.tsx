@@ -23,6 +23,7 @@ const datosEtiqueta = (e: Fila, planta: string): DatosEtiqueta => ({
   lineas: [
     { texto: planta, tam: "chico" },
     ...(e.sap_id ? [{ texto: `SAP ${e.sap_id}` }] : []),
+    ...(e.serie ? [{ texto: `Serie ${e.serie}` }] : []),
     { texto: e.codigo_qr, tam: "fuerte" as const },
   ],
 });
@@ -89,6 +90,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
                 <p className="etq-titulo text-[15px] font-semibold leading-tight">{e.nombre_equipo}</p>
                 <p className="etq-chico mt-1 text-[13px] text-suave">{planta.get(e.id_almacen)}</p>
                 {e.sap_id && <p className="font-mono text-[13px]">SAP {e.sap_id}</p>}
+                {e.serie && <p className="font-mono text-[13px]">Serie {e.serie}</p>}
                 <p className="etq-fuerte mt-1 font-mono text-[13px] font-semibold tracking-widest">{e.codigo_qr}</p>
               </div>
             </EtiquetaClic>
