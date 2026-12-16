@@ -6,6 +6,7 @@ import { exigirRol } from "@/lib/sesion";
 import { esUuid } from "@/lib/filtros";
 import { todasLasPaginas } from "@/lib/datos";
 import { leerPropiedad } from "@/lib/equipos";
+import { categoriaDe } from "@/lib/planAnual";
 
 export type ResultadoEquipo = { ok: boolean; mensaje: string };
 
@@ -20,10 +21,17 @@ function traducir(m: string) {
 }
 
 const corto = (v: unknown, max = 120) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+/** La marca sin la razón social ("EP EQUIPMENT Co., LTD." → "EP EQUIPMENT"): con ella se ligan las refacciones. */
+const marca = (v: string | null) => v?.replace(/[\s,]+co\.?,?\s*ltd\.?$/i, "").trim().toUpperCase() || null;
+/** Tipo de equipo deducido de la descripción (montacargas, transpaleta…); sin coincidencia no se toca. */
+const tipoDe = (nombre: string) => {
+  const c = categoriaDe(nombre);
+  return c === "otro" ? {} : { categoria: c };
+};
 
 export type DatosEquipo = {
-  nombre: string; sap_id: string; serie: string; clave_id: string; propiedad: string;
-  modelo: string; fabricante: string; proveedor: string;
+  nombre: string; sap_id: string; serie: string; propiedad: string;
+  modelo: string; fabricante: string;
   /** Solo en el alta: en un equipo que ya existe la planta se cambia con "Cambiar de planta". */
   id_almacen?: string;
 };
@@ -33,11 +41,10 @@ function limpiar(d: DatosEquipo) {
     nombre_equipo: corto(d.nombre),
     sap_id: corto(d.sap_id, 40) || null,
     serie: corto(d.serie, 80) || null,
-    clave_id: corto(d.clave_id, 40) || null,
     propiedad: leerPropiedad(d.propiedad) ?? "propio",
     modelo: corto(d.modelo) || null,
-    fabricante: corto(d.fabricante) || null,
-    proveedor: corto(d.proveedor) || null,
+    fabricante: marca(corto(d.fabricante)),
+    ...tipoDe(corto(d.nombre)),
   };
 }
 
@@ -53,7 +60,7 @@ export async function guardarEquipo(id: string | null, datos: DatosEquipo): Prom
   await exigirRol(["admin"]);
   if (id && !esUuid(id)) return { ok: false, mensaje: "Equipo inválido." };
   const fila = limpiar(datos);
-  if (!fila.nombre_equipo) return { ok: false, mensaje: "Captura el nombre del equipo." };
+  if (!fila.nombre_equipo) return { ok: false, mensaje: "Captura la descripción del equipo." };
   if (!id && !esUuid(datos.id_almacen)) return { ok: false, mensaje: "Elige la planta del equipo." };
   const supabase = await createClient();
   const { error } = id
@@ -102,7 +109,7 @@ const dato = (v: unknown) => {
 
 type FilaEquipo = {
   nombre_equipo: string; sap_id: string | null; serie: string | null; clave_id: string | null; id_almacen: string;
-  propiedad: string; modelo: string | null; fabricante: string | null; proveedor: string | null;
+  propiedad: string; modelo: string | null; fabricante: string | null; proveedor: string | null; categoria?: string | null;
 };
 
 /**
@@ -123,7 +130,7 @@ export async function importarEquipos(
   const [{ data: alm }, { data: eqs, error: errorEqs }] = await Promise.all([
     supabase.from("almacenes").select("id_almacen, nombre_almacen"),
     todasLasPaginas<Existente>((d, h) => supabase.from("equipos")
-      .select("id_equipo, nombre_equipo, sap_id, serie, clave_id, id_almacen, propiedad, modelo, fabricante, proveedor")
+      .select("id_equipo, nombre_equipo, sap_id, serie, clave_id, id_almacen, propiedad, modelo, fabricante, proveedor, categoria")
       .order("id_equipo").range(d, h)),
   ]);
   // Sin la lista completa de equipos no se puede saber cuáles ya existen (se duplicarían).
@@ -168,9 +175,10 @@ export async function importarEquipos(
       id_almacen: idAlm ?? ya!.id_almacen,
       propiedad: leerPropiedad(f.propiedad) ?? ya?.propiedad ?? "propio",
       modelo: dato(f.modelo) ?? ya?.modelo ?? null,
-      fabricante: dato(f.fabricante) ?? ya?.fabricante ?? null,
+      fabricante: marca(dato(f.fabricante)) ?? ya?.fabricante ?? null,
       proveedor: dato(f.proveedor) ?? ya?.proveedor ?? null,
     };
+    fila.categoria = tipoDe(fila.nombre_equipo).categoria ?? ya?.categoria ?? null;
     const reg = { ...fila, id_equipo: ya?.id_equipo ?? "" };
     if (fila.sap_id) porSap.set(clave(fila.sap_id), ya ?? reg);
     if (fila.clave_id) porClave.set(clave(fila.clave_id), ya ?? reg);

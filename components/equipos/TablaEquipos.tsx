@@ -78,7 +78,7 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
       (f.estatus === "todos" || (f.estatus === "baja" ? e.estatus === "baja" : e.estatus !== "baja"))
       && (!f.planta || e.id_almacen === f.planta)
       && (!f.propiedad || e.propiedad === f.propiedad)
-      && (!t || [e.nombre_equipo, e.sap_id, e.serie, e.clave_id, e.modelo].some((v) => v && normal(v).includes(t))));
+      && (!t || [e.nombre_equipo, e.sap_id, e.serie, e.clave_id, e.modelo, e.fabricante].some((v) => v && normal(v).includes(t))));
   }, [equipos, f.q, f.planta, f.propiedad, f.estatus]);
   const visibles = f.sinSap ? base.filter((e) => !e.sap_id) : base;
   const hayFiltro = !!(f.q.trim() || f.planta || f.propiedad || f.estatus !== "activos" || f.sinSap);
@@ -139,9 +139,9 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <label className="min-w-0 flex-1 basis-full sm:basis-64">
-          <span className="sr-only">Buscar por nombre, SAP, serie o modelo</span>
+          <span className="sr-only">Buscar por descripción, SAP, serie, modelo o fabricante</span>
           <input type="search" value={f.q} onChange={(e) => cambiar({ q: e.target.value })} className="campo min-h-11"
-            placeholder="Buscar por nombre, SAP, serie o modelo" />
+            placeholder="Buscar por descripción, SAP, serie, modelo o fabricante" />
         </label>
         <Desplegable compacto etiqueta="Planta" value={f.planta} onChange={(v) => cambiar({ planta: v })} buscar
           opciones={[{ valor: "", etiqueta: "Todas" }, ...plantas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))]} />
@@ -209,7 +209,7 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
                       </span>
                       <span className="block text-[13px] text-suave sm:truncate">
                         {e.sap_id ? <span className="font-mono">SAP {e.sap_id}</span> : <span className="chip bg-alerta-suave text-[12px] text-alerta-texto">Falta alta SAP</span>}
-                        {[e.serie && `Serie ${e.serie}`, e.modelo].filter(Boolean).map((v) => <span key={v} className="font-mono"> · {v}</span>)}
+                        {[e.serie && `Serie ${e.serie}`, e.modelo, e.fabricante].filter(Boolean).map((v) => <span key={v} className="font-mono"> · {v}</span>)}
                         <span className="sm:hidden"> · {nombrePlanta.get(e.id_almacen)}</span>
                       </span>
                     </span>
@@ -323,8 +323,8 @@ function FormDatos({ e, plantas, plantaInicial = "", abiertas = 0, buscarExisten
     if (!e && !planta) { setError("Elige la planta del equipo."); return; }
     start(async () => {
       const r = await guardarEquipo(e?.id_equipo ?? null, {
-        nombre: f.nombre ?? "", sap_id: f.sap_id ?? "", serie: f.serie ?? "", clave_id: f.clave_id ?? "", propiedad: f.propiedad ?? "propio",
-        modelo: f.modelo ?? "", fabricante: f.fabricante ?? "", proveedor: f.proveedor ?? "", ...(e ? {} : { id_almacen: planta }),
+        nombre: f.nombre ?? "", sap_id: f.sap_id ?? "", serie: f.serie ?? "", propiedad: f.propiedad ?? "propio",
+        modelo: f.modelo ?? "", fabricante: f.fabricante ?? "", ...(e ? {} : { id_almacen: planta }),
       });
       if (!r.ok) { setError(r.mensaje); return; }
       alTerminar(r);
@@ -347,7 +347,7 @@ function FormDatos({ e, plantas, plantaInicial = "", abiertas = 0, buscarExisten
 
   return (
     <form onSubmit={guardar} className="space-y-4">
-      <label className="block"><span className="etiqueta">Nombre</span>
+      <label className="block"><span className="etiqueta">Descripción</span>
         <input name="nombre" required maxLength={120} defaultValue={e?.nombre_equipo} className="campo" placeholder="Montacargas 04" /></label>
       {!e && (
         <div><label htmlFor="nuevo-planta" className="etiqueta">Planta</label>
@@ -372,16 +372,12 @@ function FormDatos({ e, plantas, plantaInicial = "", abiertas = 0, buscarExisten
           ))}
         </div>
       </fieldset>
-      <label className="block"><span className="etiqueta">Modelo</span>
-        <input name="modelo" maxLength={120} defaultValue={e?.modelo ?? ""} className="campo" /></label>
       <div className="grid grid-cols-2 gap-3">
+        <label className="block"><span className="etiqueta">Modelo</span>
+          <input name="modelo" maxLength={120} defaultValue={e?.modelo ?? ""} className="campo" /></label>
         <label className="block"><span className="etiqueta">Fabricante</span>
           <input name="fabricante" maxLength={120} defaultValue={e?.fabricante ?? ""} className="campo" /></label>
-        <label className="block"><span className="etiqueta">Proveedor</span>
-          <input name="proveedor" maxLength={120} defaultValue={e?.proveedor ?? ""} className="campo" /></label>
       </div>
-      <label className="block"><span className="etiqueta">Clave interna (opcional)</span>
-        <input name="clave_id" maxLength={40} defaultValue={e?.clave_id ?? ""} className="campo font-mono" /></label>
       {!e && plantas.length === 0 && <Aviso tono="alerta">Primero da de alta plantas en Configuración.</Aviso>}
       {confirmarBaja && e && (
         <div role="alertdialog" aria-label="Confirmar baja" ref={(n) => n?.scrollIntoView({ block: "nearest" })} className="entrar scroll-mb-24 space-y-3 rounded-[14px] border border-paro/40 bg-papel p-4">
