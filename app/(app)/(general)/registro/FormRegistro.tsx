@@ -27,7 +27,7 @@ type Props = {
 };
 
 const ETIQUETAS: Record<string, string> = {
-  folio: "Folio",
+  folio: "Folio del formato",
   id_almacen: "Planta",
   id_equipo: "Equipo",
   solicitante_nombre: "Solicitante",
@@ -148,6 +148,13 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
         </Bloque>
 
         <Bloque titulo="Falla">
+          {/* El folio del formato de Solicitud de Trabajo en papel es el folio de la orden: no se puede repetir. */}
+          <Campo id="folio" etiqueta="Folio del formato" error={err("folio")} ayuda={folioMsg ?? "El número del formato de Solicitud de Trabajo (por ejemplo, 3101 L)."}>
+            <input id="folio" className="campo font-mono uppercase placeholder:font-sans placeholder:normal-case" value={d.folio} maxLength={20}
+              placeholder="Ej. 3101 L" onChange={(e) => { set("folio", e.target.value); setFolioMsg(null); }} onBlur={revisarFolio}
+              aria-required="true" aria-invalid={!!err("folio") || folioMsg === "Ese folio ya existe"} />
+          </Campo>
+          <div className="hidden md:block" aria-hidden="true" />
           <Campo id="descripcion" etiqueta="Descripción" error={err("descripcion")} completo>
             <textarea id="descripcion" rows={5} className="campo" value={d.descripcion} onChange={(e) => set("descripcion", e.target.value)}
               placeholder="Qué se observó, en qué condiciones, acciones tomadas" aria-invalid={!!err("descripcion")} />
@@ -175,19 +182,13 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
         )}
 
         {/* Lo que casi nunca se llena a mano va recogido; los datos de quien registra ya vienen de su sesión. */}
-        <details className="caja-panel group p-5" open={!!(err("folio") || err("fecha_ingreso"))}>
+        <details className="caja-panel group p-5" open={!!err("fecha_ingreso")}>
           <summary className="cursor-pointer list-none text-xl font-semibold marker:content-none">
             Más datos <span className="text-[15px] font-normal text-suave">· opcional</span>
           </summary>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
             <Campo id="fecha_ingreso" etiqueta="Fecha y hora del ingreso">
               <input id="fecha_ingreso" type="datetime-local" className="campo" value={d.fecha_ingreso} max={ahora || undefined} onChange={(e) => set("fecha_ingreso", e.target.value)} />
-            </Campo>
-            {/* El folio es opcional: si viene en el formato recibido se captura (no se puede repetir); si no, se asigna al guardar. */}
-            <Campo id="folio" etiqueta="Folio de la orden (opcional)" error={err("folio")} ayuda={folioMsg ?? "El que viene en el formato recibido. Si lo dejas vacío, se asigna al guardar."}>
-              <input id="folio" className="campo font-mono uppercase placeholder:font-sans placeholder:normal-case" value={d.folio} maxLength={20}
-                placeholder="Folio del formato" onChange={(e) => { set("folio", e.target.value); setFolioMsg(null); }} onBlur={revisarFolio}
-                aria-invalid={!!err("folio") || folioMsg === "Ese folio ya existe"} />
             </Campo>
             {!operaciones && (
               <Campo id="id_origen" etiqueta="Causa probable (opcional)" ayuda="Mantenimiento la confirma al cerrar junto con el componente que falló.">

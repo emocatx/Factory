@@ -50,20 +50,19 @@ export async function registrarSolicitud(d: {
   if (!PRIORIDADES_OK.includes(d.prioridad)) campos.prioridad = "Prioridad inválida.";
   if (!d.solicitante_nombre.trim()) campos.solicitante_nombre = "Escribe quién solicita.";
   if (!d.descripcion.trim()) campos.descripcion = "Describe la falla.";
-  if (d.folio && !/^[A-Za-z0-9][A-Za-z0-9 \-]{1,19}$/.test(d.folio.trim()))
-    campos.folio = "Solo letras, números, espacios y guiones (2 a 20).";
+  const folio = d.folio.trim().replace(/\s+/g, " ").toUpperCase();
+  if (!folio) campos.folio = "Escribe el folio del formato de Solicitud de Trabajo.";
+  else if (!/^[A-Z0-9][A-Z0-9 \-]{1,19}$/.test(folio)) campos.folio = "Solo letras, números, espacios y guiones (2 a 20).";
   if (Object.keys(campos).length) return { ok: false, error: "Revisa los campos marcados.", campos };
   const texto = (v: string, max: number) => v.trim().slice(0, max);
 
   const supabase = await createClient();
-  if (d.folio.trim()) {
-    const { data: libre } = await supabase.rpc("folio_disponible", { p_folio: d.folio });
-    if (libre === false) return { ok: false, error: "Revisa los campos marcados.", campos: { folio: "Ese folio ya existe." } };
-  }
+  const { data: libre } = await supabase.rpc("folio_disponible", { p_folio: folio });
+  if (libre === false) return { ok: false, error: "Revisa los campos marcados.", campos: { folio: "Ese folio ya existe." } };
   const { data, error } = await supabase
     .from("ordenes_mantenimiento")
     .insert({
-      folio_ticket: d.folio.trim() || null,
+      folio_ticket: folio,
       id_equipo: d.id_equipo,
       id_almacen: d.id_almacen,
       id_origen: d.id_origen || null,
@@ -82,9 +81,10 @@ export async function registrarSolicitud(d: {
 }
 
 export async function validarFolio(folio: string): Promise<boolean> {
-  if (!folio.trim()) return true;
+  const limpio = folio.trim().replace(/\s+/g, " ").toUpperCase();
+  if (!limpio) return true;
   const supabase = await createClient();
-  const { data } = await supabase.rpc("folio_disponible", { p_folio: folio });
+  const { data } = await supabase.rpc("folio_disponible", { p_folio: limpio });
   return data !== false;
 }
 
