@@ -1,13 +1,17 @@
 /**
  * Ilustraciones de las tarjetas de «Módulos» en el celular: formas rellenas con degradado azul y piezas claras, con una
  * sombra suave en el piso (el mismo lenguaje de las ilustraciones de servicio de una app de viajes, dibujadas aquí).
- * Todo sale de los tokens de color, así que en modo oscuro cambia solo. 64×64.
+ * Azul de base; verde (`ok`) donde algo está bien o listo y naranja (`alerta`) donde pide atención, como en el resto de la app. Todo sale de los tokens de color, así que en modo oscuro cambia solo. 64×64.
  */
 const AZ = "var(--color-azul)";
 const CLARO = "var(--color-sobre-azul)";
 const SUAVE = `color-mix(in srgb, ${AZ} 30%, ${CLARO})`;
 const MEDIO = `color-mix(in srgb, ${AZ} 62%, ${CLARO})`;
 const HONDO = `color-mix(in srgb, ${AZ} 78%, var(--color-tinta))`;
+const OK = "var(--color-ok)";
+const AL = "var(--color-alerta)";
+const GOK = "url(#im-ok)"; // verde: bien, listo, entra
+const GAL = "url(#im-al)"; // naranja: atención
 const G = "url(#im-g)";   // degradado azul (cuerpo)
 const W = "url(#im-w)";   // pieza clara (papel, pantalla)
 const borde = { stroke: `color-mix(in srgb, ${AZ} 32%, transparent)`, strokeWidth: 1.5 };
@@ -17,7 +21,7 @@ const DIBUJOS: Record<string, React.ReactNode> = {
   ordenes: (<>
     <rect x="13" y="10" width="38" height="44" rx="7" fill={G} />
     <rect x="18" y="17" width="28" height="33" rx="4" fill={W} />
-    <rect x="23" y="6" width="18" height="10" rx="4" fill={AZ} />
+    <rect x="23" y="6" width="18" height="10" rx="4" fill={GAL} />
     <rect x="23" y="24" width="18" height="3.5" rx="1.75" fill={MEDIO} />
     <rect x="23" y="31" width="18" height="3.5" rx="1.75" fill={MEDIO} />
     <rect x="23" y="38" width="11" height="3.5" rx="1.75" fill={MEDIO} />
@@ -27,7 +31,7 @@ const DIBUJOS: Record<string, React.ReactNode> = {
     <path d="M9 22a8 8 0 0 1 8-8h30a8 8 0 0 1 8 8v6H9z" fill={G} />
     <rect x="19" y="8" width="5" height="12" rx="2.5" fill={HONDO} />
     <rect x="40" y="8" width="5" height="12" rx="2.5" fill={HONDO} />
-    <path d="M22 41l7 7 13-14" stroke={AZ} strokeWidth="4.5" {...trazo} />
+    <circle cx="32" cy="40" r="9" fill={GOK} /><path d="M27.5 40l3.5 3.5 6-7" stroke={CLARO} strokeWidth="3.5" {...trazo} />
   </>),
   equipos: (<>
     <rect x="42" y="8" width="5" height="42" rx="2.5" fill={HONDO} />
@@ -44,20 +48,20 @@ const DIBUJOS: Record<string, React.ReactNode> = {
     <rect x="11" y="20" width="12" height="32" rx="3.5" fill={G} />
     <rect x="26" y="30" width="12" height="22" rx="3.5" fill={G} />
     <rect x="41" y="39" width="12" height="13" rx="3.5" fill={G} />
-    <path d="M13 13C27 13 39 17 55 31" stroke={HONDO} strokeWidth="3" {...trazo} />
-    <circle cx="13" cy="13" r="4" fill={W} stroke={HONDO} strokeWidth="2.5" />
-    <circle cx="55" cy="31" r="4" fill={W} stroke={HONDO} strokeWidth="2.5" />
+    <path d="M13 13C27 13 39 17 55 31" stroke={AL} strokeWidth="3" {...trazo} />
+    <circle cx="13" cy="13" r="4" fill={W} stroke={AL} strokeWidth="2.5" />
+    <circle cx="55" cy="31" r="4" fill={W} stroke={AL} strokeWidth="2.5" />
   </>),
   indicadores: (<>
     <path d="M10 44a22 22 0 0 1 44 0" stroke={SUAVE} strokeWidth="8" {...trazo} />
-    <path d="M10 44A22 22 0 0 1 46 27" stroke={AZ} strokeWidth="8" {...trazo} />
+    <path d="M10 44A22 22 0 0 1 46 27" stroke={OK} strokeWidth="8" {...trazo} />
     <path d="M32 44l10-14" stroke={HONDO} strokeWidth="4" {...trazo} />
     <circle cx="32" cy="44" r="6" fill={W} stroke={HONDO} strokeWidth="3" />
   </>),
   cerradas: (<>
     <rect x="13" y="8" width="38" height="46" rx="7" fill={W} {...borde} />
     <rect x="21" y="15" width="22" height="3.5" rx="1.75" fill={MEDIO} />
-    <circle cx="32" cy="36" r="13" fill={G} />
+    <circle cx="32" cy="36" r="13" fill={GOK} />
     <path d="M25.5 36.5l5 5 9-10" stroke={CLARO} strokeWidth="4.5" {...trazo} />
   </>),
   historial: (<>
@@ -100,15 +104,15 @@ const DIBUJOS: Record<string, React.ReactNode> = {
   </>),
   transacciones: (<>
     <path d="M9 22h38M38 11l11 11-11 11" stroke={AZ} strokeWidth="5.5" {...trazo} />
-    <path d="M55 43H17M26 32L15 43l11 11" stroke={MEDIO} strokeWidth="5.5" {...trazo} />
+    <path d="M55 43H17M26 32L15 43l11 11" stroke={OK} strokeWidth="5.5" {...trazo} />
   </>),
   alertas: (<>
-    <path d="M32 9L55 49H9z" fill={G} stroke={AZ} strokeWidth="7" strokeLinejoin="round" />
+    <path d="M32 9L55 49H9z" fill={GAL} stroke={AL} strokeWidth="7" strokeLinejoin="round" />
     <rect x="29.5" y="23" width="5" height="15" rx="2.5" fill={CLARO} />
     <circle cx="32" cy="44" r="3" fill={CLARO} />
   </>),
   accesos: (<>
-    <path d="M32 7l21 8v15c0 13-9 21-21 26C20 51 11 43 11 30V15z" fill={G} />
+    <path d="M32 7l21 8v15c0 13-9 21-21 26C20 51 11 43 11 30V15z" fill={GOK} />
     <path d="M22 31l8 8 13-15" stroke={CLARO} strokeWidth="4.5" {...trazo} />
   </>),
   etiquetas: (<>
@@ -136,6 +140,12 @@ export function IlustracionModulo({ clave }: { clave: string }) {
       <defs>
         <linearGradient id="im-g" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: MEDIO }} /><stop offset="1" style={{ stopColor: AZ }} />
+        </linearGradient>
+        <linearGradient id="im-ok" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: `color-mix(in srgb, ${OK} 62%, ${CLARO})` }} /><stop offset="1" style={{ stopColor: OK }} />
+        </linearGradient>
+        <linearGradient id="im-al" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: `color-mix(in srgb, ${AL} 62%, ${CLARO})` }} /><stop offset="1" style={{ stopColor: AL }} />
         </linearGradient>
         <linearGradient id="im-w" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: CLARO }} /><stop offset="1" style={{ stopColor: SUAVE }} />
