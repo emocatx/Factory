@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { IconoSeccion } from "./IconosSeccion";
+import { IlustracionModulo, hayIlustracion } from "./IlustracionModulo";
 import { Segmentado } from "./ui";
 
 export type Destino = { href: string; texto: string; clave: string; activo: boolean; etiqueta?: string };
@@ -35,8 +36,8 @@ function Cuadricula({ titulo, items, alElegir }: { titulo: string; items: Destin
         {items.map((i) => (
           <li key={i.href}>
             <Link href={i.href} onClick={alElegir} aria-current={i.activo ? "page" : undefined}
-              className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 py-2 text-center text-[13px] leading-tight ${i.activo ? "bg-panel-2 font-semibold" : "bg-panel"}`}>
-              <IconoSeccion clave={i.clave} />
+              className={`relative flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 py-2 text-center text-[13px] leading-tight ${i.activo ? "bg-panel-2 font-semibold" : "bg-panel"}`}>
+              {hayIlustracion(i.clave) ? <IlustracionModulo clave={i.clave} /> : <IconoSeccion clave={i.clave} />}
               <span>{i.texto}</span>
               {i.etiqueta && (
                 <span className="absolute right-2 top-2 rounded-full bg-paro px-1.5 text-[10px] font-semibold leading-[14px] text-white" aria-label={`${i.etiqueta} abiertas`}>{i.etiqueta}</span>
