@@ -6,9 +6,13 @@ import { conContexto } from "@/lib/filtros";
 import { IconoSeccion } from "./IconosSeccion";
 import { useMenu } from "./MarcoApp";
 import { Regreso } from "./Regreso";
-import { Segmentado } from "./ui";
+import { BarraInferior, type Destino } from "./BarraInferior";
 
 type Item = { href: string; texto: string };
+
+/** Qué va primero en la barra del celular; lo que no está aquí queda al final y se va a «Más». */
+const PREFERENCIA = ["/resumen", "/ordenes", "/almacen", "/almacen/inventario", "/equipos", "/planes", "/almacen/transacciones", "/almacen/alertas"];
+const rango = (href: string) => { const i = PREFERENCIA.indexOf(href.split("?")[0]); return i < 0 ? 99 : i; };
 
 /**
  * Navegación principal. En escritorio es una columna de iconos que se abre o se cierra con un botón: abierta, muestra
@@ -85,6 +89,17 @@ export function BarraNav({ items: todos, generales, abiertas, usuario, accion, e
     };
   });
 
+  // Celular: los destinos de cada día van en la barra (Inicio, Órdenes, Equipos…); lo demás, en «Más».
+  const sinAccion = (i: (typeof datos)[number]) => !accion || i.href.split("?")[0] !== accion.href;
+  const ordenados = datos.filter(sinAccion).map((i): Destino => ({ ...i }))
+    .sort((a, b) => rango(a.href) - rango(b.href));
+  const cuantosIzq = 2, cuantosDer = accion ? 1 : 2;
+  const corto = (d: Destino): Destino => ({ ...d, texto: d.href.split("?")[0] === "/resumen" ? "Inicio" : d.texto === "Alertas críticas" ? "Alertas" : d.texto });
+  const izq = ordenados.slice(0, cuantosIzq).map(corto);
+  const der = ordenados.slice(cuantosIzq, cuantosIzq + cuantosDer).map(corto);
+  const resto = ordenados.slice(cuantosIzq + cuantosDer);
+  const generalesMovil: Destino[] = generales.map((g) => ({ ...g, clave: g.href.slice(1), activo: ruta.startsWith(g.href) }));
+
   return (
     <nav aria-label="Secciones" className="lg:sticky lg:top-[72px] lg:z-40 lg:self-start">
       {/* Escritorio: columna que ocupa su propio espacio (56 px cerrada, 212 px abierta) */}
@@ -119,32 +134,8 @@ export function BarraNav({ items: todos, generales, abiertas, usuario, accion, e
         )}
       </div>
 
-      {/* Celular y tablet: cambio de espacio arriba (la columna de escritorio no se ve aquí) y tira horizontal compacta */}
-      {espacios && espacios.length > 1 && (
-        <div className="mb-2 lg:hidden">
-          <Segmentado etiqueta="Espacio de trabajo" actual={espacios.find((e) => e.activo)?.href ?? ""}
-            opciones={espacios.map((e) => ({ v: e.href, t: e.texto, href: e.href }))} />
-        </div>
-      )}
-      <div className="-mx-3 mb-3 overflow-x-auto px-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
-        <ul className="flex min-w-max gap-1.5">
-          {/* La acción del espacio (Registrar falla) va primero: en el celular no hay barra lateral que la muestre. */}
-          {accion && (
-            <li><Link href={accion.href} className="flex min-h-10 items-center gap-1.5 rounded-full bg-azul px-3.5 text-[14px] font-semibold text-sobre-azul">
-              <span aria-hidden="true" className="text-[17px] leading-none">+</span>{accion.texto}
-            </Link></li>
-          )}
-          {datos.map((i) => (
-            <li key={i.href}>
-              <Link href={i.href} aria-current={i.activo ? "page" : undefined}
-                className={`flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] ${i.activo ? "bg-tinta font-semibold text-sobre-tinta" : "bg-panel text-tinta"}`}>
-                {i.texto}
-                {i.etiqueta && <span className={`rounded-full px-1.5 text-[11px] font-semibold ${i.activo ? "bg-sobre-tinta/20" : "bg-paro-suave text-paro-texto"}`}>{i.etiqueta}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* Celular y tablet: barra flotante al pie con «Más» (ver BarraInferior) */}
+      <BarraInferior izq={izq} der={der} accion={accion} resto={resto} generales={generalesMovil} espacios={espacios} />
     </nav>
   );
 }

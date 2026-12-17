@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { conBarra } from "@/lib/navegacion";
 import { Dialogo } from "@/components/refacciones/Dialogo";
 
 /**
@@ -34,6 +35,8 @@ function instalada() {
 
 export function AppInstalable() {
   const ruta = usePathname();
+  // En las pantallas con barra inferior (celular) el aviso queda arriba de ella, no encima.
+  const conBarraInferior = conBarra(ruta);
   const [enLinea, setEnLinea] = useState(true);
   const [aviso, setAviso] = useState<AvisoInstalar | null>(null);
   const [invitar, setInvitar] = useState(false);
@@ -94,7 +97,7 @@ export function AppInstalable() {
       )}
 
       {invitar && !enAcceso && !guia && (
-        <aside aria-label="Instalar Factory" className="entrar fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-3 rounded-[22px] bg-panel p-3 shadow-[0_12px_32px_rgb(0_0_0/0.18)]">
+        <aside aria-label="Instalar Factory" className={`entrar fixed inset-x-3 ${conBarraInferior ? "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] lg:bottom-[max(12px,env(safe-area-inset-bottom))]" : "bottom-[max(12px,env(safe-area-inset-bottom))]"} z-40 mx-auto flex max-w-md items-center gap-3 rounded-[22px] bg-panel p-3 shadow-[0_12px_32px_rgb(0_0_0/0.18)]`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/app/icono-192.png" alt="" className="h-11 w-11 shrink-0 rounded-[12px]" />
           <div className="min-w-0 flex-1">

@@ -190,6 +190,9 @@ h1 { letter-spacing: -0.03em; }
 .entrar-2 { animation-delay: 30ms; }
 .entrar-3 { animation-delay: 60ms; }
 .entrar-4 { animation-delay: 90ms; }
+/* Hoja de «Más» en el celular: sube desde el borde de abajo (solo transform, 200 ms). */
+@keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
+.hoja { animation: subir 200ms var(--ease-salida) both; }
 /* Listas y menús: crecen desde el botón que los abre, nunca desde cero */
 @keyframes abrir { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
 

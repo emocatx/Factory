@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </Ancho>
       </header>
-      <Ancho como="main" ancho="px-3 pb-6 pt-3 md:px-4" normal="mx-auto max-w-[1240px] px-4 pb-24 pt-8 md:px-8 md:pt-12">{children}</Ancho>
+      <Ancho como="main" ancho="px-3 pb-28 pt-3 md:px-4 lg:pb-6" normal="mx-auto max-w-[1240px] px-4 pb-24 pt-8 md:px-8 md:pt-12">{children}</Ancho>
       <Tour rol={perfil.rol} empresa={tenant.nombre_empresa} nombre={perfil.nombre} visto={tourVisto} />
     </div>
   );
