@@ -341,8 +341,10 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
           <ListaHallazgos hallazgos={hallazgos.slice(0, 3)} />
         </section>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
-        {panelFlota}
+      {panelFlota}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-tour="indicadores">{medidores}</div>
+      {/* Con una planta elegida no hace falta: ya es la única que se está viendo. Va debajo de los indicadores. */}
+      {!seleccion && (
         <section className={`p-5 ${VIDRIO}`} aria-labelledby="alm-tit">
           <h2 id="alm-tit" className="text-[15px] font-semibold">Plantas con equipos en Mantto</h2>
           <ul className="mt-3 space-y-1">
@@ -359,8 +361,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
             ))}
           </ul>
         </section>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-tour="indicadores">{medidores}</div>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">{ordenes}{fallas}{peor}</div>
       {panel}
     </div>
