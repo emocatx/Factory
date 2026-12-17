@@ -240,7 +240,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
 
   const acciones = (
     <div className="flex flex-wrap items-center gap-2">
-      {datos.accion && <Link href={datos.accion.href} className="btn-primario min-h-10 w-full sm:w-auto" data-tour="accion">{datos.accion.texto}</Link>}
+      {datos.accion && <Link href={datos.accion.href} className="btn-primario min-h-10 w-full max-lg:hidden sm:w-auto" data-tour="accion">{datos.accion.texto}</Link>}
     </div>
   );
 
