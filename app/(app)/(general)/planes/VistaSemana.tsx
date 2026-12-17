@@ -97,7 +97,7 @@ export async function VistaSemana({ perfil, f, segmentado }: {
   if (fallaResumen === "migracion" || semana.error === "migracion") {
     return (
       <>
-        <Encabezado titulo="Planes de mantenimiento" sub={sub}>{segmentado("semana")}</Encabezado>
+        <Encabezado titulo="Preventivos de la semana" sub={sub}>{segmentado("semana")}</Encabezado>
         <div className="entrar entrar-2">
           <Vacio titulo="El programa semanal se activa al aplicar la migración del programa">
             Cuando se aplique, aquí verás los servicios de cada semana, quién los hace y el cumplimiento del programa.
@@ -131,7 +131,21 @@ export async function VistaSemana({ perfil, f, segmentado }: {
         {segmentado("semana")}
       </Encabezado>
 
-      <div className="entrar entrar-2 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+      {/* Celular: solo lo que se necesita de un vistazo (completados, pendientes y vencidos de la semana mostrada). */}
+      <div className="entrar entrar-2 grid grid-cols-3 gap-2 md:hidden" role="group" aria-label="Resumen de la semana">
+        {[
+          { t: "Completados", n: filas.filter((x) => x.estatus === "completado").length, c: "text-ok-texto" },
+          { t: "Pendientes", n: filas.filter((x) => (ABIERTOS as string[]).includes(x.estatus)).length, c: "" },
+          { t: "Vencidos", n: t.vencidos, c: t.vencidos ? "text-paro-texto" : "" },
+        ].map((k) => (
+          <div key={k.t} className="caja-panel p-3">
+            <p className="text-[12px] text-suave">{k.t}</p>
+            <p className={`mt-1 text-[28px] font-semibold leading-none tabular-nums ${k.c}`}>{num(k.n)}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="entrar entrar-2 grid grid-cols-2 gap-4 max-md:hidden md:grid-cols-3 xl:grid-cols-6">
         <Kpi etiqueta={`Cumplimiento ${anio}`} valor={textoPct(cumplimiento(t))}
           pie={t.programados ? `${num(t.completados)} de ${num(t.programados)} a la fecha` : "Sin servicios a la fecha"}
           info="Completados entre los servicios programados del 1 de enero a hoy (por la fecha original del programa)." />
@@ -213,7 +227,7 @@ export async function VistaSemana({ perfil, f, segmentado }: {
         />
       </section>
 
-      <div className="entrar entrar-4 mt-6 grid items-start gap-6 lg:grid-cols-2">
+      <div className="entrar entrar-4 mt-6 grid items-start gap-6 max-md:hidden lg:grid-cols-2">
         <Desglose titulo="Por planta" sub={`Cumplimiento ${anio} a la fecha`}
           filas={resumen.por_almacen.map((x) => ({ clave: x.id_almacen, nombre: x.nombre_almacen ?? "Sin planta", m: x }))} />
         <Desglose titulo="Por responsable" sub={`Cumplimiento ${anio} a la fecha`}

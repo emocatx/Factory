@@ -94,7 +94,10 @@ export function BarraNav({ items: todos, generales, abiertas, usuario, accion, e
   const ordenados = datos.filter(sinAccion).map((i): Destino => ({ ...i }))
     .sort((a, b) => rango(a.href) - rango(b.href));
   const cuantosIzq = 2, cuantosDer = accion ? 1 : 2;
-  const corto = (d: Destino): Destino => ({ ...d, texto: d.href.split("?")[0] === "/resumen" ? "Inicio" : d.texto === "Alertas críticas" ? "Alertas" : d.href.split("?")[0] === "/planes" ? "Preventivos" : d.texto });
+  // En el celular «Preventivos» no es el catálogo de planes: abre lo que toca esta semana (Planes → Semana).
+  const corto = (d: Destino): Destino => d.href.split("?")[0] === "/planes"
+    ? { ...d, texto: "Preventivos", href: "/planes?vista=semana" }
+    : { ...d, texto: d.href.split("?")[0] === "/resumen" ? "Inicio" : d.texto === "Alertas críticas" ? "Alertas" : d.texto };
   const izq = ordenados.slice(0, cuantosIzq).map(corto);
   const der = ordenados.slice(cuantosIzq, cuantosIzq + cuantosDer).map(corto);
   const resto = ordenados.slice(cuantosIzq + cuantosDer);
