@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IconoSeccion } from "./IconosSeccion";
-import { IlustracionModulo, hayIlustracion } from "./IlustracionModulo";
+import { IconoLinea } from "./IconoLinea";
 import { Segmentado } from "./ui";
 
 export type Destino = { href: string; texto: string; clave: string; activo: boolean; etiqueta?: string };
@@ -18,7 +17,7 @@ function Pestana({ d }: { d: Destino }) {
     <li className="min-w-0 flex-1">
       <Link href={d.href} aria-current={d.activo ? "page" : undefined}
         className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[18px] text-[10px] transition-colors ${d.activo ? "bg-papel font-semibold text-tinta" : "text-suave"}`}>
-        <IconoSeccion clave={d.clave} chico />
+        <IconoLinea clave={d.clave} />
         <span className="max-w-full truncate px-0.5">{d.texto}</span>
         {d.etiqueta && (
           <span className="absolute right-1.5 top-0.5 rounded-full bg-paro px-1 text-[10px] font-semibold leading-[14px] text-white" aria-label={`${d.etiqueta} abiertas`}>{d.etiqueta}</span>
@@ -28,19 +27,32 @@ function Pestana({ d }: { d: Destino }) {
   );
 }
 
-function Cuadricula({ titulo, items, alElegir }: { titulo: string; items: Destino[]; alElegir: () => void }) {
+/** Una línea de apoyo bajo el nombre; solo donde estamos seguros de lo que hay detrás. */
+const DETALLE: Record<string, string> = {
+  ordenes: "Fallas abiertas y su seguimiento",
+  planes: "Mantenimiento preventivo",
+  equipos: "Estado de cada equipo",
+  analisis: "Dónde y por qué fallan",
+  indicadores: "Disponibilidad, MTTR y MTBF",
+  cerradas: "Órdenes ya terminadas",
+};
+
+function Lista({ titulo, items, alElegir }: { titulo: string; items: Destino[]; alElegir: () => void }) {
   return (
-    <section className="mt-4">
-      <h3 className="mb-2 px-1 text-[13px] text-suave">{titulo}</h3>
-      <ul className="grid grid-cols-3 gap-2">
+    <section className="mt-5">
+      <h3 className="mb-1 px-1 text-[20px] font-semibold">{titulo}</h3>
+      <ul>
         {items.map((i) => (
-          <li key={i.href}>
+          <li key={i.href} className="[&:not(:last-child)_a]:border-b [&:not(:last-child)_a]:border-borde/60">
             <Link href={i.href} onClick={alElegir} aria-current={i.activo ? "page" : undefined}
-              className={`relative flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 py-2 text-center text-[13px] leading-tight ${i.activo ? "bg-panel-2 font-semibold" : "bg-panel"}`}>
-              {hayIlustracion(i.clave) ? <IlustracionModulo clave={i.clave} /> : <IconoSeccion clave={i.clave} />}
-              <span>{i.texto}</span>
+              className="flex min-h-14 items-center gap-4 px-1 py-2 text-tinta">
+              <span className={`shrink-0 ${i.activo ? "text-azul" : "text-tinta"}`}><IconoLinea clave={i.clave} /></span>
+              <span className="min-w-0 flex-1">
+                <span className={`block text-[17px] leading-tight ${i.activo ? "font-semibold" : ""}`}>{i.texto}</span>
+                {DETALLE[i.clave] && <span className="mt-0.5 block text-[14px] leading-tight text-suave">{DETALLE[i.clave]}</span>}
+              </span>
               {i.etiqueta && (
-                <span className="absolute right-2 top-2 rounded-full bg-paro px-1.5 text-[10px] font-semibold leading-[14px] text-white" aria-label={`${i.etiqueta} abiertas`}>{i.etiqueta}</span>
+                <span className="rounded-full bg-paro px-2 text-[12px] font-semibold leading-[20px] text-white" aria-label={`${i.etiqueta} abiertas`}>{i.etiqueta}</span>
               )}
             </Link>
           </li>
@@ -145,8 +157,8 @@ export function BarraInferior({ izq, der, accion, resto, generales, espacios }: 
                   opciones={espacios.map((e) => ({ v: e.href, t: e.texto, href: e.href }))} />
               </div>
             )}
-            {todas.length > 0 && <Cuadricula titulo="Secciones" items={todas} alElegir={() => setHoja(false)} />}
-            {generales.length > 0 && <Cuadricula titulo="General" items={generales} alElegir={() => setHoja(false)} />}
+            {todas.length > 0 && <Lista titulo="Secciones" items={todas} alElegir={() => setHoja(false)} />}
+            {generales.length > 0 && <Lista titulo="General" items={generales} alElegir={() => setHoja(false)} />}
           </div>
         </div>
       )}
