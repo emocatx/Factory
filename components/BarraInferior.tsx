@@ -27,17 +27,20 @@ function Pestana({ d }: { d: Destino }) {
   );
 }
 
-function Lista({ titulo, items, alElegir }: { titulo: string; items: Destino[]; alElegir: () => void }) {
+function Cuadricula({ titulo, items, alElegir }: { titulo: string; items: Destino[]; alElegir: () => void }) {
   return (
-    <section className="mt-3">
-      <h3 className="mb-1 px-1 text-[13px] text-suave">{titulo}</h3>
-      <ul className="rounded-[18px] bg-panel p-1.5">
+    <section className="mt-4">
+      <h3 className="mb-2 px-1 text-[13px] text-suave">{titulo}</h3>
+      <ul className="grid grid-cols-3 gap-2">
         {items.map((i) => (
           <li key={i.href}>
             <Link href={i.href} onClick={alElegir} aria-current={i.activo ? "page" : undefined}
-              className={`flex min-h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] ${i.activo ? "bg-papel font-semibold text-tinta" : "text-tinta"}`}>
-              <span className="shrink-0 text-suave"><IconoSeccion clave={i.clave} chico /></span>
-              {i.texto}
+              className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 py-2 text-center text-[13px] leading-tight ${i.activo ? "bg-panel-2 font-semibold" : "bg-panel"}`}>
+              <IconoSeccion clave={i.clave} />
+              <span>{i.texto}</span>
+              {i.etiqueta && (
+                <span className="absolute right-2 top-2 rounded-full bg-paro px-1.5 text-[10px] font-semibold leading-[14px] text-white" aria-label={`${i.etiqueta} abiertas`}>{i.etiqueta}</span>
+              )}
             </Link>
           </li>
         ))}
@@ -48,7 +51,7 @@ function Lista({ titulo, items, alElegir }: { titulo: string; items: Destino[]; 
 
 /**
  * Navegación del celular y la tablet: barra flotante al pie con los destinos de cada día, la acción principal al centro
- * (Registrar falla) y «Más» con una hoja que sube desde abajo para todo lo demás. Reemplaza a la tira de botones con scroll.
+ * (Registrar falla) y «Módulos» con una hoja que sube desde abajo con todas las secciones. Reemplaza a la tira de botones con scroll.
  */
 export function BarraInferior({ izq, der, accion, resto, generales, espacios }: {
   izq: Destino[]; der: Destino[]; accion: { href: string; texto: string } | null;
@@ -61,6 +64,7 @@ export function BarraInferior({ izq, der, accion, resto, generales, espacios }: 
   const botonCerrar = useRef<HTMLButtonElement>(null);
   const hayMas = resto.length > 0 || generales.length > 0 || (espacios?.length ?? 0) > 1;
   const masActivo = [...resto, ...generales].some((d) => d.activo);
+  const todas = [...izq, ...der, ...resto].filter((d) => d.href.split("?")[0] !== "/resumen");
   const enAccion = !!accion && (ruta === accion.href || ruta.startsWith(accion.href + "/"));
 
   useEffect(() => {
@@ -115,7 +119,7 @@ export function BarraInferior({ izq, der, accion, resto, generales, espacios }: 
                   <circle cx="8" cy="7" r="1.6" /><circle cx="13" cy="7" r="1.6" /><circle cx="18" cy="7" r="1.6" />
                   <circle cx="8" cy="13" r="1.6" /><circle cx="13" cy="13" r="1.6" /><circle cx="18" cy="13" r="1.6" />
                 </svg>
-                Más
+                Módulos
               </button>
             </li>
           )}
@@ -125,10 +129,10 @@ export function BarraInferior({ izq, der, accion, resto, generales, espacios }: 
       {hoja && (
         <div className="fixed inset-0 z-[60] lg:hidden" onKeyDown={teclado}>
           <button type="button" tabIndex={-1} aria-label="Cerrar" onClick={cerrarYVolver} className="entrar absolute inset-0 bg-tinta/40" />
-          <div role="dialog" aria-modal="true" aria-label="Más secciones"
+          <div role="dialog" aria-modal="true" aria-label="Módulos"
             className="hoja absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-papel p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="flex items-center justify-between">
-              <h2 className="text-[20px] font-semibold">Más</h2>
+              <h2 className="text-[20px] font-semibold">Módulos</h2>
               <button ref={botonCerrar} type="button" onClick={cerrarYVolver} aria-label="Cerrar"
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-panel text-tinta">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -140,8 +144,8 @@ export function BarraInferior({ izq, der, accion, resto, generales, espacios }: 
                   opciones={espacios.map((e) => ({ v: e.href, t: e.texto, href: e.href }))} />
               </div>
             )}
-            {resto.length > 0 && <Lista titulo="Secciones" items={resto} alElegir={() => setHoja(false)} />}
-            {generales.length > 0 && <Lista titulo="General" items={generales} alElegir={() => setHoja(false)} />}
+            {todas.length > 0 && <Cuadricula titulo="Secciones" items={todas} alElegir={() => setHoja(false)} />}
+            {generales.length > 0 && <Cuadricula titulo="General" items={generales} alElegir={() => setHoja(false)} />}
           </div>
         </div>
       )}

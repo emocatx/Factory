@@ -10,8 +10,8 @@ import { BarraInferior, type Destino } from "./BarraInferior";
 
 type Item = { href: string; texto: string };
 
-/** Qué va primero en la barra del celular; lo que no está aquí queda al final y se va a «Más». */
-const PREFERENCIA = ["/resumen", "/ordenes", "/almacen", "/almacen/inventario", "/equipos", "/planes", "/almacen/transacciones", "/almacen/alertas"];
+/** Qué va primero en la barra del celular; lo que no está aquí queda al final y se va a «Módulos». */
+const PREFERENCIA = ["/resumen", "/ordenes", "/planes", "/almacen", "/almacen/inventario", "/equipos", "/almacen/transacciones", "/almacen/alertas"];
 const rango = (href: string) => { const i = PREFERENCIA.indexOf(href.split("?")[0]); return i < 0 ? 99 : i; };
 
 /**
@@ -89,12 +89,12 @@ export function BarraNav({ items: todos, generales, abiertas, usuario, accion, e
     };
   });
 
-  // Celular: los destinos de cada día van en la barra (Inicio, Órdenes, Equipos…); lo demás, en «Más».
+  // Celular: los destinos de cada día van en la barra (Inicio, Órdenes, Preventivos…); lo demás, en «Módulos».
   const sinAccion = (i: (typeof datos)[number]) => !accion || i.href.split("?")[0] !== accion.href;
   const ordenados = datos.filter(sinAccion).map((i): Destino => ({ ...i }))
     .sort((a, b) => rango(a.href) - rango(b.href));
   const cuantosIzq = 2, cuantosDer = accion ? 1 : 2;
-  const corto = (d: Destino): Destino => ({ ...d, texto: d.href.split("?")[0] === "/resumen" ? "Inicio" : d.texto === "Alertas críticas" ? "Alertas" : d.texto });
+  const corto = (d: Destino): Destino => ({ ...d, texto: d.href.split("?")[0] === "/resumen" ? "Inicio" : d.texto === "Alertas críticas" ? "Alertas" : d.href.split("?")[0] === "/planes" ? "Preventivos" : d.texto });
   const izq = ordenados.slice(0, cuantosIzq).map(corto);
   const der = ordenados.slice(cuantosIzq, cuantosIzq + cuantosDer).map(corto);
   const resto = ordenados.slice(cuantosIzq + cuantosDer);
@@ -134,7 +134,7 @@ export function BarraNav({ items: todos, generales, abiertas, usuario, accion, e
         )}
       </div>
 
-      {/* Celular y tablet: barra flotante al pie con «Más» (ver BarraInferior) */}
+      {/* Celular y tablet: barra flotante al pie con «Módulos» (ver BarraInferior) */}
       <BarraInferior izq={izq} der={der} accion={accion} resto={resto} generales={generalesMovil} espacios={espacios} />
     </nav>
   );
