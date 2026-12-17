@@ -10,6 +10,7 @@ import { Desplegable } from "@/components/Desplegable";
 import { useTema } from "@/components/Tema";
 import { ListaHallazgos } from "@/components/Hallazgos";
 import type { Hallazgo } from "@/lib/hallazgos";
+import { ESTADOS, ESTADOS_ABIERTOS } from "@/lib/catalogos";
 
 // La escena solo se descarga en escritorio con WebGL (ver useModoVista).
 const Escena3D = dynamic(() => import("./Escena3D"), { ssr: false, loading: () => <Cargando /> });
@@ -271,6 +272,29 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
     <Acceso href={`${base}/ordenes?${qs}`} titulo="Órdenes abiertas" valor={num(v.taller.length)}
       pie={masAntiguo ? `La más antigua lleva ${masAntiguo.dias} días` : "Ninguna abierta"} />
   );
+  /** Celular: las órdenes abiertas por estatus; cada renglón abre Órdenes ya filtrado. */
+  const ordenesPorEstatus = (
+    <section className={`p-5 ${VIDRIO}`} aria-labelledby="ord-est-tit">
+      <Link href={`${base}/ordenes?${qs}`} className="flex items-center justify-between gap-3">
+        <h2 id="ord-est-tit" className="text-[15px] font-semibold">Órdenes abiertas</h2>
+        <span className="flex items-center gap-2"><span className="text-[28px] font-semibold leading-none tabular-nums">{num(v.taller.length)}</span><span className="text-suave" aria-hidden="true">›</span></span>
+      </Link>
+      <ul className="mt-3">
+        {ESTADOS_ABIERTOS.map((e) => {
+          const n = v.taller.filter((o) => o.estatus === e).length;
+          return (
+            <li key={e}>
+              <Link href={`${base}/ordenes?estado=${e}&${qs}`} className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-1 text-[15px] hover:bg-papel">
+                <span className={`chip ${ESTADOS[e].clase}`}>{ESTADOS[e].etiqueta}</span>
+                <span className={`flex items-center gap-2 tabular-nums ${n === 0 ? "text-suave" : ""}`}>{num(n)}<span className="text-suave" aria-hidden="true">›</span></span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-[12px] text-suave">{masAntiguo ? `La más antigua lleva ${masAntiguo.dias} días` : "Ninguna abierta"}</p>
+    </section>
+  );
   const fallas = (
     <Acceso href={`${base}/analisis?${qs}`} titulo="Fallas registradas" valor={num(v.fallas)} pie={
       <>
@@ -342,6 +366,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
         </section>
       )}
       {panelFlota}
+      {ordenesPorEstatus}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-tour="indicadores">{medidores}</div>
       {/* Con una planta elegida no hace falta: ya es la única que se está viendo. Va debajo de los indicadores. */}
       {!seleccion && (
@@ -362,7 +387,7 @@ export function HomeResumen({ datos, hallazgos, base, almacenInicial }: { datos:
           </ul>
         </section>
       )}
-      <div className="grid gap-3 sm:grid-cols-3">{ordenes}{fallas}{peor}</div>
+      <div className="grid gap-3 sm:grid-cols-2">{fallas}{peor}</div>
       {panel}
     </div>
   );

@@ -16,7 +16,7 @@ const DIA = 86_400_000;
 const MAX_EQUIPOS_NAVE = 120;
 
 export type Ind = { disp: number | null; mttr: number | null; mtbf: number | null; cerradas: number };
-export type EnTaller = { idOrden: string; folio: string; equipo: string; modelo: string | null; clase: string; dias: number; falla: string };
+export type EnTaller = { idOrden: string; folio: string; equipo: string; modelo: string | null; clase: string; dias: number; falla: string; estatus: string };
 export type Resumen = {
   total: number;
   paro: number;
@@ -133,7 +133,7 @@ export async function datosHome({ periodo: pv, rol, idUsuario, metas }: {
       modelo: o.id_equipo ? modelo.get(o.id_equipo) ?? null : null,
       clase: o.id_equipo ? clase.get(o.id_equipo) ?? "" : "",
       dias: Math.max(0, Math.floor((ahora - new Date(o.fecha_ingreso).getTime()) / DIA)),
-      falla: o.descripcion_falla,
+      falla: o.descripcion_falla, estatus: o.estatus_orden,
     });
     enTaller.set(alm, lista);
   }
@@ -209,7 +209,7 @@ export async function datosHome({ periodo: pv, rol, idUsuario, metas }: {
       idOrden: o.id_orden, folio: o.folio_ticket, equipo: o.nombre_equipo ?? "Sin equipo",
       modelo: o.id_equipo ? modelo.get(o.id_equipo) ?? null : null,
       clase: o.id_equipo ? clase.get(o.id_equipo) ?? "" : "",
-      dias: Math.max(0, Math.floor((ahora - new Date(o.fecha_ingreso).getTime()) / DIA)), falla: o.descripcion_falla,
+      dias: Math.max(0, Math.floor((ahora - new Date(o.fecha_ingreso).getTime()) / DIA)), falla: o.descripcion_falla, estatus: o.estatus_orden,
     })),
     ind: indGlobal,
     almacenesConParo: almacenes.filter((a) => a.paro > 0).length,
