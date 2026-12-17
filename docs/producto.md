@@ -328,6 +328,29 @@ frecuencias que no cuadran).
 - Dónde: Planes → "Semana" (lista por día, selección múltiple, barra de acciones) y franja en el Resumen de Críticos
   e Infraestructura.
 
+### Hojas de ruta y confirmación de planeación (por construir; definido el 2026-12-17)
+
+**Idea.** Cada servicio preventivo lleva una hoja de ruta en papel (la rutina de lo que se le hace al equipo en ese
+periodo). La evidencia es física y firmada; el registro y el indicador son digitales.
+
+- **Catálogo:** un PDF por tipo de equipo y por periodo (montacargas 3M, montacargas 6M, transpaleta mensual…).
+  Es el mismo para todos los equipos de ese tipo y periodo; unas 14 en total. Se arman con los mecánicos y se suben
+  a la app; el administrador dice a cuál tipo y periodo corresponde cada una. Falta el formato (viene del usuario).
+- **Células:** el plan indica a qué célula pertenece cada equipo; esa célula le da el mantenimiento. Cómo vienen
+  (columna del Excel del plan o asignadas en la app) se ve con el plan de mantenimiento que suba el usuario.
+- **Imprimir la semana:** desde Preventivos, un clic imprime la hoja de cada servicio de la semana (si hay 4
+  montacargas con 3M, salen 4 copias), con los datos del equipo. Se entregan a los técnicos.
+- **Confirmación de planeación:** los técnicos ejecutan y firman el papel; la planeadora lo revisa en campo con la
+  app y presiona «confirmar». Solo entonces el servicio cuenta como **completado** y entra al indicador.
+- **Año:** cada servicio y cada confirmación pertenecen al plan de su año; el plan del año siguiente queda aparte.
+- **Rol de planeación:** se encarga de todo lo preventivo: imprimir, revisar y validar los servicios, actualizar el
+  plan y **comprar los insumos y servicios del plan del año** (parte con proveedor externo). Los correctivos los
+  lleva el supervisor de mantenimiento (y su carga en SAP).
+- **Pendientón (recordar al usuario):** compras de insumos y servicios con proveedor para el plan preventivo del
+  año: qué incluye cada servicio, qué lleva proveedor, presupuesto y seguimiento. Todavía sin diseñar.
+- **Por ahora no:** evidencia en el celular (fotos); el usuario está viendo esa parte.
+- Todo esto crea tablas y almacenamiento nuevos: antes de aplicarlo en la base va un diseño corto y el OK expreso.
+
 ### Importador único (en Planes, solo admin)
 
 Un solo recuadro, **Importar programa de mantenimiento**, en tres pasos con indicador: **Subir archivo → Revisar →
@@ -685,3 +708,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-17 | **Etapas de compra nuevas** (migración `etapas_de_compra_nuevas`; no había órdenes con etapa): Cotización (etapa inicial) → En proceso de SolPed → SolPed colocada (pide número de SolPed) → En proceso de OC → OC colocada (pide número de OC) → En proceso de entrega → Entregada; con la refacción entregada se procede a reparar. Siguen siendo un selector libre y se quitan las liberaciones (coordinación, gerente, dirección, SolPed manual). Tiempos por orden y por planta: SolPed = primera vez en SolPed colocada, OC = primera vez en OC colocada, entrega = fecha real |
 | 2026-12-17 | **Navegación del celular rehecha** (referencia: la barra inferior de una app de viajes): la tira de botones con scroll se reemplaza por una barra flotante al pie con Inicio, Órdenes (con el contador de abiertas), el botón + de Registrar falla al centro, Preventivos (Planes) y Módulos. «Módulos» abre una hoja que sube desde abajo con una lista sobria (íconos de línea fina de un solo color, `components/IconoLinea.tsx`; nombre, una línea de apoyo donde la hay, divisores y el contador de órdenes abiertas) de todas las secciones (Equipos, Análisis de falla, Indicadores, Cerradas…), General (Historial, Configuración, Usuarios) y el cambio Operación / Almacén. En Almacén van Dashboard, Inventario, Transacciones y Alertas. La barra se esconde mientras se escribe en un campo, deja margen para la barra del sistema y en la pantalla de registro el + se vuelve neutro (ahí la acción azul es «Registrar»). El aviso de instalar la app queda arriba de la barra. En el Resumen del celular ya no hay botón ancho «Registrar falla» (lo cubre el + de la barra) y «Plantas con equipos en Mantto» pasa debajo de los indicadores y se oculta cuando hay una planta elegida; el Resumen del celular lleva una tarjeta «Órdenes abiertas» con el total y los estatus (Pendiente, Asignada, En proceso), cada uno abre Órdenes ya filtrado por ese estatus. Escritorio no cambia. Pendiente: Inicio nuevo (equipos, indicadores, órdenes abiertas por estatus, hallazgos) y Preventivos como lista de la semana con tarjetas por día |
 | 2026-12-17 | **Preventivos en el celular**: la pestaña «Preventivos» de la barra inferior abre Planes → Semana (lo que toca esta semana, no el catálogo de planes). La vista se titula «Preventivos de la semana»; en celular muestra tres cifras (completados, pendientes y vencidos) y la lista por día, con los filtros de planta, responsable y estatus que ya tenía; los indicadores de cumplimiento y los desgloses quedan para pantallas grandes. Sin servicios en la semana, la lista sale vacía. Pendiente: hojas de ruta (subir el PDF terminado para imprimirlo desde ahí; falta definir cómo se organizan) |
+| 2026-12-17 | **Hojas de ruta y confirmación de planeación definidas** (sin construir): PDF por tipo de equipo y periodo, impresión de la semana con los datos del equipo, evidencia física firmada y botón de confirmación de la planeadora que da el servicio por completado; el rol de planeación también compra los insumos y servicios del plan anual (pendiente grande, sin diseñar). Detalle en §6, «Hojas de ruta y confirmación de planeación» |
