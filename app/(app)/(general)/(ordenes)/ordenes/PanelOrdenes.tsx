@@ -5,7 +5,7 @@ import { PRIORIDADES, puedeAsignar, puedeAtender } from "@/lib/catalogos";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlerta, IcoEquipo, IcoPersona } from "@/components/Iconos";
 import { ahoraLocalInput, fechaCorta, fechaHora, horas } from "@/lib/formato";
-import { ETAPAS_COMPRA, etiquetaEtapa, MONTO_SOLPED_MANUAL, resumenCompra } from "@/lib/compra";
+import { ETAPAS_COMPRA, etiquetaEtapa, MONTO_SOLPED_MANUAL, PIDE_OC, PIDE_SOLPED, resumenCompra } from "@/lib/compra";
 import { Aviso, ChipEstado, ChipPrioridad, Vacio } from "@/components/ui";
 import type { Modo, OrdenDetalle, Origen, Prioridad, Rol } from "@/lib/tipos";
 import { actualizarCompraOrden, asignarOrden, cancelarOrden, concluirOrden, iniciarOrden, type Resultado } from "../../acciones";
@@ -83,7 +83,7 @@ export function PanelOrdenes(props: Props) {
                 {o.etapa_compra && (
                   <p className={`mt-3 text-[14px] font-medium ${activo ? "text-sobre-tinta" : "text-azul"}`}>
                     {[etiquetaEtapa(o.etapa_compra), resumenCompra(o)].filter(Boolean).join(" · ")}
-                    {o.fecha_entrega_comprometida && o.etapa_compra !== "entregado" ? ` · entrega ${fechaCorta(o.fecha_entrega_comprometida)}` : ""}
+                    {o.fecha_entrega_comprometida && o.etapa_compra !== "entregada" ? ` · entrega ${fechaCorta(o.fecha_entrega_comprometida)}` : ""}
                   </p>
                 )}
               </button>
@@ -318,7 +318,7 @@ function FormCompra({ o, pend, res, onEnviar, onCancelar }: {
   o: OrdenDetalle; pend: boolean; res: Resultado | null; onCancelar: () => void;
   onEnviar: (d: { etapa: string; solped: string; oc: string; monto: string; fecha_comprometida: string; regularizacion: boolean }) => void;
 }) {
-  const [etapa, setEtapa] = useState(o.etapa_compra ?? "");
+  const [etapa, setEtapa] = useState(o.etapa_compra ?? "cotizacion");
   const [solped, setSolped] = useState(o.solped_numero ?? "");
   const [oc, setOc] = useState(o.oc_numero ?? "");
   const [monto, setMonto] = useState(o.monto_estimado !== null ? String(o.monto_estimado) : "");
@@ -331,12 +331,12 @@ function FormCompra({ o, pend, res, onEnviar, onCancelar }: {
         <label htmlFor="compra-etapa" className="etiqueta">Etapa de la compra</label>
         <Desplegable id="compra-etapa" value={etapa} onChange={setEtapa} required invalido={!!errorDe(res, "etapa")}
           opciones={ETAPAS_COMPRA.map((x) => ({ valor: x.valor, etiqueta: x.etiqueta }))} />
-        <p className="mt-1 text-[13px] text-suave">Elige la etapa en que va. No hay que seguir un orden: puedes saltar etapas.</p>
+        <p className="mt-1 text-[13px] text-suave">Elige la etapa en que va. No hay que seguir un orden: puedes saltar etapas.{etapa === "entregada" && " Con la refacción entregada se procede a reparar."}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <label className="block"><span className="etiqueta">Número de SolPed</span>
+        <label className="block"><span className="etiqueta">Número de SolPed{PIDE_SOLPED.includes(etapa) ? " (obligatorio)" : ""}</span>
           <input className="campo font-mono" value={solped} onChange={(e) => setSolped(e.target.value)} maxLength={40} autoComplete="off" /></label>
-        <label className="block"><span className="etiqueta">Orden de compra</span>
+        <label className="block"><span className="etiqueta">Número de OC{PIDE_OC.includes(etapa) ? " (obligatorio)" : ""}</span>
           <input className="campo font-mono" value={oc} onChange={(e) => setOc(e.target.value)} maxLength={40} autoComplete="off" /></label>
         <label className="block"><span className="etiqueta">Monto estimado (MXN)</span>
           <input className="campo tabular-nums" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} maxLength={14}

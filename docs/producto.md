@@ -550,10 +550,11 @@ El Resumen de Móviles y la barra lateral marcan el estilo de toda la app; las d
 
 Decisiones del usuario:
 - **Quién decide en el diagnóstico** si se hace al momento o se cotiza (SolPed): el **supervisor**. El técnico diagnostica y el supervisor define qué se hace.
-- **Autorización por monto: solo un selector de etapa, no un flujo.** Factory no obliga ni valida pasos; la persona
-  elige en qué etapa va la orden y la actualiza. Etapas de compra: SolPed · Liberación coordinación · Liberación gerente ·
-  Liberación dirección · Liberación SolPed manual (presidencia; montos arriba de $150,000). Hay compras que solo llegan hasta
-  coordinación o gerencia, por eso no hay una secuencia obligatoria. Además se registra el número de SolPed y el de orden de compra.
+- **Etapa de compra: solo un selector, no un flujo.** Factory no obliga ni valida pasos; la persona elige en qué etapa va
+  la orden y la actualiza. Etapas (desde el 2026-12-17): Cotización (la inicial) · En proceso de SolPed · SolPed colocada
+  (con su número) · En proceso de OC · OC colocada (con su número) · En proceso de entrega · Entregada; con la refacción
+  entregada se procede a reparar. Las liberaciones por monto (coordinación, gerente, dirección, SolPed manual; arriba de
+  $150,000) dejaron de ser etapas; el aviso del monto sigue en la pantalla de compra.
 - **SAP:** hoy no hay conexión; más adelante sí conviene. Por ahora, captura manual.
 - **Compras no entra a Factory:** recibe un correo que manda Factory al emitirse la SolPed. No se le piden datos ni acciones aquí.
 - **Se pueden saltar pasos:** a veces se ejecuta primero y la refacción o compra se regulariza después. No debe ser lo normal, pero el sistema lo permite y lo deja anotado.
@@ -681,3 +682,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-16 | Ficha de equipo reducida (alta, edición e importador): descripción, SAP, serie, modelo, fabricante, planta y propio/renta; sin proveedor ni clave interna (los datos ya guardados no se borran). El fabricante se guarda sin razón social (Co., LTD.) y el tipo de equipo se deduce de la descripción, para ligar refacciones |
 | 2026-12-17 | **Registrar falla con el folio del formato**: cada falla se registra con el formato de papel «Solicitud de Trabajo» (CABLOMTO-F01-I31); su folio (por ejemplo «3101 L») ahora es obligatorio, va a la vista en el bloque Falla (ya no en «Más datos») y es el folio de la orden (`folio_ticket`), sin repetir y en mayúsculas; ya no se asigna el consecutivo OT automático al registrar. Sin migración. Pendiente: probar el flujo con una cuenta de prueba (no hay base de pruebas) |
 | 2026-12-17 | **Sistema de la falla al registrar**: el catálogo de componentes pasa a 14 sistemas (Eléctrico, Control y sensores, Hidráulico, Neumático, Motriz y transmisión, Elevación, Energía y baterías, Rodado y frenos, Estructura y soldadura, Cierres y puertas, Climatización y ventilación, Hidrosanitario y bombeo, Obra civil y mobiliario, Iluminación) más «Otro», según el manual de clasificación. En Registrar falla (Mantto) el selector Sistema es obligatorio y muestra primero los sistemas del tipo de equipo (`lib/sistemas.ts`); Operaciones no lo ve y se confirma al cerrar. Migración `sistemas_de_falla`: renombra los componentes existentes (sin perder órdenes), agrega Neumático y Estructura y soldadura y desactiva Frenos, Tracción / transmisión y Respaldo de energía |
+| 2026-12-17 | **Etapas de compra nuevas** (migración `etapas_de_compra_nuevas`; no había órdenes con etapa): Cotización (etapa inicial) → En proceso de SolPed → SolPed colocada (pide número de SolPed) → En proceso de OC → OC colocada (pide número de OC) → En proceso de entrega → Entregada; con la refacción entregada se procede a reparar. Siguen siendo un selector libre y se quitan las liberaciones (coordinación, gerente, dirección, SolPed manual). Tiempos por orden y por planta: SolPed = primera vez en SolPed colocada, OC = primera vez en OC colocada, entrega = fecha real |
