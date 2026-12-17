@@ -41,7 +41,7 @@ const catalogosDe = cache(async (equipos: boolean) => {
     !equipos ? Promise.resolve({ data: [] as Equipo[] }) : todasLasPaginas<Equipo>((desde, hasta) =>
       supabase
         .from("equipos")
-        .select("id_equipo, id_almacen, id_linea, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad, codigo_qr")
+        .select("id_equipo, id_almacen, id_linea, sap_id, serie, clave_id, nombre_equipo, categoria, estatus, propiedad, codigo_qr")
         .neq("estatus", "baja")
         .order("nombre_equipo")
         .order("id_equipo")

@@ -15,6 +15,7 @@ export type Resultado = { ok: true; mensaje: string; folio?: string } | { ok: fa
 function traducir(m: string): string {
   if (m.includes("No tienes permiso para actualizar la compra")) return "Solo administrador, supervisor y coordinador actualizan la compra.";
   if (m.includes("ordenes_equipo_abierta_unq")) return "Ese equipo ya está detenido con otra orden abierta. Libéralo primero desde Órdenes.";
+  if (m.includes("ordenes_modo_fk")) return "Ese sistema ya no está disponible. Actualiza la página y elige otro.";
   if (m.includes("folio_ticket")) return "Ese folio ya existe en tu organización.";
   if (m.includes("row-level security")) return "No tienes permiso para esta acción.";
   if (m.includes("orden_cierre_completo")) return "Para cerrar hace falta el origen de falla.";
@@ -34,6 +35,7 @@ export async function registrarSolicitud(d: {
   id_almacen: string;
   id_equipo: string;
   id_origen: string;
+  id_modo: string;
   prioridad: Prioridad;
   fecha_ingreso: string;
   solicitante_nombre: string;
@@ -47,6 +49,9 @@ export async function registrarSolicitud(d: {
   if (!esUuid(d.id_almacen)) campos.id_almacen = "Selecciona la planta.";
   if (!esUuid(d.id_equipo)) campos.id_equipo = "Selecciona el equipo.";
   if (d.id_origen && !esUuid(d.id_origen)) campos.id_origen = "Causa inválida.";
+  // Mantenimiento clasifica la falla al registrarla; Operaciones solo la reporta y el sistema se confirma al cerrar.
+  if (perfil.rol !== "operaciones" && !esUuid(d.id_modo)) campos.id_modo = "Elige el sistema de la falla.";
+  else if (d.id_modo && !esUuid(d.id_modo)) campos.id_modo = "Sistema inválido.";
   if (!PRIORIDADES_OK.includes(d.prioridad)) campos.prioridad = "Prioridad inválida.";
   if (!d.solicitante_nombre.trim()) campos.solicitante_nombre = "Escribe quién solicita.";
   if (!d.descripcion.trim()) campos.descripcion = "Describe la falla.";
@@ -66,6 +71,7 @@ export async function registrarSolicitud(d: {
       id_equipo: d.id_equipo,
       id_almacen: d.id_almacen,
       id_origen: d.id_origen || null,
+      id_modo: d.id_modo || null,
       prioridad: d.prioridad,
       fecha_ingreso: d.fecha_ingreso || new Date().toISOString(),
       solicitante_nombre: texto(d.solicitante_nombre, 200),
@@ -115,7 +121,7 @@ export async function concluirOrden(id: string, d: {
 }): Promise<Resultado> {
   if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
   const campos: Record<string, string> = {};
-  if (!d.id_modo) campos.id_modo = "Elige qué componente falló.";
+  if (!d.id_modo) campos.id_modo = "Elige el sistema que falló.";
   if (!d.id_origen) campos.id_origen = "Elige la causa de la falla.";
   if (Object.keys(campos).length) return { ok: false, error: "Faltan datos para cerrar.", campos };
 

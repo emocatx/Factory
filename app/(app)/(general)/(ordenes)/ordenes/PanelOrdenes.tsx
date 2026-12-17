@@ -133,7 +133,7 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
     ["Solicitante", [o.solicitante_nombre, o.solicitante_correo].filter(Boolean).join(" · ")],
     ...(o.recibe_nombre ? [["Recibe", o.recibe_nombre] as [string, React.ReactNode]] : []),
     ["Asignada a", o.nombre_asignado ?? "Sin asignar"],
-    ...(o.nombre_modo ? [["Componente", o.nombre_modo] as [string, React.ReactNode]] : []),
+    ...(o.nombre_modo ? [["Sistema", o.nombre_modo] as [string, React.ReactNode]] : []),
     ...(o.nombre_origen ? [["Causa", o.nombre_origen] as [string, React.ReactNode]] : []),
     ...(o.etapa_compra ? [
       ["Compra", etiquetaEtapa(o.etapa_compra)] as [string, React.ReactNode],
@@ -270,7 +270,7 @@ export function FormCerrar({ o, origenes, modos, pend, res, onEnviar, onCancelar
       onEnviar({ id_origen: origen, id_modo: modo, notas, fecha_cierre: fecha ? new Date(fecha).toISOString() : "" });
     }}>
       <div>
-        <label htmlFor="cierre-modo" className="etiqueta">Qué falló (componente o modo)</label>
+        <label htmlFor="cierre-modo" className="etiqueta">Sistema que falló</label>
         <Desplegable id="cierre-modo" value={modo} onChange={setModo} required invalido={!!errorDe(res, "id_modo")} describedBy="err-modo" icono={<IcoEquipo />}
           opciones={modos.map((x) => ({ valor: x.id_modo, etiqueta: x.nombre }))} />
         {errorDe(res, "id_modo") && <span id="err-modo" className="mt-1 block text-sm text-paro-texto">{errorDe(res, "id_modo")}</span>}

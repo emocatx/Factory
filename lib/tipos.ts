@@ -59,6 +59,8 @@ export interface Equipo {
   fabricante: string | null;
   proveedor: string | null;
   nombre_equipo: string;
+  /** Tipo de equipo (montacargas, transpaleta, andén…); define qué sistemas de falla se ofrecen. */
+  categoria?: string | null;
   estatus: EstatusEquipo;
   /** Código de la etiqueta QR del equipo (lo que se lee al escanearla). */
   codigo_qr?: string | null;

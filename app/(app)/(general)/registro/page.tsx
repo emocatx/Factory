@@ -36,6 +36,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
         almacenes={cat.almacenes}
         equipos={cat.equipos}
         origenes={cat.origenes}
+        modos={cat.modos}
         detenidos={detenidos}
         almacenInicial={almacenInicial}
         equipoInicial={delQr?.id_equipo ?? ""}

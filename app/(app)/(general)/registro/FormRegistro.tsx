@@ -10,7 +10,8 @@ import { Diente } from "@/components/Sierra";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen, IcoEquipo } from "@/components/Iconos";
 import { EscanearQr } from "@/components/EscanearQr";
-import type { Almacen, Equipo, Origen, Prioridad } from "@/lib/tipos";
+import { opcionesDeSistema } from "@/lib/sistemas";
+import type { Almacen, Equipo, Modo, Origen, Prioridad } from "@/lib/tipos";
 import { registrarSolicitud, validarFolio, type Resultado } from "../acciones";
 
 type Props = {
@@ -19,6 +20,8 @@ type Props = {
   almacenes: Almacen[];
   equipos: Equipo[];
   origenes: Origen[];
+  /** Catálogo de sistemas de falla. */
+  modos: Modo[];
   /** Folio de la orden abierta que tiene detenido a cada equipo. */
   detenidos: Record<string, string>;
   /** Planta preseleccionada (?almacen=<uuid> válido); vacío si no hay. */
@@ -30,13 +33,14 @@ const ETIQUETAS: Record<string, string> = {
   folio: "Folio del formato",
   id_almacen: "Planta",
   id_equipo: "Equipo",
+  id_modo: "Sistema",
   solicitante_nombre: "Solicitante",
   descripcion: "Descripción",
 };
 
-export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, detenidos, almacenInicial, equipoInicial = "" }: Props) {
+export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, modos, detenidos, almacenInicial, equipoInicial = "" }: Props) {
   const vacio = {
-    folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_origen: "",
+    folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_origen: "", id_modo: "",
     prioridad: "media" as Prioridad, fecha_ingreso: "",
     solicitante_nombre: operaciones ? usuario.nombre : "", solicitante_correo: operaciones ? usuario.correo : "",
     recibe_nombre: operaciones ? "" : usuario.nombre, descripcion: "",
@@ -70,6 +74,14 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
   }).sort((x, y) => Number(x.deshabilitada) - Number(y.deshabilitada));
   const disponibles = opcEquipos.filter((o) => !o.deshabilitada).length;
 
+  // Sistema de la falla: según el tipo del equipo elegido (manual de clasificación). Si cambia de equipo y el sistema ya no aplica, se limpia.
+  const equipoElegido = equipos.find((e) => e.id_equipo === d.id_equipo);
+  const opcSistemas = useMemo(
+    () => (equipoElegido ? opcionesDeSistema(modos, equipoElegido.categoria, equipoElegido.nombre_equipo) : []),
+    [modos, equipoElegido],
+  );
+  const modoValido = opcSistemas.some((o) => o.valor === d.id_modo) ? d.id_modo : "";
+
   // Lector de QR: el código de la placa elige la planta y el equipo; si no se puede, se dice por qué y se elige a mano.
   const [leyendo, setLeyendo] = useState(false);
   const [avisoQr, setAvisoQr] = useState<{ ok: boolean; texto: string; href?: string } | null>(null);
@@ -93,6 +105,7 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
     start(async () => {
       const r = await registrarSolicitud({
         ...d,
+        id_modo: modoValido,
         fecha_ingreso: d.fecha_ingreso ? new Date(d.fecha_ingreso).toISOString() : "",
       });
       setRes(r);
@@ -155,6 +168,12 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
               aria-required="true" aria-invalid={!!err("folio") || folioMsg === "Ese folio ya existe"} />
           </Campo>
           <div className="hidden md:block" aria-hidden="true" />
+          {!operaciones && (
+            <Campo id="id_modo" etiqueta="Sistema" error={err("id_modo")} ayuda="El sistema de la pieza que falló. Si dudas, consulta el manual de clasificación.">
+              <Desplegable id="id_modo" value={modoValido} disabled={!d.id_equipo} onChange={(v) => set("id_modo", v)} invalido={!!err("id_modo")} icono={<IcoEquipo />} required
+                placeholder={d.id_equipo ? "Selecciona sistema" : "Primero elige el equipo"} opciones={opcSistemas} />
+            </Campo>
+          )}
           <Campo id="descripcion" etiqueta="Descripción" error={err("descripcion")} completo>
             <textarea id="descripcion" rows={5} className="campo" value={d.descripcion} onChange={(e) => set("descripcion", e.target.value)}
               placeholder="Qué se observó, en qué condiciones, acciones tomadas" aria-invalid={!!err("descripcion")} />
