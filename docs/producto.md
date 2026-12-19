@@ -712,3 +712,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-19 | Etiquetas QR de equipos: buscador que filtra al escribir (nombre, SAP, serie o código); la hoja y la Zebra imprimen solo lo que se ve |
 | 2026-12-19 | Etiquetas de refacciones: la ventana de impresión de cada etiqueta muestra cuántas piezas hay ahora en la planta, solo como guía de cuántas imprimir; no sale en la etiqueta |
 | 2026-12-19 | Existencias ordenadas por código de material de menor a mayor, como número (2 antes que 10; números antes que letras) |
+| 2026-12-19 | Existencias: columna SKU primero, con orden ascendente/descendente al tocar el encabezado; se dibujan 300 filas por fluidez y un botón agrega 300 más (la búsqueda siempre corre sobre todo el inventario) |
