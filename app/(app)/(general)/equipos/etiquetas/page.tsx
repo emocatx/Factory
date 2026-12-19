@@ -8,10 +8,8 @@ import { urlEquipo } from "@/lib/qr";
 import { Aviso, Encabezado, Vacio } from "@/components/ui";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen } from "@/components/Iconos";
-import { Qr } from "@/components/Qr";
-import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
+import { ListaEtiquetas } from "@/components/equipos/ListaEtiquetas";
 import type { DatosEtiqueta } from "@/lib/zpl";
-import { EtiquetaClic } from "@/components/EtiquetaClic";
 
 export const metadata = { title: "Etiquetas QR" };
 
@@ -54,9 +52,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
     <>
       <div className="no-imprimir">
         <Encabezado titulo="Etiquetas QR" ruta={[{ href: "/equipos", texto: "Equipos" }]}
-          sub="Una etiqueta por equipo. Al escanearla se abre el equipo y se puede registrar una falla.">
-          {filas.length > 0 && <ImprimirEtiquetas cuantas={filas.length} etiquetas={filas.map((e) => datosEtiqueta(e, planta.get(e.id_almacen) ?? ""))} />}
-        </Encabezado>
+          sub="Una etiqueta por equipo. Al escanearla se abre el equipo y se puede registrar una falla." />
 
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
           <div>
@@ -78,24 +74,10 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
       </div>
 
       {filas.length > 0 && (
-        <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filas.map((e) => (
-            <EtiquetaClic key={e.id_equipo} titulo={`Etiqueta ${e.nombre_equipo}`} datos={datosEtiqueta(e, planta.get(e.id_almacen) ?? "")} descargas={[
-              { href: `/e/${e.codigo_qr}/qr?formato=png&fondo=transparente`, texto: "PNG sin fondo" },
-              { href: `/e/${e.codigo_qr}/qr?formato=png`, texto: "PNG fondo blanco" },
-              { href: `/e/${e.codigo_qr}/qr?fondo=transparente`, texto: "SVG sin fondo" },
-            ]}>
-              <Qr texto={urlEquipo(e.codigo_qr)} titulo={`QR de ${e.nombre_equipo}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
-              <div className="min-w-0">
-                <p className="etq-titulo text-[15px] font-semibold leading-tight">{e.nombre_equipo}</p>
-                <p className="etq-chico mt-1 text-[13px] text-suave">{planta.get(e.id_almacen)}</p>
-                {e.sap_id && <p className="font-mono text-[13px]">SAP {e.sap_id}</p>}
-                {e.serie && <p className="font-mono text-[13px]">Serie {e.serie}</p>}
-                <p className="etq-fuerte mt-1 font-mono text-[13px] font-semibold tracking-widest">{e.codigo_qr}</p>
-              </div>
-            </EtiquetaClic>
-          ))}
-        </div>
+        <ListaEtiquetas etiquetas={filas.map((e) => ({
+          id: e.id_equipo, nombre: e.nombre_equipo, planta: planta.get(e.id_almacen) ?? "", sap: e.sap_id, serie: e.serie, codigo: e.codigo_qr,
+          datos: datosEtiqueta(e, planta.get(e.id_almacen) ?? ""),
+        }))} />
       )}
     </>
   );
