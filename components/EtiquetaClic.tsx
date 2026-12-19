@@ -14,8 +14,10 @@ const MAX_COPIAS = 200;
  * (térmico del tamaño del rollo u hoja carta). Si trae `href`, la ventana también deja abrir lo que abre su QR.
  * Al imprimir se dibujan las copias aparte (`.hoja-copias`) y la hoja completa se oculta (ver globals.css).
  */
-export function EtiquetaClic({ children, titulo, href, descargas, porOmision, datos }: {
+export function EtiquetaClic({ children, titulo, href, descargas, porOmision, datos, existencia }: {
   children: React.ReactNode; titulo: string; href?: string;
+  /** Piezas que hay ahora: solo se muestra en la ventana, como guía de cuántas imprimir; nunca va en la etiqueta. */
+  existencia?: { cantidad: number; unidad: string };
   /** Contenido de la etiqueta para imprimirla directo en una Zebra (Zebra Browser Print). */
   datos?: DatosEtiqueta;
   /** Formato de impresión que se propone si la computadora no ha elegido otro (ver useFormatoEtiquetas). */
@@ -61,6 +63,11 @@ export function EtiquetaClic({ children, titulo, href, descargas, porOmision, da
           <SelectorFormato estado={estado} cambiar={cambiar} faltaMedida={faltaMedida} />
           {datos && <PanelZebra zebra={zebra} />}
         </div>
+        {existencia && (
+          <p className="mb-3 text-[15px] text-suave">
+            Hay ahora <span className="font-semibold tabular-nums text-tinta">{existencia.cantidad.toLocaleString("es-MX")}</span> {existencia.unidad} en la planta. Solo es referencia para decidir cuántas imprimir; no sale en la etiqueta.
+          </p>
+        )}
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <label htmlFor="etq-copias" className="text-[15px] font-medium">Copias</label>
           <div className="flex items-center gap-2">

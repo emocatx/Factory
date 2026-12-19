@@ -16,7 +16,7 @@ export const metadata = { title: "Etiquetas QR de refacciones" };
 /** Etiquetas por hoja (16 por página impresa): más pesa demasiado en datos móviles; se avanza por hojas. */
 const POR_HOJA = 48;
 
-type Fila = { id_almacen: string; nombre_almacen: string; id_material: string; clave: string; descripcion: string; unidad: string; ubicacion: string | null };
+type Fila = { id_almacen: string; nombre_almacen: string; id_material: string; clave: string; descripcion: string; unidad: string; ubicacion: string | null; existencia: number | null };
 
 /**
  * Hoja de etiquetas de refacciones: QR, número de refacción, descripción, unidad, ubicación y planta. Por planta (con la
@@ -33,7 +33,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
   if ((material || almacen) && visibles.length > 0) {
     const supabase = await createClient();
     let consulta = supabase.from("v_existencias")
-      .select("id_almacen, nombre_almacen, id_material, clave, descripcion, unidad, ubicacion", { count: "exact" })
+      .select("id_almacen, nombre_almacen, id_material, clave, descripcion, unidad, ubicacion, existencia", { count: "exact" })
       .eq("material_activo", true).in("id_almacen", almacen ? [almacen] : visibles);
     if (material) consulta = consulta.eq("id_material", material);
     // La búsqueda va como texto literal: se quitan los comodines y las comas que romperían el filtro.
@@ -99,7 +99,8 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
             // En pantalla, tocar una etiqueta abre la ventana para imprimir solo esa (copias y formato).
-            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`} porOmision="76x25" datos={datosEtiqueta(e)}>
+            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`} porOmision="76x25" datos={datosEtiqueta(e)}
+              existencia={{ cantidad: Number(e.existencia ?? 0), unidad: e.unidad }}>
               <Qr texto={urlMaterial(e.id_material)} titulo={`QR de ${e.clave}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
