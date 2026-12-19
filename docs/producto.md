@@ -711,3 +711,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-17 | **Hojas de ruta y confirmación de planeación definidas** (sin construir): PDF por tipo de equipo y periodo, impresión de la semana con los datos del equipo, evidencia física firmada y botón de confirmación de la planeadora que da el servicio por completado; el rol de planeación también compra los insumos y servicios del plan anual (pendiente grande, sin diseñar). Detalle en §6, «Hojas de ruta y confirmación de planeación» |
 | 2026-12-19 | Etiquetas QR de equipos: buscador que filtra al escribir (nombre, SAP, serie o código); la hoja y la Zebra imprimen solo lo que se ve |
 | 2026-12-19 | Etiquetas de refacciones: la ventana de impresión de cada etiqueta muestra cuántas piezas hay ahora en la planta, solo como guía de cuántas imprimir; no sale en la etiqueta |
+| 2026-12-19 | Existencias ordenadas por código de material de menor a mayor, como número (2 antes que 10; números antes que letras) |

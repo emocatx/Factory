@@ -27,8 +27,10 @@ export async function existenciasDe(almacen?: string) {
   const { data, error } = await todasLasPaginas<Existencia>((d, h) => {
     let q = supabase.from("v_existencias").select(COLUMNAS_EXISTENCIA);
     if (esUuid(almacen)) q = q.eq("id_almacen", almacen);
-    return q.order("descripcion").order("id_material").order("id_bodega").range(d, h);
+    return q.order("clave").order("id_material").order("id_bodega").range(d, h);
   });
+  // Por clave de menor a mayor como número (2 antes que 10; los números antes que las letras). Array.sort es estable.
+  data.sort((a, b) => a.clave.localeCompare(b.clave, "es", { numeric: true }));
   return { existencias: data, falla: falla(error) };
 }
 
