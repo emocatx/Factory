@@ -8,6 +8,7 @@ import { esUuid } from "@/lib/filtros";
 import { esDestinoSalida, esRubro, esTipoMovimiento, leerNumero, LIMITES, type ResultadoRefacciones, type SimulacionExistencias } from "@/lib/refacciones";
 import type { CargaGlobal } from "@/lib/inventarioGlobal";
 import { CON_RENDER, type Categoria } from "@/lib/planAnual";
+import { avisarDespues } from "@/lib/push";
 
 const AVISO_MIGRACION = "El almacén de refacciones se activa al aplicar la migración.";
 
@@ -111,6 +112,16 @@ export async function registrarMovimiento(entrada: {
   revalidatePath("/almacen", "layout");
   // La función devuelve la existencia que queda: la pantalla confirma "quedan X".
   const quedan = Number((data as { existencia?: unknown } | null)?.existencia);
+  // Aviso nativo al almacén cuando una salida deja el material en su mínimo o por debajo (solo al cruzarlo, no en cada salida).
+  if (entrada.tipo === "salida" && Number.isFinite(quedan)) {
+    avisarDespues("minimo", entrada.id_material, async () => {
+      const { data: x } = await (await createClient()).from("v_existencias").select("descripcion, unidad, nombre_almacen, minimo")
+        .eq("id_bodega", entrada.id_bodega).eq("id_material", entrada.id_material).maybeSingle();
+      const minimo = Number(x?.minimo ?? 0);
+      if (!x || !(minimo > 0) || quedan > minimo || quedan + cant <= minimo) return null;
+      return { titulo: "Alerta de mínimo", cuerpo: `${x.descripcion}: quedan ${quedan} ${x.unidad} en ${x.nombre_almacen}`, url: "/almacen/alertas", etiqueta: `minimo-${entrada.id_material}` };
+    });
+  }
   return { ok: true, mensaje: "Movimiento registrado.", ...(Number.isFinite(quedan) ? { existencia: quedan } : {}) };
 }
 

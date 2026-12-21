@@ -13,6 +13,7 @@ const ICONOS: Record<string, React.ReactNode> = {
   historial: <><circle {...trazo} cx="12" cy="12" r="8" /><path {...trazo} d="M12 8v4l3 2" /></>,
   configuracion: <><circle {...trazo} cx="12" cy="12" r="3" /><path {...trazo} d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></>,
   usuarios: <><circle {...trazo} cx="9" cy="8" r="3.2" /><path {...trazo} d="M3.5 19c.8-3.4 3-5 5.5-5s4.7 1.6 5.5 5" /><circle {...trazo} cx="16.5" cy="9" r="2.4" /><path {...trazo} d="M16 13.5c2.2 0 3.8 1.3 4.5 4" /></>,
+  avisos: <><path {...trazo} d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path {...trazo} d="M10 20a2 2 0 0 0 4 0" /></>,
   recorrido: <><circle {...trazo} cx="12" cy="12" r="8" /><path {...trazo} d="M14.8 9.2l-1.6 4-4 1.6 1.6-4z" /></>,
 };
 
@@ -62,6 +63,7 @@ export function MenuUsuario({ nombre, correo, rol, empresa, enlaces }: {
           {ajustes.map((e) => <Fila key={e.href} href={e.href} icono={e.href.slice(1)} texto={e.texto} />)}
           <InterruptorTema />
           <FilaInstalar />
+          <Fila href="/avisos" icono="avisos" texto="Avisos en este celular" />
           <Fila href="?tour=1" icono="recorrido" texto="Ver recorrido de bienvenida" recarga />
         </div>
 

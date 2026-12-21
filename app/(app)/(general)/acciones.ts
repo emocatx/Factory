@@ -7,6 +7,7 @@ import { puedeAsignar, puedeSolicitar } from "@/lib/catalogos";
 import { ETAPAS_COMPRA } from "@/lib/compra";
 import { esUuid } from "@/lib/filtros";
 import type { Prioridad } from "@/lib/tipos";
+import { avisarDespues } from "@/lib/push";
 
 const PRIORIDADES_OK: string[] = ["baja", "media", "alta"];
 
@@ -101,6 +102,11 @@ export async function asignarOrden(id: string, tecnico: string, prioridad: Prior
   const { error } = await supabase.rpc("asignar_orden", { p_id_orden: id, p_tecnico: tecnico, p_prioridad: prioridad });
   if (error) return { ok: false, error: traducir(error.message) };
   refrescar();
+  // Aviso nativo a quien recibe la orden.
+  avisarDespues("orden_asignada", id, async () => {
+    const { data: o } = await (await createClient()).from("v_ordenes_detalle").select("folio_ticket, nombre_equipo, descripcion_falla").eq("id_orden", id).maybeSingle();
+    return o ? { titulo: "Orden asignada a ti", cuerpo: `${o.folio_ticket} · ${o.nombre_equipo ?? "Sin equipo"}: ${String(o.descripcion_falla ?? "").slice(0, 90)}`, url: "/ordenes", etiqueta: `orden-${id}` } : null;
+  });
   return { ok: true, mensaje: "Orden asignada" };
 }
 
@@ -138,6 +144,12 @@ export async function concluirOrden(id: string, d: {
   if (error) return { ok: false, error: traducir(error.message) };
   refrescar();
   const o = data as { folio_ticket: string; tiempo_paro_horas: number };
+  // Aviso nativo: equipo liberado, a quien reportó la falla y a supervisores.
+  avisarDespues("orden_cerrada", id, async () => {
+    const { data: d } = await (await createClient()).from("v_ordenes_detalle").select("nombre_equipo, nombre_modo, nombre_origen").eq("id_orden", id).maybeSingle();
+    const que = [d?.nombre_modo, d?.nombre_origen].filter(Boolean).join(" · ");
+    return { titulo: `Orden ${o.folio_ticket} cerrada`, cuerpo: `${d?.nombre_equipo ?? "Equipo"}${que ? ` · ${que}` : ""} · ${Number(o.tiempo_paro_horas).toFixed(1)} h de paro`, url: "/ordenes", etiqueta: `orden-${id}` };
+  });
   return { ok: true, mensaje: `Orden ${o.folio_ticket} cerrada · ${Number(o.tiempo_paro_horas).toFixed(1)} h de paro` };
 }
 
