@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
-import { puedeAsignar, puedeComprar, puedeSolicitar } from "@/lib/catalogos";
+import { puedeAsignar, puedeComprar, puedePlanear, puedeSolicitar } from "@/lib/catalogos";
 import { ETAPAS_COMPRA } from "@/lib/compra";
 import { esUuid } from "@/lib/filtros";
 import type { Prioridad } from "@/lib/tipos";
@@ -189,4 +189,27 @@ export async function actualizarCompraOrden(id: string, d: {
   if (error) return { ok: false, error: traducir(error.message) };
   refrescar();
   return { ok: true, mensaje: "Compra actualizada" };
+}
+
+// ------------------------------------------------------------------ validación de planeación
+/** Planeación valida una orden cerrada: queda quién y cuándo. La base revisa rol, planta y que la orden esté cerrada. */
+export async function validarOrden(id: string, nota = ""): Promise<Resultado> {
+  const { perfil } = await obtenerSesion();
+  if (!puedePlanear(perfil.rol)) return { ok: false, error: "Solo planeación y el administrador validan órdenes." };
+  if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
+  const { error } = await (await createClient()).rpc("validar_orden", { p_id_orden: id, p_nota: nota.trim().slice(0, 300) || undefined });
+  if (error) return { ok: false, error: traducir(error.message) };
+  revalidatePath("/cerradas");
+  return { ok: true, mensaje: "Orden validada." };
+}
+
+/** Quita una validación puesta por error. Solo el administrador. */
+export async function quitarValidacionOrden(id: string): Promise<Resultado> {
+  const { perfil } = await obtenerSesion();
+  if (perfil.rol !== "admin") return { ok: false, error: "Solo el administrador quita una validación." };
+  if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
+  const { error } = await (await createClient()).rpc("quitar_validacion_orden", { p_id_orden: id });
+  if (error) return { ok: false, error: traducir(error.message) };
+  revalidatePath("/cerradas");
+  return { ok: true, mensaje: "Validación quitada." };
 }

@@ -5,7 +5,9 @@ import { catalogos } from "@/lib/datos";
 import { esUuid, ordenesDelAlmacen, rangoPeriodo } from "@/lib/filtros";
 
 import { fechaHora, horas } from "@/lib/formato";
-import { ChipEstado, Vacio } from "@/components/ui";
+import { ChipEstado, Segmentado, Vacio } from "@/components/ui";
+import { puedePlanear } from "@/lib/catalogos";
+import { ValidarOrden } from "./ValidarOrden";
 import { BarraFiltros } from "@/components/BarraFiltros";
 import type { OrdenDetalle } from "@/lib/tipos";
 
@@ -17,9 +19,10 @@ const COLUMNAS = "id_orden, folio_ticket, estatus_orden, fecha_ingreso, fecha_ci
 export default async function Cerradas({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; periodo?: string; estado?: string; almacen?: string }>;
+  searchParams: Promise<{ q?: string; periodo?: string; estado?: string; almacen?: string; validacion?: string }>;
 }) {
-  const { tenant } = await obtenerSesion();
+  const { tenant, perfil } = await obtenerSesion();
+  const planea = puedePlanear(perfil.rol);
   const f = await searchParams;
   const { periodo, desde } = rangoPeriodo(f.periodo, "todo");
   const almacen = esUuid(f.almacen) ? f.almacen : null;
@@ -39,6 +42,23 @@ export default async function Cerradas({
   const t = f.q?.trim().toLowerCase();
   if (t) ordenes = ordenes.filter((o) => [o.folio_ticket, o.nombre_equipo, o.sap_id, o.serie, o.solicitante_nombre].some((v) => v?.toLowerCase().includes(t)));
 
+  // Validación de planeación: quién y cuándo, solo de las órdenes que se muestran.
+  const { data: val } = ordenes.length
+    ? await supabase.from("validaciones_orden").select("id_orden, validada_por, validada_en, nota").in("id_orden", ordenes.map((o) => o.id_orden))
+    : { data: [] };
+  const validaciones = new Map((val ?? []).map((v) => [v.id_orden as string, v]));
+  const quienes = new Map<string, string>();
+  const ids = [...new Set((val ?? []).map((v) => v.validada_por as string))];
+  if (ids.length) {
+    const { data: personas } = await supabase.from("usuarios_perfiles").select("id, nombre").in("id", ids);
+    for (const p of personas ?? []) quienes.set(p.id as string, p.nombre as string);
+  }
+  const filtroVal = f.validacion === "pendientes" || f.validacion === "validadas" ? f.validacion : "todas";
+  // Cancelada no se valida: con el filtro solo cuentan las cerradas.
+  if (filtroVal === "pendientes") ordenes = ordenes.filter((o) => o.estatus_orden === "cerrada" && !validaciones.has(o.id_orden));
+  if (filtroVal === "validadas") ordenes = ordenes.filter((o) => validaciones.has(o.id_orden));
+  const enlaceVal = (v: string) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ q: f.q, periodo: f.periodo, estado: f.estado, almacen: f.almacen }).filter(([, x]) => x) as [string, string][]), ...(v === "todas" ? {} : { validacion: v }) })}`;
+
   return (
     <>
       <BarraFiltros
@@ -49,14 +69,18 @@ export default async function Cerradas({
         mostrarBusqueda
         estados={[{ v: "cerrada", t: "Cerrada" }, { v: "cancelada", t: "Cancelada" }]}
       />
+      <div className="mb-4">
+        <Segmentado etiqueta="Validación de planeación" actual={filtroVal} scroll={false}
+          opciones={[{ v: "todas", t: "Todas", href: enlaceVal("todas") }, { v: "pendientes", t: "Por validar", href: enlaceVal("pendientes") }, { v: "validadas", t: "Validadas", href: enlaceVal("validadas") }]} />
+      </div>
       {ordenes.length === 0 ? (
         <Vacio titulo="Sin solicitudes cerradas en este periodo">Amplía el periodo o quita filtros.</Vacio>
       ) : (
         <div className="caja-panel entrar entrar-3 overflow-x-auto">
-          <table className="w-full min-w-[920px] text-[15px]">
+          <table className="w-full min-w-[1040px] text-[15px]">
             <thead className="text-left text-sm text-suave">
               <tr>
-                {["Folio", "Equipo", "Falla", "Ingreso", "Cierre", "Paro", "Estado"].map((h, i) => (
+                {["Folio", "Equipo", "Falla", "Ingreso", "Cierre", "Paro", "Estado", "Planeación"].map((h, i) => (
                   <th key={h} className={`px-5 pb-2 pt-4 font-medium ${i === 5 ? "text-right" : ""}`}>{h}</th>
                 ))}
               </tr>
@@ -76,6 +100,23 @@ export default async function Cerradas({
                   <td className="px-5 py-3 tabular-nums">{fechaHora(o.fecha_cierre, tenant.zona_horaria)}</td>
                   <td className="px-5 py-3 text-right font-semibold tabular-nums">{horas(o.tiempo_paro_horas)}</td>
                   <td className="px-5 py-3"><ChipEstado e={o.estatus_orden} /></td>
+                  <td className="px-5 py-3">
+                    {(() => {
+                      const v = validaciones.get(o.id_orden);
+                      if (o.estatus_orden !== "cerrada") return <span className="text-suave">—</span>;
+                      return (
+                        <>
+                          {v ? (
+                            <>
+                              <span className="chip bg-ok-suave text-ok-texto">Validada</span>
+                              <p className="mt-1 text-sm text-suave">{quienes.get(v.validada_por as string) ?? "Planeación"} · {fechaHora(v.validada_en as string, tenant.zona_horaria)}</p>
+                            </>
+                          ) : <span className="chip bg-alerta-suave text-alerta-texto">Por validar</span>}
+                          {planea && <ValidarOrden id={o.id_orden} validada={!!v} puedeQuitar={perfil.rol === "admin"} />}
+                        </>
+                      );
+                    })()}
+                  </td>
                 </tr>
               ))}
             </tbody>
