@@ -20,6 +20,7 @@ export const ROLES: { valor: Rol; etiqueta: string; descripcion: string }[] = [
   { valor: "gerente", etiqueta: "Gerente", descripcion: "Consulta indicadores, análisis e historial de todas las plantas" },
   { valor: "supervisor", etiqueta: "Supervisor", descripcion: "Registra, asigna, atiende y cierra órdenes" },
   { valor: "coordinador", etiqueta: "Coordinador", descripcion: "Registra, asigna y da seguimiento; da de alta a su equipo" },
+  { valor: "planeador", etiqueta: "Planeador", descripcion: "Da seguimiento al plan preventivo y a su cierre, y lleva la compra de insumos y servicios" },
   { valor: "tecnico", etiqueta: "Técnico", descripcion: "Registra, inicia y cierra órdenes" },
   { valor: "operaciones", etiqueta: "Operaciones", descripcion: "Levanta solicitudes y les da seguimiento" },
   { valor: "almacenista", etiqueta: "Almacenista", descripcion: "Registra entradas, salidas y existencias del almacén de refacciones" },
@@ -28,10 +29,13 @@ export const ROLES: { valor: Rol; etiqueta: string; descripcion: string }[] = [
 export const etiquetaRol = (r: Rol) => ROLES.find((x) => x.valor === r)?.etiqueta ?? r;
 
 export const puedeAtender = (r: Rol) => r === "admin" || r === "supervisor" || r === "tecnico";
-export const puedeSolicitar = (r: Rol) => r !== "lector" && r !== "gerente" && r !== "almacenista";
+export const puedeSolicitar = (r: Rol) => r !== "lector" && r !== "gerente" && r !== "almacenista" && r !== "planeador";
 /** Ver el almacén de refacciones (existencias, movimientos y materiales). El técnico y los demás no lo ven por ahora. */
 export const ROLES_ALMACEN: Rol[] = ["admin", "supervisor", "coordinador", "almacenista"];
 export const puedeAlmacen = (r: Rol) => ROLES_ALMACEN.includes(r);
+/** Rol con almacén solo en consulta: el planeador ve existencias para prever refacciones del plan, sin mover nada. */
+export const ROLES_ALMACEN_CONSULTA: Rol[] = [...ROLES_ALMACEN, "planeador"];
+export const puedeVerAlmacen = (r: Rol) => ROLES_ALMACEN_CONSULTA.includes(r);
 /** Registrar movimientos y dar de alta o editar materiales. Debe coincidir con las políticas y funciones de la base. */
 export const puedeMoverAlmacen = (r: Rol) => puedeAlmacen(r);
 /**
@@ -47,6 +51,8 @@ export const puedeAdministrar = (r: Rol) => r === "admin";
 export const esAdmin = (r: Rol) => r === "admin";
 /** Asignar, reasignar y cancelar órdenes. */
 export const puedeAsignar = (r: Rol) => r === "admin" || r === "supervisor" || r === "coordinador";
+/** Actualizar la etapa de compra de una orden (debe coincidir con private.actualizar_compra_orden en la base). */
+export const puedeComprar = (r: Rol) => puedeAsignar(r) || r === "planeador";
 /**
  * Altas en cascada: cada nivel da de alta a los niveles de abajo .
  * Debe coincidir con private.roles_que_otorgo() en la base, que aplica lo mismo en el RLS.

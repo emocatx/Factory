@@ -221,7 +221,7 @@ export async function datosHome({ periodo: pv, rol, idUsuario, metas }: {
   const mias = abiertas.filter((o) => o.asignado_a === idUsuario);
   const peor = almacenes[0];
   const diasDe = (iso: string) => Math.floor((ahora - new Date(iso).getTime()) / DIA);
-  const puedeRegistrar = rol !== "lector" && rol !== "gerente";
+  const puedeRegistrar = rol !== "lector" && rol !== "gerente" && rol !== "planeador";
   let hallazgo = peor && peor.paro > 0
     ? `${peor.nombre} tiene ${peor.paro} de ${peor.total} equipos en Mantto (${Math.round((100 * peor.paro) / peor.total)}%)`
     : "Ningún equipo en Mantto";

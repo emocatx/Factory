@@ -14,7 +14,7 @@ export default async function Accesos({ searchParams }: { searchParams: Promise<
   const [modulos, { existencias }] = await Promise.all([modulosDe(), existenciasDe(almacen)]);
   const dias = diasDePrueba(modulos.almacen);
   const usuarios = puedeGestionarUsuarios(perfil.rol)
-    ? ((await (await createClient()).from("usuarios_perfiles").select("id, nombre, correo, rol, activo").in("rol", ["admin", "coordinador", "supervisor", "almacenista"]).order("nombre")).data ?? [])
+    ? ((await (await createClient()).from("usuarios_perfiles").select("id, nombre, correo, rol, activo").in("rol", ["admin", "coordinador", "planeador", "supervisor", "almacenista"]).order("nombre")).data ?? [])
     : [];
   const dato = (t: string, v: React.ReactNode, pie?: string) => (
     <div className="caja-panel p-5"><p className="text-[13px] text-suave">{t}</p><p className="mt-1 break-words text-[20px] font-semibold leading-tight">{v}</p>{pie && <p className="mt-1 text-[13px] text-suave">{pie}</p>}</div>

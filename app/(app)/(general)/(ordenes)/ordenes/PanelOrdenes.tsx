@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { PRIORIDADES, puedeAsignar, puedeAtender } from "@/lib/catalogos";
+import { PRIORIDADES, puedeAsignar, puedeAtender, puedeComprar } from "@/lib/catalogos";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlerta, IcoEquipo, IcoPersona } from "@/components/Iconos";
 import { ahoraLocalInput, fechaCorta, fechaHora, horas } from "@/lib/formato";
@@ -97,7 +97,7 @@ export function PanelOrdenes(props: Props) {
           <Detalle key={actual.id_orden} o={actual} {...props} onListo={() => setSel(null)} />
         ) : (
           <div className="caja-panel hidden p-8 text-[15px] text-suave lg:block">
-            Elige una orden para ver el detalle{puedeAtender(props.rol) ? ", asignarla, iniciar la atención o concluirla." : puedeAsignar(props.rol) ? ", asignarla o darle seguimiento." : "."}
+            Elige una orden para ver el detalle{puedeAtender(props.rol) ? ", asignarla, iniciar la atención o concluirla." : puedeAsignar(props.rol) ? ", asignarla o darle seguimiento." : puedeComprar(props.rol) ? " y llevar su compra." : "."}
           </div>
         )}
       </aside>
@@ -111,6 +111,7 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
   const [modo, setModo] = useState<"ver" | "asignar" | "cerrar" | "cancelar" | "compra">("ver");
   const atiende = puedeAtender(rol);
   const asigna = puedeAsignar(rol);
+  const comprar = puedeComprar(rol);
   const puedeCancelar = asigna || (o.solicitante_id === miId && o.estatus_orden === "pendiente");
 
   function correr(fn: () => Promise<Resultado>) {
@@ -189,9 +190,9 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
             {/* Una sola acción azul: "Iniciar" mientras no se atiende; ya en proceso, "Liberar". */}
             {atiende && <button className={o.estatus_orden === "en_proceso" ? "btn-primario" : "btn-sec"} onClick={() => setModo("cerrar")}>{o.id_equipo ? "Liberar equipo" : "Concluir solicitud"}</button>}
             {asigna && <button className={!o.asignado_a && !atiende ? "btn-primario" : "btn-sec"} onClick={() => setModo("asignar")}>{o.asignado_a ? "Reasignar" : "Asignar"}</button>}
-            {asigna && <button className="btn-sec" onClick={() => setModo("compra")}>{o.etapa_compra ? "Actualizar compra" : "Compra"}</button>}
+            {comprar && <button className="btn-sec" onClick={() => setModo("compra")}>{o.etapa_compra ? "Actualizar compra" : "Compra"}</button>}
             {puedeCancelar && <button className="btn-peligro" onClick={() => setModo("cancelar")}>Cancelar orden</button>}
-            {!atiende && !asigna && !puedeCancelar && <p className="text-[15px] text-suave">Mantenimiento ya tiene esta solicitud.</p>}
+            {!atiende && !asigna && !comprar && !puedeCancelar && <p className="text-[15px] text-suave">Mantenimiento ya tiene esta solicitud.</p>}
           </div>
         )}
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
-import { puedeAsignar, puedeSolicitar } from "@/lib/catalogos";
+import { puedeAsignar, puedeComprar, puedeSolicitar } from "@/lib/catalogos";
 import { ETAPAS_COMPRA } from "@/lib/compra";
 import { esUuid } from "@/lib/filtros";
 import type { Prioridad } from "@/lib/tipos";
@@ -14,7 +14,7 @@ const PRIORIDADES_OK: string[] = ["baja", "media", "alta"];
 export type Resultado = { ok: true; mensaje: string; folio?: string } | { ok: false; error: string; campos?: Record<string, string> };
 
 function traducir(m: string): string {
-  if (m.includes("No tienes permiso para actualizar la compra")) return "Solo administrador, supervisor y coordinador actualizan la compra.";
+  if (m.includes("No tienes permiso para actualizar la compra")) return "Solo administrador, supervisor, coordinador y planeador actualizan la compra.";
   if (m.includes("ordenes_equipo_abierta_unq")) return "Ese equipo ya está detenido con otra orden abierta. Libéralo primero desde Órdenes.";
   if (m.includes("ordenes_modo_fk")) return "Ese sistema ya no está disponible. Actualiza la página y elige otro.";
   if (m.includes("folio_ticket")) return "Ese folio ya existe en tu organización.";
@@ -169,7 +169,7 @@ export async function actualizarCompraOrden(id: string, d: {
   etapa: string; solped: string; oc: string; monto: string; fecha_comprometida: string; regularizacion: boolean;
 }): Promise<Resultado> {
   const { perfil } = await obtenerSesion();
-  if (!puedeAsignar(perfil.rol)) return { ok: false, error: "Solo administrador, supervisor y coordinador actualizan la compra." };
+  if (!puedeComprar(perfil.rol)) return { ok: false, error: "Solo administrador, supervisor, coordinador y planeador actualizan la compra." };
   if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
   const campos: Record<string, string> = {};
   const etapa = d.etapa.trim();

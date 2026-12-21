@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { exigirRol } from "./sesion";
 import { catalogos } from "./datos";
 import { esUuid } from "./filtros";
-import { ROLES_ALMACEN, puedeMoverAlmacen } from "./catalogos";
+import { ROLES_ALMACEN_CONSULTA, puedeMoverAlmacen } from "./catalogos";
 
 export type ParamsAlmacen = { almacen?: string; q?: string; vista?: string; tipo?: string; estado?: string; acceso?: string; material?: string; mov?: string; editar?: string };
 
 /** Lo que toda pantalla del almacén necesita: sesión, plantas visibles, planta elegida (?almacen=) y búsqueda (?q=). */
 export async function contextoAlmacen(params: Promise<ParamsAlmacen>, opciones: { requerirPlanta?: boolean } = {}) {
-  const { perfil, tenant } = await exigirRol(ROLES_ALMACEN);
+  const { perfil, tenant } = await exigirRol(ROLES_ALMACEN_CONSULTA);
   const f = await params;
   const cat = await catalogos({ equipos: false });
   const plantas = cat.almacenes.map((a) => ({ id: a.id_almacen, nombre: a.nombre_almacen }));
