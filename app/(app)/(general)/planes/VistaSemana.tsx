@@ -7,7 +7,7 @@ import {
   cumplimiento, cumplimientoATiempo, esEstatusPrograma, ETIQUETA_ESTATUS, porcentaje, rangoSemana, semanaDe,
   ESTATUS_PROGRAMA, type EstatusPrograma, type MetricasPrograma,
 } from "@/lib/programa";
-import { puedeAsignar } from "@/lib/catalogos";
+import { puedeAsignarPrograma } from "@/lib/catalogos";
 import { Aviso, Barra, Encabezado, Kpi, Vacio } from "@/components/ui";
 import { Desplegable } from "@/components/Desplegable";
 import { FormFiltros } from "@/components/FormFiltros";
@@ -120,7 +120,7 @@ export async function VistaSemana({ perfil, f, segmentado }: {
   const filas = estatus === "vencidos" ? semana.filas.filter((x) => x.vencido) : semana.filas;
   const t = resumen.totales;
   const mes = MESES[+hoy.slice(5, 7) - 1];
-  const editor = puedeAsignar(perfil.rol);
+  const editor = puedeAsignarPrograma(perfil.rol);
   const cambia = editor || perfil.rol === "tecnico";
   const opcionesResponsable = responsables.map((r) => ({ valor: r.id, etiqueta: r.id === perfil.id ? `${r.nombre} (yo)` : r.nombre, detalle: r.rol === "tecnico" ? "Técnico" : "Supervisor" }));
 

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
 import { catalogos, todasLasPaginas } from "@/lib/datos";
 import { esUuid } from "@/lib/filtros";
-import { puedeAsignar } from "@/lib/catalogos";
+import { puedeAsignarPrograma, puedePlanear } from "@/lib/catalogos";
 import { aDia, etiquetaTipo, familia, frecuencia, hoyMx, nTareas, ocurrencias, sumarDias } from "@/lib/planes";
 import { hallazgosDe } from "@/lib/hallazgosDatos";
 import { Encabezado, Seccion, Segmentado, Tarjeta } from "@/components/ui";
@@ -33,7 +33,7 @@ export default async function Planes({
   const f = await searchParams;
   const almacen = esUuid(f.almacen) ? f.almacen : "";
   const vista = f.vista === "calendario" || f.vista === "semana" ? f.vista : "planes";
-  const editar = puedeAsignar(perfil.rol);
+  const editar = puedeAsignarPrograma(perfil.rol);
   // Vista, conservando el almacén elegido (Planes | Calendario | Semana).
   const segmentado = (actual: string) => (
     <Segmentado etiqueta="Vista" actual={actual} scroll={false}
@@ -230,8 +230,8 @@ export default async function Planes({
         extra={<a href={`/planes/excel`} className="btn-sec" download>Descargar Excel</a>}>
         {editar ? (
           <>
-            {/* Un solo importador: plantilla Factory, CABLOMTO-F01 o tabla propia; crea equipos, así que solo el administrador */}
-            {perfil.rol === "admin" && (
+            {/* Un solo importador: plantilla Factory, CABLOMTO-F01 o tabla propia; crea equipos, así que solo el administrador y el planeador */}
+            {puedePlanear(perfil.rol) && (
               <ImportarPrograma almacenes={cat.almacenes.map((a) => ({ id: a.id_almacen, nombre: a.nombre_almacen }))}
                 mapeos={(empresa?.mapeos_importacion ?? {}) as MapeosGuardados} cargar={cargarProgramaAnual} simular={simularProgramaAnual} validar={validarEquiposPrograma} recordar={recordarImportacion} />
             )}

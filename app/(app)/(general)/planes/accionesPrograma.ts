@@ -34,7 +34,7 @@ function idsValidos(ids: unknown): ids is string[] {
 
 /** Asigna los servicios del programa a un técnico o supervisor (supervisor, coordinador o admin). */
 export async function asignarPrograma(ids: string[], responsable: string): Promise<Resultado> {
-  await exigirRol(["admin", "supervisor", "coordinador"]);
+  await exigirRol(["admin", "supervisor", "coordinador", "planeador"]);
   if (!idsValidos(ids)) return { ok: false, mensaje: `Elige entre 1 y ${MAX_SERVICIOS} servicios.` };
   if (!esUuid(responsable)) return { ok: false, mensaje: "Elige a quién se asigna." };
   const { data, error } = await (await createClient()).rpc("asignar_programa", { p_ids: [...new Set(ids)], p_responsable: responsable });

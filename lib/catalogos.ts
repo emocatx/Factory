@@ -51,6 +51,10 @@ export const puedeAdministrar = (r: Rol) => r === "admin";
 export const esAdmin = (r: Rol) => r === "admin";
 /** Asignar, reasignar y cancelar órdenes. */
 export const puedeAsignar = (r: Rol) => r === "admin" || r === "supervisor" || r === "coordinador";
+/** Cargar el plan de mantenimiento (Excel): administrador y planeador (debe coincidir con cargar_programa_anual en la base). */
+export const puedePlanear = (r: Rol) => r === "admin" || r === "planeador";
+/** Asignar los servicios del programa a técnicos y editar los planes (debe coincidir con private.asignar_programa). */
+export const puedeAsignarPrograma = (r: Rol) => puedeAsignar(r) || r === "planeador";
 /** Actualizar la etapa de compra de una orden (debe coincidir con private.actualizar_compra_orden en la base). */
 export const puedeComprar = (r: Rol) => puedeAsignar(r) || r === "planeador";
 /**

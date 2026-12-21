@@ -13,7 +13,7 @@ import { todasLasPaginas } from "@/lib/datos";
 import { validarEquipos, type EquipoFactory, type Validacion } from "@/lib/validarEquipos";
 
 type Resultado = { ok: boolean; mensaje: string; detalle?: string[] };
-const EDITORES = ["admin", "supervisor", "coordinador"] as const;
+const EDITORES = ["admin", "supervisor", "coordinador", "planeador"] as const;
 /** "2026-10-01" o "01/10/2026" → "2026-10-01"; vacío → null; inválida → undefined. */
 const fecha = (v: string | undefined) => (v?.trim() ? leerFecha(v, "dmy")?.slice(0, 10) : null);
 
@@ -91,7 +91,7 @@ export type ResumenCarga = {
  * Volver a cargar el mismo archivo no duplica nada. Solo el administrador.
  */
 export async function cargarProgramaAnual(carga: Carga): Promise<Resultado & { resumen?: ResumenCarga }> {
-  await exigirRol(["admin"]);
+  await exigirRol(["admin", "planeador"]);
   if (!Array.isArray(carga?.activos) || !carga.activos.length) return { ok: false, mensaje: "La carga no trae activos." };
   const { data, error } = await (await createClient()).rpc("cargar_programa_anual", { p_datos: carga });
   if (error) return { ok: false, mensaje: traducir(error.message) };
@@ -118,7 +118,7 @@ export type Simulacion = ResumenCarga & {
 
 /** Corre la carga completa en la base y la deshace: dice qué va a pasar sin guardar nada. */
 export async function simularProgramaAnual(carga: Carga): Promise<Resultado & { simulacion?: Simulacion }> {
-  await exigirRol(["admin"]);
+  await exigirRol(["admin", "planeador"]);
   if (!Array.isArray(carga?.activos) || !carga.activos.length) return { ok: false, mensaje: "La carga no trae activos." };
   const { data, error } = await (await createClient()).rpc("simular_programa_anual", { p_datos: carga });
   if (error) return { ok: false, mensaje: `La carga fallaría: ${traducir(error.message)}` };
@@ -130,7 +130,7 @@ export async function simularProgramaAnual(carga: Carga): Promise<Resultado & { 
  * cuáles cambian, cuáles son nuevos o parecen repetidos y cuáles de Factory no vienen en el archivo. Solo lee.
  */
 export async function validarEquiposPrograma(activos: Carga["activos"]): Promise<Resultado & { validacion?: Validacion }> {
-  await exigirRol(["admin"]);
+  await exigirRol(["admin", "planeador"]);
   if (!Array.isArray(activos) || !activos.length || activos.length > 20000) return { ok: false, mensaje: "La carga no trae activos." };
   if (activos.some((a) => !esUuid(a?.alm) || typeof a.nombre !== "string" || !Number.isInteger(a.i))) return { ok: false, mensaje: "La carga no tiene el formato esperado." };
   const supabase = await createClient();
@@ -156,7 +156,9 @@ export async function validarEquiposPrograma(activos: Carga["activos"]): Promise
  * La próxima vez ya no se pregunta.
  */
 export async function recordarImportacion(firma: string | null, mapeo: Partial<Record<Campo, string>> | null, almacenes: Record<string, string>): Promise<Resultado> {
-  await exigirRol(["admin"]);
+  const { perfil } = await exigirRol(["admin", "planeador"]);
+  // Los formatos recordados son de la empresa y solo el administrador los guarda; el planeador importa sin guardarlos.
+  if (perfil.rol !== "admin") return { ok: true, mensaje: "Importación lista." };
   const columnas = Object.fromEntries(Object.entries(mapeo ?? {}).filter(([k, v]) => /^[a-zA-Z]{2,20}$/.test(k) && typeof v === "string" && v.length <= 80));
   const elegidos = Object.fromEntries(Object.entries(almacenes ?? {}).filter(([k, v]) => k.length <= 60 && (esUuid(v) || v === OMITIR)));
   if (firma && firma.length > 1500) return { ok: false, mensaje: "Formato inválido." };
