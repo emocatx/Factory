@@ -9,22 +9,10 @@ import { Aviso, Encabezado, Vacio } from "@/components/ui";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen } from "@/components/Iconos";
 import { ListaEtiquetas } from "@/components/equipos/ListaEtiquetas";
-import type { DatosEtiqueta } from "@/lib/zpl";
 
 export const metadata = { title: "Etiquetas QR" };
 
 type Fila = { id_equipo: string; id_almacen: string; nombre_equipo: string; sap_id: string | null; serie: string | null; codigo_qr: string };
-
-/** Lo que lleva la etiqueta, para imprimirla directo en la Zebra. */
-const datosEtiqueta = (e: Fila, planta: string): DatosEtiqueta => ({
-  url: urlEquipo(e.codigo_qr), titulo: e.nombre_equipo,
-  lineas: [
-    { texto: planta, tam: "chico" },
-    ...(e.sap_id ? [{ texto: `SAP ${e.sap_id}` }] : []),
-    ...(e.serie ? [{ texto: `Serie ${e.serie}` }] : []),
-    { texto: e.codigo_qr, tam: "fuerte" as const },
-  ],
-});
 
 /** Hoja de etiquetas con el QR de cada equipo: por planta o de un solo equipo. Solo el administrador. */
 export default async function Etiquetas({ searchParams }: { searchParams: Promise<{ almacen?: string; equipo?: string }> }) {
@@ -76,7 +64,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
       {filas.length > 0 && (
         <ListaEtiquetas etiquetas={filas.map((e) => ({
           id: e.id_equipo, nombre: e.nombre_equipo, planta: planta.get(e.id_almacen) ?? "", sap: e.sap_id, serie: e.serie, codigo: e.codigo_qr,
-          datos: datosEtiqueta(e, planta.get(e.id_almacen) ?? ""),
+          url: urlEquipo(e.codigo_qr),
         }))} />
       )}
     </>

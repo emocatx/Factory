@@ -35,6 +35,8 @@ export async function registrarSolicitud(d: {
   folio: string;
   id_almacen: string;
   id_equipo: string;
+  /** Componentes del andén a los que se refiere la falla (opcional, hasta 4). */
+  id_subequipos?: string[];
   id_origen: string;
   id_modo: string;
   prioridad: Prioridad;
@@ -50,6 +52,8 @@ export async function registrarSolicitud(d: {
   if (!esUuid(d.id_almacen)) campos.id_almacen = "Selecciona la planta.";
   if (!esUuid(d.id_equipo)) campos.id_equipo = "Selecciona el equipo.";
   if (d.id_origen && !esUuid(d.id_origen)) campos.id_origen = "Causa inválida.";
+  const subs = [...new Set(d.id_subequipos ?? [])];
+  if (subs.length > 4 || subs.some((s) => !esUuid(s))) campos.id_subequipo = "Elige hasta 4 componentes.";
   // Mantenimiento clasifica la falla al registrarla; Operaciones solo la reporta y el sistema se confirma al cerrar.
   if (perfil.rol !== "operaciones" && !esUuid(d.id_modo)) campos.id_modo = "Elige el sistema de la falla.";
   else if (d.id_modo && !esUuid(d.id_modo)) campos.id_modo = "Sistema inválido.";
@@ -80,9 +84,13 @@ export async function registrarSolicitud(d: {
       recibe_nombre: texto(d.recibe_nombre, 200) || null,
       descripcion_falla: texto(d.descripcion, 2000),
     })
-    .select("folio_ticket")
+    .select("id_orden, folio_ticket")
     .single();
   if (error) return { ok: false, error: traducir(error.message) };
+  if (subs.length) {
+    const { error: e2 } = await supabase.rpc("registrar_subequipos_orden", { p_id_orden: data.id_orden, p_subequipos: subs });
+    if (e2) { refrescar(); return { ok: false, error: `La solicitud ${data.folio_ticket} quedó registrada, pero no se anotaron los componentes: ${traducir(e2.message)}` }; }
+  }
   refrescar();
   return { ok: true, mensaje: "Solicitud registrada", folio: data.folio_ticket };
 }
@@ -124,14 +132,28 @@ export async function concluirOrden(id: string, d: {
   id_modo: string;
   notas: string;
   fecha_cierre: string;
+  /** Quiénes participaron en la atención: todos cuentan el mismo tiempo de la orden (inicio a cierre). */
+  tecnicos?: string[];
+  /** Si el trabajo fue en tiempo normal o en tiempo extra; vale para todos los que participaron. */
+  tipo_tiempo?: string;
 }): Promise<Resultado> {
   if (!esUuid(id)) return { ok: false, error: "Orden inválida." };
+  const { perfil } = await obtenerSesion();
+  // Quien cierra queda registrado si no eligió a nadie, para que el tipo de tiempo siempre se guarde.
+  const tecnicos = [...new Set(d.tecnicos?.length ? d.tecnicos : [perfil.id])];
+  const tipoTiempo = d.tipo_tiempo === "extra" ? "extra" : "normal";
+  if (tecnicos.length > 6 || tecnicos.some((t) => !esUuid(t))) return { ok: false, error: "Revisa los técnicos que participaron (máximo 6)." };
   const campos: Record<string, string> = {};
   if (!d.id_modo) campos.id_modo = "Elige el sistema que falló.";
   if (!d.id_origen) campos.id_origen = "Elige la causa de la falla.";
   if (Object.keys(campos).length) return { ok: false, error: "Faltan datos para cerrar.", campos };
 
   const supabase = await createClient();
+  // Primero quienes participaron: si algo falla aquí, la orden sigue abierta y no se pierde el cierre.
+  {
+    const { error: e0 } = await supabase.rpc("registrar_tecnicos_orden", { p_id_orden: id, p_usuarios: tecnicos, p_tipo: tipoTiempo });
+    if (e0) return { ok: false, error: traducir(e0.message) };
+  }
   const { data, error } = await supabase.rpc("concluir_orden", {
     p_id_orden: id,
     p_id_origen: d.id_origen,

@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
 import { catalogos, tecnicos as listaTecnicos } from "@/lib/datos";
 import { esUuid, ordenesDelAlmacen } from "@/lib/filtros";
-import { ESTADOS, puedeAsignar } from "@/lib/catalogos";
+import { ESTADOS, puedeAsignar, puedeAtender } from "@/lib/catalogos";
 import { BarraFiltros } from "@/components/BarraFiltros";
 import { PanelOrdenes } from "./PanelOrdenes";
 import type { EstatusOrden, OrdenDetalle } from "@/lib/tipos";
@@ -29,7 +29,7 @@ export default async function OrdenesAbiertas({
     .limit(300);
   if (f.estado && f.estado in ESTADOS) q = q.eq("estatus_orden", f.estado as EstatusOrden);
   if (almacen) q = q.or(ordenesDelAlmacen(almacen, cat.equipos));
-  const [{ data }, tecnicos] = await Promise.all([q, puedeAsignar(perfil.rol) ? listaTecnicos() : []]);
+  const [{ data }, tecnicos] = await Promise.all([q, puedeAsignar(perfil.rol) || puedeAtender(perfil.rol) ? listaTecnicos() : []]);
   const conEquipos = new Set(cat.equipos.map((e) => e.id_almacen));
   const almacenes = cat.almacenes.filter((a) => conEquipos.has(a.id_almacen));
   const nombreAlmacen = almacenes.find((a) => a.id_almacen === almacen)?.nombre_almacen;

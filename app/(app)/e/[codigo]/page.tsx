@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
-import { puedeAdministrar, puedeAsignar, puedeAtender, puedeSolicitar } from "@/lib/catalogos";
-import { catalogos } from "@/lib/datos";
+import { puedeAcciones, puedeAdministrar, puedeAsignar, puedeAtender, puedeSolicitar } from "@/lib/catalogos";
+import { Subequipos, type SubequipoFila } from "@/components/equipos/Subequipos";
+import { catalogos, tecnicos as listaTecnicos } from "@/lib/datos";
 import { hoyMx } from "@/lib/planes";
 import { responsablesPrograma } from "@/lib/programaDatos";
 import { ServicioEnCampo, type ServicioQr } from "@/components/planes/ServicioEnCampo";
@@ -47,6 +48,18 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
     supabase.from("v_ordenes_detalle").select("*").eq("id_equipo", e.id_equipo).in("estatus_orden", ABIERTAS)
       .order("fecha_ingreso", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  // Componentes del andén (si los tiene) y, para Planeación, supervisión y coordinación, su acción por hacer abierta.
+  const { data: subs } = await supabase.from("subequipos")
+    .select("id_subequipo, nombre, sap_id, serie, estado, nota").eq("id_equipo", e.id_equipo).order("nombre");
+  const verAcciones = puedeAcciones(perfil.rol);
+  const { data: accs } = verAcciones && (subs ?? []).length
+    ? await supabase.from("acciones_pendientes").select("id_subequipo, tipo").eq("id_equipo", e.id_equipo).in("estado", ["abierta", "en_proceso"])
+    : { data: [] as { id_subequipo: string | null; tipo: string }[] };
+  const ETQ_ACCION: Record<string, string> = { cotizar: "cotizar", comprar: "comprar", valorar: "valorar", reparar: "reparar", refaccion: "refacción" };
+  const filasSub: SubequipoFila[] = (subs ?? []).map((s) => ({
+    id: s.id_subequipo, nombre: s.nombre, sap_id: s.sap_id, serie: s.serie, estado: s.estado as SubequipoFila["estado"], nota: s.nota,
+    accion: (accs ?? []).filter((a) => a.id_subequipo === s.id_subequipo).map((a) => ETQ_ACCION[a.tipo] ?? a.tipo).join(", ") || null,
+  }));
   const hoy = hoyMx();
   const abiertos = servicios ?? [];
   // Primero lo que ya está en ejecución; luego lo vencido o de hoy; si no, lo próximo.
@@ -76,7 +89,8 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
       {abierta && detalle && (
         <>
           <div className="mb-5"><Aviso tono="paro">Equipo detenido. No admite otra falla hasta que se libere esta orden.</Aviso></div>
-          <OrdenAbiertaQr o={detalle as OrdenDetalle} origenes={cat.origenes} modos={cat.modos} atiende={puedeAtender(perfil.rol)} zona={tenant.zona_horaria} />
+          <OrdenAbiertaQr o={detalle as OrdenDetalle} origenes={cat.origenes} modos={cat.modos} atiende={puedeAtender(perfil.rol)} zona={tenant.zona_horaria}
+            personas={puedeAtender(perfil.rol) ? (await listaTecnicos()).map((x) => ({ id: x.id, nombre: x.nombre })) : undefined} yo={perfil.id} />
         </>
       )}
       {e.estatus === "baja" && <div className="mb-5"><Aviso tono="alerta">Este equipo está de baja.</Aviso></div>}
@@ -98,6 +112,13 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
           <Link href={`/equipos/etiquetas?equipo=${e.id_equipo}`} className="btn-sec min-h-12 sm:min-w-56">Etiqueta QR</Link>
         )}
       </div>
+
+      {filasSub.length > 0 && (
+        <Seccion titulo="Componentes del andén" sub="Cortina, gancho y rampa de este andén. Elige a cuál se refiere la falla o anota si está dañado o si el andén no lo tiene.">
+          <Subequipos equipo={e.id_equipo} filas={filasSub} puedeFalla={puedeFalla}
+            puedeMarcar={puedeAtender(perfil.rol) || puedeAsignar(perfil.rol) || verAcciones} />
+        </Seccion>
+      )}
 
       <Seccion titulo="Últimas órdenes" sub="Las cinco más recientes de este equipo.">
         {(ordenes ?? []).length === 0 ? (

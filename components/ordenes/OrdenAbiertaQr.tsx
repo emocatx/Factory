@@ -12,8 +12,9 @@ import { FormCerrar } from "@/app/(app)/(general)/(ordenes)/ordenes/PanelOrdenes
  * Lo que se hace con la orden abierta de un equipo al escanear su QR: iniciar la atención y, al terminar, liberar el
  * equipo con los mismos datos de siempre (qué falló, por qué, cuándo y qué se hizo). Quien no atiende solo la ve.
  */
-export function OrdenAbiertaQr({ o, origenes, modos, atiende, zona }: {
+export function OrdenAbiertaQr({ o, origenes, modos, atiende, zona, personas, yo }: {
   o: OrdenDetalle; origenes: Origen[]; modos: Modo[]; atiende: boolean; zona: string;
+  personas?: { id: string; nombre: string }[]; yo?: string;
 }) {
   const router = useRouter();
   const [pend, start] = useTransition();
@@ -51,14 +52,16 @@ export function OrdenAbiertaQr({ o, origenes, modos, atiende, zona }: {
               {pend ? "Iniciando…" : "Iniciar atención"}
             </button>
           )}
-          <button type="button" className={`${enProceso ? "btn-primario" : "btn-sec"} min-h-12 sm:min-w-56`} onClick={() => { setRes(null); setCerrando(true); }}>
-            Liberar equipo
-          </button>
+          {enProceso && (
+            <button type="button" className="btn-primario min-h-12 sm:min-w-56" onClick={() => { setRes(null); setCerrando(true); }}>
+              Liberar equipo
+            </button>
+          )}
         </div>
       )}
       {atiende && cerrando && (
         <div className="mt-4 rounded-caja bg-papel p-4">
-          <FormCerrar o={o} origenes={origenes} modos={modos} pend={pend} res={res}
+          <FormCerrar o={o} origenes={origenes} modos={modos} personas={personas} yo={yo} pend={pend} res={res}
             onCancelar={() => setCerrando(false)}
             onEnviar={(d) => correr(() => concluirOrden(o.id_orden, d), () => { setCerrando(false); setTimeout(() => router.refresh(), 1800); })} />
         </div>

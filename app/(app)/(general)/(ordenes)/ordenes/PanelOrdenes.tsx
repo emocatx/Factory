@@ -6,7 +6,7 @@ import { Desplegable } from "@/components/Desplegable";
 import { IcoAlerta, IcoEquipo, IcoPersona } from "@/components/Iconos";
 import { ahoraLocalInput, fechaCorta, fechaHora, horas } from "@/lib/formato";
 import { ETAPAS_COMPRA, etiquetaEtapa, MONTO_SOLPED_MANUAL, PIDE_OC, PIDE_SOLPED, resumenCompra } from "@/lib/compra";
-import { Aviso, ChipEstado, ChipPrioridad, Vacio } from "@/components/ui";
+import { Aviso, ChipEstado, ChipPrioridad, Segmentado, Vacio } from "@/components/ui";
 import type { Modo, OrdenDetalle, Origen, Prioridad, Rol } from "@/lib/tipos";
 import { actualizarCompraOrden, asignarOrden, cancelarOrden, concluirOrden, iniciarOrden, type Resultado } from "../../acciones";
 import { CampoFecha } from "@/components/CampoFecha";
@@ -178,7 +178,7 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
               <p className="w-full text-[14px] text-suave">
                 {o.estatus_orden === "en_proceso"
                   ? "En atención. Al terminar, libera el equipo y anota qué se hizo."
-                  : o.asignado_a ? "Siguiente paso: iniciar la atención. Al terminar, libera el equipo."
+                  : o.asignado_a ? "Siguiente paso: iniciar la atención. Sin iniciarla no se puede cerrar."
                   : asigna ? "Siguiente paso: asigna la orden a un mecánico." : "Siguiente paso: iniciar la atención."}
               </p>
             )}
@@ -188,7 +188,7 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
               </button>
             )}
             {/* Una sola acción azul: "Iniciar" mientras no se atiende; ya en proceso, "Liberar". */}
-            {atiende && <button className={o.estatus_orden === "en_proceso" ? "btn-primario" : "btn-sec"} onClick={() => setModo("cerrar")}>{o.id_equipo ? "Liberar equipo" : "Concluir solicitud"}</button>}
+            {atiende && o.estatus_orden === "en_proceso" && <button className="btn-primario" onClick={() => setModo("cerrar")}>{o.id_equipo ? "Liberar equipo" : "Concluir solicitud"}</button>}
             {asigna && <button className={!o.asignado_a && !atiende ? "btn-primario" : "btn-sec"} onClick={() => setModo("asignar")}>{o.asignado_a ? "Reasignar" : "Asignar"}</button>}
             {comprar && <button className="btn-sec" onClick={() => setModo("compra")}>{o.etapa_compra ? "Actualizar compra" : "Compra"}</button>}
             {puedeCancelar && <button className="btn-peligro" onClick={() => setModo("cancelar")}>Cancelar orden</button>}
@@ -202,7 +202,7 @@ function Detalle({ o, rol, miId, tz, tecnicos, origenes, modos, onListo }: Props
             onEnviar={(t, p) => correr(() => asignarOrden(o.id_orden, t, p))} />
         )}
         {modo === "cerrar" && (
-          <FormCerrar o={o} origenes={origenes} modos={modos} pend={pend} res={res}
+          <FormCerrar o={o} origenes={origenes} modos={modos} personas={tecnicos} yo={miId} pend={pend} res={res}
             onCancelar={() => setModo("ver")}
             onEnviar={(d) => correr(() => concluirOrden(o.id_orden, d))} />
         )}
@@ -255,11 +255,18 @@ function FormAsignar({ o, tecnicos, pend, res, onEnviar, onCancelar }: {
   );
 }
 
-export function FormCerrar({ o, origenes, modos, pend, res, onEnviar, onCancelar }: {
+const MAX_TECNICOS = 6;
+
+export function FormCerrar({ o, origenes, modos, personas, yo, pend, res, onEnviar, onCancelar }: {
   o: OrdenDetalle; origenes: Origen[]; modos: Modo[]; pend: boolean; res: Resultado | null;
-  onEnviar: (d: { id_origen: string; id_modo: string; notas: string; fecha_cierre: string }) => void;
+  /** Técnicos entre quienes se elige quién participó; sin lista no se pregunta. `yo` es quien cierra. */
+  personas?: { id: string; nombre: string }[]; yo?: string;
+  onEnviar: (d: { id_origen: string; id_modo: string; notas: string; fecha_cierre: string; tecnicos: string[]; tipo_tiempo: string }) => void;
   onCancelar: () => void;
 }) {
+  const [tipoTiempo, setTipoTiempo] = useState("normal");
+  const [elegidos, setElegidos] = useState<Set<string>>(() => new Set([o.asignado_a ?? yo].filter((x): x is string => !!x)));
+  const alternar = (id: string) => setElegidos((a) => { const n = new Set(a); if (!n.delete(id)) n.add(id); return n; });
   const [origen, setOrigen] = useState(o.id_origen ?? "");
   const [modo, setModo] = useState(o.id_modo ?? "");
   const [notas, setNotas] = useState("");
@@ -268,7 +275,7 @@ export function FormCerrar({ o, origenes, modos, pend, res, onEnviar, onCancelar
   return (
     <form className="space-y-4" onSubmit={(e) => {
       e.preventDefault();
-      onEnviar({ id_origen: origen, id_modo: modo, notas, fecha_cierre: fecha ? new Date(fecha).toISOString() : "" });
+      onEnviar({ id_origen: origen, id_modo: modo, notas, fecha_cierre: fecha ? new Date(fecha).toISOString() : "", tecnicos: personas?.length ? [...elegidos] : [], tipo_tiempo: tipoTiempo });
     }}>
       <div>
         <label htmlFor="cierre-modo" className="etiqueta">Sistema que falló</label>
@@ -281,6 +288,30 @@ export function FormCerrar({ o, origenes, modos, pend, res, onEnviar, onCancelar
         <Desplegable id="cierre-causa" value={origen} onChange={setOrigen} required invalido={!!errorDe(res, "id_origen")} describedBy="err-origen" icono={<IcoAlerta />}
           opciones={origenes.map((x) => ({ valor: x.id_origen, etiqueta: x.nombre }))} />
         {errorDe(res, "id_origen") && <span id="err-origen" className="mt-1 block text-sm text-paro-texto">{errorDe(res, "id_origen")}</span>}
+      </div>
+      {personas && personas.length > 0 && (
+        <fieldset>
+          <legend className="etiqueta">¿Quiénes participaron? <span className="font-normal text-suave">Todos cuentan el mismo tiempo, de inicio a cierre</span></legend>
+          <ul className="grid gap-1 sm:grid-cols-2">
+            {personas.map((p) => {
+              const marcada = elegidos.has(p.id);
+              const lleno = !marcada && elegidos.size >= MAX_TECNICOS;
+              return (
+                <li key={p.id}>
+                  <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] px-3 text-[15px] ${marcada ? "bg-info-suave" : "hover:bg-panel"} ${lleno ? "opacity-50" : ""}`}>
+                    <input type="checkbox" checked={marcada} disabled={lleno} onChange={() => alternar(p.id)} className="h-5 w-5" />
+                    <span className="min-w-0 truncate">{p.nombre}{p.id === yo ? " (yo)" : ""}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+      )}
+      <div>
+        <p className="etiqueta">El trabajo se hizo en</p>
+        <Segmentado etiqueta="Tipo de tiempo" actual={tipoTiempo} alElegir={setTipoTiempo} fondo="bg-papel"
+          opciones={[{ v: "normal", t: "Tiempo normal" }, { v: "extra", t: "Tiempo extra" }]} />
       </div>
       <label className="block">
         <span className="etiqueta">Fecha y hora de cierre</span>

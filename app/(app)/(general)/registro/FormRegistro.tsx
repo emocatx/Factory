@@ -27,7 +27,12 @@ type Props = {
   /** Planta preseleccionada (?almacen=<uuid> válido); vacío si no hay. */
   almacenInicial: string;
   equipoInicial?: string;
+  /** Componentes de los andenes (cortina, gancho, rampa…). */
+  subequipos?: { id: string; id_equipo: string; nombre: string; estado: string }[];
+  subequipoInicial?: string;
 };
+
+const ESTADO_SUB: Record<string, string> = { instalado: "Instalado", danado: "Dañado", falta: "No lo tiene" };
 
 const ETIQUETAS: Record<string, string> = {
   folio: "Folio del formato",
@@ -38,9 +43,9 @@ const ETIQUETAS: Record<string, string> = {
   descripcion: "Descripción",
 };
 
-export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, modos, detenidos, almacenInicial, equipoInicial = "" }: Props) {
+export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, modos, detenidos, almacenInicial, equipoInicial = "", subequipos = [], subequipoInicial = "" }: Props) {
   const vacio = {
-    folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_origen: "", id_modo: "",
+    folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_subequipos: (subequipoInicial ? [subequipoInicial] : []) as string[], id_origen: "", id_modo: "",
     prioridad: "media" as Prioridad, fecha_ingreso: "",
     solicitante_nombre: operaciones ? usuario.nombre : "", solicitante_correo: operaciones ? usuario.correo : "",
     recibe_nombre: operaciones ? "" : usuario.nombre, descripcion: "",
@@ -81,6 +86,11 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
     [modos, equipoElegido],
   );
   const modoValido = opcSistemas.some((o) => o.valor === d.id_modo) ? d.id_modo : "";
+  // Si el equipo es un andén con componentes, la falla se refiere a uno de ellos.
+  const opcSub = subequipos.filter((s) => s.id_equipo === d.id_equipo)
+    .map((s) => ({ valor: s.id, etiqueta: s.nombre, detalle: ESTADO_SUB[s.estado] ?? s.estado }));
+  const subValidos = d.id_subequipos.filter((id) => opcSub.some((o) => o.valor === id));
+  const alternarSub = (id: string) => setD((x) => ({ ...x, id_subequipos: x.id_subequipos.includes(id) ? x.id_subequipos.filter((s) => s !== id) : [...x.id_subequipos, id].slice(0, 4) }));
 
   // Lector de QR: el código de la placa elige la planta y el equipo; si no se puede, se dice por qué y se elige a mano.
   const [leyendo, setLeyendo] = useState(false);
@@ -106,6 +116,7 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
       const r = await registrarSolicitud({
         ...d,
         id_modo: modoValido,
+        id_subequipos: subValidos,
         fecha_ingreso: d.fecha_ingreso ? new Date(d.fecha_ingreso).toISOString() : "",
       });
       setRes(r);
@@ -158,6 +169,20 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
               placeholder={d.id_almacen ? (opcEquipos.length ? (disponibles ? "Selecciona equipo" : "Todos los equipos de esta planta están detenidos") : "Esta planta no tiene equipos") : "Primero elige la planta"}
               opciones={opcEquipos} />
           </Campo>
+          {opcSub.length > 0 && (
+            <fieldset className="md:col-span-2">
+              <legend className="etiqueta">Componentes con falla</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {opcSub.map((o) => (
+                  <label key={o.valor} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-caja bg-papel px-3.5 text-[15px]">
+                    <input type="checkbox" checked={subValidos.includes(o.valor)} onChange={() => alternarSub(o.valor)} className="h-5 w-5" />
+                    <span>{o.etiqueta} <span className="text-[13px] text-suave">· {o.detalle}</span></span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[13px] text-suave">Marca los componentes del andén que fallaron (hasta 4). Sin marcar, la falla es del andén en general.</p>
+            </fieldset>
+          )}
         </Bloque>
 
         <Bloque titulo="Falla">

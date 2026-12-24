@@ -57,6 +57,8 @@ export const puedePlanear = (r: Rol) => r === "admin" || r === "planeador";
 export const puedeAsignarPrograma = (r: Rol) => puedeAsignar(r) || r === "planeador";
 /** Actualizar la etapa de compra de una orden (debe coincidir con private.actualizar_compra_orden en la base). */
 export const puedeComprar = (r: Rol) => puedeAsignar(r) || r === "planeador";
+/** Ver y llevar las acciones por hacer (cotizar, comprar, valorar, reparar): administrador, supervisor, coordinador y planeador. Debe coincidir con las políticas de acciones_pendientes. */
+export const puedeAcciones = (r: Rol) => puedeComprar(r);
 /**
  * Altas en cascada: cada nivel da de alta a los niveles de abajo .
  * Debe coincidir con private.roles_que_otorgo() en la base, que aplica lo mismo en el RLS.
@@ -92,6 +94,7 @@ export function pestanas(rol: Rol) {
     { href: `${base}/analisis`, texto: "Análisis de falla" },
     { href: `${base}/planes`, texto: "Planes" },
   ];
+  if (puedeAcciones(rol)) t.push({ href: `${base}/acciones`, texto: "Acciones" });
   if (puedeAdministrar(rol)) t.push({ href: `${base}/equipos`, texto: "Equipos" });
   return t;
 }

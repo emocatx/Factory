@@ -13,8 +13,16 @@ import type { OrdenDetalle } from "@/lib/tipos";
 
 export const metadata = { title: "Órdenes cerradas" };
 
+/** Tiempo de atención de inicio a cierre ("33 min", "1 h 05 min"); lo mismo cuenta para cada participante. */
+function tiempoAtencion(inicio: string | null, cierre: string | null) {
+  if (!inicio || !cierre) return "";
+  const min = Math.round((new Date(cierre).getTime() - new Date(inicio).getTime()) / 60000);
+  if (!Number.isFinite(min) || min < 0) return "";
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+}
+
 /** Solo lo que muestra la tabla y lo que usa la búsqueda. */
-const COLUMNAS = "id_orden, folio_ticket, estatus_orden, fecha_ingreso, fecha_cierre, tiempo_paro_horas, notas_cierre, motivo_cancelacion, nombre_equipo, nombre_almacen, nombre_modo, nombre_origen, sap_id, serie, solicitante_nombre";
+const COLUMNAS = "id_orden, folio_ticket, estatus_orden, fecha_ingreso, fecha_inicio, fecha_cierre, nombre_asignado, tiempo_paro_horas, notas_cierre, motivo_cancelacion, nombre_equipo, nombre_almacen, nombre_modo, nombre_origen, sap_id, serie, solicitante_nombre";
 
 export default async function Cerradas({
   searchParams,
@@ -47,8 +55,15 @@ export default async function Cerradas({
     ? await supabase.from("validaciones_orden").select("id_orden, validada_por, validada_en, nota").in("id_orden", ordenes.map((o) => o.id_orden))
     : { data: [] };
   const validaciones = new Map((val ?? []).map((v) => [v.id_orden as string, v]));
+  // Quiénes participaron en cada orden (todos cuentan el mismo tiempo de inicio a cierre).
+  const { data: part } = ordenes.length
+    ? await supabase.from("orden_tecnicos").select("id_orden, usuario_id, tipo_tiempo").in("id_orden", ordenes.map((o) => o.id_orden))
+    : { data: [] };
+  const extra = new Set((part ?? []).filter((p) => p.tipo_tiempo === "extra").map((p) => p.id_orden as string));
+  const equipoDe = new Map<string, string[]>();
+  for (const p of part ?? []) equipoDe.set(p.id_orden as string, [...(equipoDe.get(p.id_orden as string) ?? []), p.usuario_id as string]);
   const quienes = new Map<string, string>();
-  const ids = [...new Set((val ?? []).map((v) => v.validada_por as string))];
+  const ids = [...new Set([...(val ?? []).map((v) => v.validada_por as string), ...(part ?? []).map((p) => p.usuario_id as string)])];
   if (ids.length) {
     const { data: personas } = await supabase.from("usuarios_perfiles").select("id, nombre").in("id", ids);
     for (const p of personas ?? []) quienes.set(p.id as string, p.nombre as string);
@@ -93,6 +108,19 @@ export default async function Cerradas({
                     <p className="font-medium">{o.nombre_equipo}</p>
                     <p className="text-sm text-suave">{o.nombre_almacen}</p>
                     {o.notas_cierre && <p className="mt-1 max-w-sm text-sm">{o.notas_cierre}</p>}
+                    {(() => {
+                      if (o.estatus_orden !== "cerrada") return null;
+                      const nombres = (equipoDe.get(o.id_orden) ?? []).map((id) => quienes.get(id) ?? "Técnico");
+                      if (!nombres.length && o.nombre_asignado) nombres.push(o.nombre_asignado);
+                      if (!nombres.length) return null;
+                      const t = tiempoAtencion(o.fecha_inicio, o.fecha_cierre);
+                      return (
+                        <p className="mt-1 max-w-sm text-sm text-suave">
+                          {nombres.join(", ")}{t ? ` · ${t}${nombres.length > 1 ? " c/u" : ""}` : ""}
+                          {extra.has(o.id_orden) && <span className="chip ml-2 bg-alerta-suave text-alerta-texto">Tiempo extra</span>}
+                        </p>
+                      );
+                    })()}
                     {o.motivo_cancelacion && <p className="mt-1 max-w-sm text-sm text-suave">Cancelada: {o.motivo_cancelacion}</p>}
                   </td>
                   <td className="px-5 py-3"><p>{o.nombre_modo ?? "—"}</p><p className="text-sm text-suave">{o.nombre_origen ?? ""}</p></td>

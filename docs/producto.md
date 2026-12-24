@@ -188,8 +188,8 @@ Definido con el cliente. **QR de equipos construido el 2026-12-07** (ver abajo);
     En térmica sale una etiqueta por página del tamaño del rollo (`@page`) y nada más de la pantalla, para no gastar
     etiquetas en blanco; letra proporcional al alto. Cada computadora recuerda su formato (cada una tiene su
     impresora). El navegador no deja que la página elija la impresora: se elige la Zebra una vez en la ventana de
-    impresión, con márgenes «Ninguno», y el navegador la recuerda. Con Zebra Browser Print (programa de Zebra en cada
-    computadora) se podría mandar ZPL directo sin ventana de impresión; queda para después si hace falta.
+    impresión, con márgenes «Ninguno», y el navegador la recuerda. La impresión directa con Zebra Browser Print se
+    quitó el 2026-12-24 (no se usaba); solo queda la impresión por el navegador.
   - **Imprimir una sola etiqueta (2026-12-09):** al tocar una etiqueta de la hoja se abre una ventana con su vista, el
     formato (el mismo que se recuerda por computadora) y cuántas copias; "Imprimir N etiquetas" saca solo esas copias,
     una por etiqueta del tamaño del rollo (o varias por hoja en hoja carta). En refacciones, "Abrir" lleva a lo que abre su QR.
@@ -611,6 +611,16 @@ criticidad por equipo (dato que hoy no existe), y quién recibe y quién cierra 
 mantenimiento (frecuencias por calendario/horas/kilometraje, tareas y checklists por tipo de activo, órdenes preventivas
 automáticas, cumplimiento contra plan).
 
+### Andenes con subequipos y acciones por hacer (2026-12-23, escrito; migración sin aplicar)
+
+- El andén es **un solo equipo con un solo QR**. Dentro lleva sus componentes (tabla `subequipos`): cortina metálica, cortina de aire, gancho de retención y rampa niveladora. Cada componente trae su SAP, serie, marca y modelo, y un estado: instalado, dañado o **no lo tiene**.
+- Los demás equipos (montacargas, cargadores, louvers, clima…) siguen sueltos, cada uno con su QR; los louvers se registran solo para ver el preventivo.
+- Al registrar una falla en un andén se marcan los componentes que fallaron (hasta 4, tabla `orden_subequipos`, opcional); una orden puede cubrir varios. Desde el QR del andén también se reporta la falla de un componente y se cambia su estado.
+- Un componente dañado o faltante abre solo una **acción por hacer** (`acciones_pendientes`): valorar lo dañado, cotizar lo que falta; luego comprar, reparar o refacción. Una abierta por componente y tipo. Al resolver una compra, reparación o refacción el componente vuelve a quedar instalado.
+- **Quién ve y lleva las acciones:** administrador, supervisor, coordinador y planeador (pantalla `/acciones`, `puedeAcciones`). Los técnicos marcan el estado del componente pero no ven la lista.
+- Un andén con una orden abierta queda detenido completo (una orden abierta por equipo); si hace falta atender dos componentes a la vez habrá que revisarlo.
+- Migración `20261223000001_andenes_subequipos_y_acciones.sql`. Aplicada el 2026-12-24 con el OK del usuario. Cargados en CDN 2: 77 andenes (un equipo cada uno) con 308 subequipos (empatados por el código del nombre; la serie repetida entre cortinas metálicas y rampas queda vacía), más 306 equipos sueltos (montacargas, cargadores, climatización, louvers, extractores, etc.); 420 equipos en total en CDN 2. El gancho del andén 215 llegó dañado y tiene su acción «valorar».
+
 ## 8. Planes de suscripción (borrador)
 
 | Plan | Incluye |
@@ -731,3 +741,6 @@ automáticas, cumplimiento contra plan).
 | 2026-12-21 | **Planeador carga y asigna el plan**: puede cargar el Excel del plan (simular, validar y cargar) y asignar los servicios del programa a técnicos; editar planes y asignaciones, sin borrar. Sus escrituras en equipos, fichas de planta y fechas del programa solo valen dentro de una carga masiva (`private.en_carga_masiva()`); fuera de ella no crea ni edita equipos. Migración `20261221000004` aplicada. Sin probar con un usuario planeador real (no hay cuentas de prueba) |
 | 2026-12-24 | **Hojas de ruta, primera fase**: catálogo por tipo de equipo y periodo con las 23 hojas de CDN2, pantalla «Hojas de ruta», impresión de prueba con los datos del equipo y folio consecutivo por empresa. Migración `20261224000001` aplicada. Falta imprimir la semana, ligar folio y servicio, y la confirmación de planeación. Detalle en §6, «Hojas de ruta y confirmación de planeación» |
 | 2026-12-21 | **Validación de planeación en Cerradas**: planeación (y el administrador) valida las órdenes cerradas; queda quién y cuándo en `validaciones_orden` (tabla aparte, sin tocar la orden cerrada ni su vista). Columna Planeación y filtro Todas / Por validar / Validadas. Solo cerradas, no canceladas. El administrador puede quitar una validación. Migración `20261221000005` aplicada; sin probar con un planeador real |
+| 2026-12-23 | Andén = un equipo con QR y subequipos (cortina metálica, cortina de aire, gancho, rampa) con estado instalado/dañado/no lo tiene; las órdenes señalan el componente; lo dañado o faltante abre una acción por hacer que ven solo planeación, supervisión, coordinación y admin; louvers y demás equipos siguen sueltos | 
+| 2026-12-24 | Etiquetas de refacciones: la ventana de cada etiqueta deja **registrar el conteo físico** («¿Cuántas contaste?» → «Ajustar inventario») como un ajuste de inventario con nota «Conteo físico al etiquetar», sin abrir otra pestaña; las copias quedan en lo contado. Se quitó Zebra Browser Print de la interfaz (y `ZebraImprimir`, `lib/zebra.ts`, `lib/zpl.ts`); el ajuste de izquierda/arriba y la impresión por navegador siguen igual |
+| 2026-12-24 | Migración de andenes aplicada y carga de CDN 2: 77 andenes con 308 subequipos y 306 equipos sueltos (420 en CDN 2) |
