@@ -328,7 +328,7 @@ frecuencias que no cuadran).
 - Dónde: Planes → "Semana" (lista por día, selección múltiple, barra de acciones) y franja en el Resumen de Críticos
   e Infraestructura.
 
-### Hojas de ruta y confirmación de planeación (por construir; definido el 2026-12-17)
+### Hojas de ruta y confirmación de planeación (primera fase construida el 2026-12-24; definido el 2026-12-17)
 
 **Idea.** Cada servicio preventivo lleva una hoja de ruta en papel (la rutina de lo que se le hace al equipo en ese
 periodo). La evidencia es física y firmada; el registro y el indicador son digitales.
@@ -346,6 +346,19 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
 - **Rol de planeación:** se encarga de todo lo preventivo: imprimir, revisar y validar los servicios, actualizar el
   plan y **comprar los insumos y servicios del plan del año** (parte con proveedor externo). Los correctivos los
   lleva el supervisor de mantenimiento (y su carga en SAP).
+- **Primera fase (2026-12-24): catálogo e impresión de prueba.** La hoja se guarda como **datos** (sistemas, actividades,
+  materiales, EPP y el dibujo del equipo en `public/hojas-ruta/`), no como PDF, y se dibuja al imprimir con los datos del
+  equipo: nombre, N° SAP (si no tiene, su clave interna del plan), N° de serie, periodo del mes, vence, semana ISO y
+  un folio `HRMP-000123` consecutivo por empresa. Tablas `hojas_ruta` (una por **tipo de equipo y periodo**: 2M, 3M, 6M
+  o 12M; la misma sirve a todos los equipos del tipo y se une al equipo por su categoría y, si hace falta separar, un
+  patrón sobre el nombre: «HS» / «HP» en montacargas), `folios_hoja_ruta` y `hojas_ruta_impresas` (qué hoja, equipo y
+  fecha tuvo cada folio, y la versión de la hoja). La hoja del periodo mayor ya incluye las tareas de los menores: de
+  cada visita se imprime una sola. Pantallas: «Hojas de ruta» (desde Planes) con las hojas por tipo, aviso de equipos sin
+  hoja, y para administrador y planeador «Cargar hojas de CDN2» (solo las que faltan, vienen en `lib/hojasRutaInicial.json`,
+  23 hojas de 15 tipos) o «Reemplazar con el archivo» (JSON del mismo formato: cada tipo y periodo sustituye al anterior y
+  sube su versión). Imprimir: se elige hoja, equipo y fecha; «Imprimir hoja» reserva folio y «de prueba» no gasta folio.
+  Falta: imprimir la semana completa desde Preventivos, ligar el folio al servicio del programa, la confirmación de
+  planeación y un editor de actividades en la app (hoy se reemplaza con archivo). Migración `20261224000001` aplicada.
 - **Pendientón (recordar al usuario):** compras de insumos y servicios con proveedor para el plan preventivo del
   año: qué incluye cada servicio, qué lleva proveedor, presupuesto y seguimiento. Todavía sin diseñar.
 - **Por ahora no:** evidencia en el celular (fotos); el usuario está viendo esa parte.
@@ -716,4 +729,5 @@ automáticas, cumplimiento contra plan).
 | 2026-12-21 | **Avisos nativos en el celular** (notificaciones push de la app instalada, sin tienda): pantalla **Avisos** en el menú de la cuenta para activarlos en cada dispositivo (permiso del teléfono, aviso de prueba y desactivar) y elegir cuáles recibir. Primeros avisos: **orden asignada a ti**, **orden cerrada** (a quien reportó y a supervisores) y **material bajo su mínimo** (admin y almacenista, solo al cruzarlo). La base decide los destinatarios (`destinatarios_push`) y deja fuera a quien causó el aviso; el servidor manda con claves VAPID (`VAPID_PRIVATE_KEY` solo en el servidor; `NEXT_PUBLIC_VAPID_PUBLIC_KEY` pública), con la librería `web-push` (npm). iPhone solo con la app instalada en la pantalla de inicio (iOS 16.4+). Migración `20261221000001` escrita y probada con rollback. Pendiente: «Preventivos de hoy» cada mañana (necesita un trabajo programado y la llave de servicio) y avisos de equipo detenido por muchas horas |
 | 2026-12-21 | **Rol Planeador**: da seguimiento al plan preventivo y a su cierre y lleva las etapas de compra de insumos y servicios (puede avanzar la compra de cualquier orden abierta de sus plantas; la compra ligada al plan sigue sin diseñar). Ve el almacén solo en consulta; no asigna, no cierra órdenes, no mueve refacciones ni da de alta usuarios (solo el administrador lo otorga). Ve las plantas que se le asignen o todas si se le marca. Migraciones `20261221000002` y `20261221000003` aplicadas. El plan preventivo aún está vacío en producción |
 | 2026-12-21 | **Planeador carga y asigna el plan**: puede cargar el Excel del plan (simular, validar y cargar) y asignar los servicios del programa a técnicos; editar planes y asignaciones, sin borrar. Sus escrituras en equipos, fichas de planta y fechas del programa solo valen dentro de una carga masiva (`private.en_carga_masiva()`); fuera de ella no crea ni edita equipos. Migración `20261221000004` aplicada. Sin probar con un usuario planeador real (no hay cuentas de prueba) |
+| 2026-12-24 | **Hojas de ruta, primera fase**: catálogo por tipo de equipo y periodo con las 23 hojas de CDN2, pantalla «Hojas de ruta», impresión de prueba con los datos del equipo y folio consecutivo por empresa. Migración `20261224000001` aplicada. Falta imprimir la semana, ligar folio y servicio, y la confirmación de planeación. Detalle en §6, «Hojas de ruta y confirmación de planeación» |
 | 2026-12-21 | **Validación de planeación en Cerradas**: planeación (y el administrador) valida las órdenes cerradas; queda quién y cuándo en `validaciones_orden` (tabla aparte, sin tocar la orden cerrada ni su vista). Columna Planeación y filtro Todas / Por validar / Validadas. Solo cerradas, no canceladas. El administrador puede quitar una validación. Migración `20261221000005` aplicada; sin probar con un planeador real |

@@ -306,3 +306,18 @@ select.campo option { color: var(--color-tinta); }
   html[data-etiquetas-chica] .etiqueta-qr p { margin: 0 0 0.1em; }
   html[data-etiquetas-chica] .etiqueta-qr .etq-texto { -webkit-line-clamp: 2; }
 }
+
+/* Hoja de ruta: en pantalla y en papel siempre sobre blanco con letra negra, también en modo oscuro. Al imprimir solo
+   sale la hoja (la barra y los filtros se ocultan) y cada sistema evita cortarse entre páginas. */
+.hoja-ruta {
+  --color-panel: #ffffff; --color-panel-2: #f1f1f3; --color-borde: #c9c9ce; --color-tinta: #111111; --color-suave: #555559;
+  --color-sobre-tinta: #ffffff; background: white; color: black;
+}
+@media print {
+  @page { size: letter; margin: 12mm; }
+  html:has(.hoja-ruta), body:has(.hoja-ruta) { background: white; }
+  body:has(.hoja-ruta) * { visibility: hidden; }
+  body:has(.hoja-ruta) .hoja-ruta, body:has(.hoja-ruta) .hoja-ruta * { visibility: visible; }
+  body:has(.hoja-ruta) .hoja-ruta { position: absolute; left: 0; top: 0; width: 100%; max-width: none; padding: 0; box-shadow: none; }
+  body:has(.hoja-ruta) .hoja-ruta { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

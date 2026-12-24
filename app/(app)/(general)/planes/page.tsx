@@ -110,6 +110,7 @@ export default async function Planes({
   return (
     <>
       <Encabezado titulo="Planes de mantenimiento" sub={"Preventivos e inspecciones, por planta."}>
+        <Link href="/hojas-ruta" className="btn-sec">Hojas de ruta</Link>
         <SelectorAlmacen valor={almacen} vista={vista} opciones={opcionesAlmacen} />
         {segmentado(vista)}
       </Encabezado>
