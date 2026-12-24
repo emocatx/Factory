@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { obtenerSesion } from "@/lib/sesion";
+import { ROLES_ALMACEN } from "@/lib/catalogos";
 import { todasLasPaginas } from "@/lib/datos";
 import { contextoAlmacen, type ParamsAlmacen } from "@/lib/almacenPagina";
 import { esUuid } from "@/lib/filtros";
@@ -8,7 +10,6 @@ import { Aviso, Vacio } from "@/components/ui";
 import { EncabezadoAlmacen } from "@/components/almacen/EncabezadoAlmacen";
 import { Qr } from "@/components/Qr";
 import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
-import type { DatosEtiqueta } from "@/lib/zpl";
 import { EtiquetaClic } from "@/components/EtiquetaClic";
 
 export const metadata = { title: "Etiquetas QR de refacciones" };
@@ -16,7 +17,7 @@ export const metadata = { title: "Etiquetas QR de refacciones" };
 /** Etiquetas por hoja (16 por página impresa): más pesa demasiado en datos móviles; se avanza por hojas. */
 const POR_HOJA = 48;
 
-type Fila = { id_almacen: string; nombre_almacen: string; id_material: string; clave: string; descripcion: string; unidad: string; ubicacion: string | null; existencia: number | null };
+type Fila = { id_bodega: string; id_almacen: string; nombre_almacen: string; id_material: string; clave: string; descripcion: string; unidad: string; ubicacion: string | null; existencia: number | null };
 
 /**
  * Hoja de etiquetas de refacciones: QR, número de refacción, descripción, unidad, ubicación y planta. Por planta (con la
@@ -27,13 +28,14 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
   const material = esUuid(f.material) ? f.material : "";
   const pagina = Math.max(1, Math.min(1000, Number.parseInt((await searchParams).pagina ?? "1", 10) || 1));
   const visibles = plantas.map((p) => p.id);
+  const puedeAjustar = ROLES_ALMACEN.includes((await obtenerSesion()).perfil.rol);
 
   let filas: Fila[] = [];
   let total = 0;
   if ((material || almacen) && visibles.length > 0) {
     const supabase = await createClient();
     let consulta = supabase.from("v_existencias")
-      .select("id_almacen, nombre_almacen, id_material, clave, descripcion, unidad, ubicacion, existencia", { count: "exact" })
+      .select("id_bodega, id_almacen, nombre_almacen, id_material, clave, descripcion, unidad, ubicacion, existencia", { count: "exact" })
       .eq("material_activo", true).in("id_almacen", almacen ? [almacen] : visibles);
     if (material) consulta = consulta.eq("id_material", material);
     // La búsqueda va como texto literal: se quitan los comodines y las comas que romperían el filtro.
@@ -64,7 +66,7 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
             <div className="flex flex-wrap items-center gap-2">
               {pagina > 1 && <Link href={otra(pagina - 1)} className="btn-sec min-h-11">Hoja anterior</Link>}
               {pagina < paginas && <Link href={otra(pagina + 1)} className="btn-sec min-h-11">Hoja siguiente</Link>}
-              <ImprimirEtiquetas cuantas={filas.length} porOmision="76x25" etiquetas={filas.map(datosEtiqueta)} />
+              <ImprimirEtiquetas cuantas={filas.length} porOmision="76x25" />
             </div>
           </div>
         )}
@@ -99,8 +101,8 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filas.map((e) => (
             // En pantalla, tocar una etiqueta abre la ventana para imprimir solo esa (copias y formato).
-            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`} porOmision="76x25" datos={datosEtiqueta(e)}
-              existencia={{ cantidad: Number(e.existencia ?? 0), unidad: e.unidad }}>
+            <EtiquetaClic key={`${e.id_almacen}-${e.id_material}`} titulo={`Etiqueta ${e.clave}`} href={`/almacen/m/${e.id_material}`} porOmision="76x25"
+              existencia={{ cantidad: Number(e.existencia ?? 0), unidad: e.unidad, idBodega: e.id_bodega, idMaterial: e.id_material, puedeAjustar }}>
               <Qr texto={urlMaterial(e.id_material)} titulo={`QR de ${e.clave}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo font-mono text-[17px] font-semibold leading-tight tracking-wide">{e.clave}</p>
@@ -116,17 +118,6 @@ export default async function EtiquetasRefacciones({ searchParams }: { searchPar
     </>
   );
 }
-
-/** Lo que lleva la etiqueta, para imprimirla directo en la Zebra. */
-const datosEtiqueta = (e: Fila): DatosEtiqueta => ({
-  url: urlMaterial(e.id_material), titulo: e.clave,
-  lineas: [
-    { texto: e.descripcion, max: 2 },
-    { texto: `Unidad ${e.unidad}` },
-    { texto: `Ubicación ${e.ubicacion || "—"}`, tam: "fuerte" },
-    { texto: e.nombre_almacen, tam: "chico" },
-  ],
-});
 
 /** Cuántas etiquetas (materiales activos) tiene cada planta visible; solo las que tienen alguna, de más a menos. */
 async function plantasConMaterial(visibles: string[]) {

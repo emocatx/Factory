@@ -57,6 +57,27 @@ function limpiarMaterial(f: Record<string, unknown>): FilaMaterial | string {
   };
 }
 
+/**
+ * Deja la existencia de una refacción en lo que se contó: calcula la diferencia contra lo que hay en el momento de
+ * guardar y la registra como un ajuste con nota (queda en el kardex). Es el conteo físico que se hace al etiquetar.
+ */
+export async function ajustarAConteo(entrada: { id_bodega: string; id_material: string; conteo: string; nota?: string }): Promise<ResultadoRefacciones> {
+  await exigirRol(ROLES_ALMACEN);
+  if (!esUuid(entrada.id_bodega) || !esUuid(entrada.id_material)) return { ok: false, mensaje: "No se encontró la refacción en esa planta." };
+  const conteo = leerNumero(entrada.conteo);
+  if (conteo === null || !Number.isFinite(conteo) || conteo < 0 || conteo > LIMITES.cantidad) return { ok: false, mensaje: "Captura cuántas piezas contaste (cero o más)." };
+  const { data } = await (await createClient()).from("v_existencias").select("existencia")
+    .eq("id_bodega", entrada.id_bodega).eq("id_material", entrada.id_material).maybeSingle();
+  if (!data) return { ok: false, mensaje: "No se encontró la refacción en esa planta." };
+  const actual = Number((data as { existencia: unknown }).existencia ?? 0);
+  const diferencia = Math.round((conteo - actual) * 1000) / 1000;
+  if (diferencia === 0) return { ok: true, mensaje: "El conteo coincide con la existencia; no hay nada que ajustar.", existencia: actual };
+  return registrarMovimiento({
+    id_bodega: entrada.id_bodega, id_material: entrada.id_material, tipo: "ajuste", cantidad: String(diferencia),
+    nota: texto(entrada.nota, LIMITES.nota) || "Conteo físico al etiquetar",
+  });
+}
+
 /** Registra una entrada, salida, ajuste o devolución en la bodega de una planta (la función valida rol, empresa y planta). */
 export async function registrarMovimiento(entrada: {
   id_bodega: string; id_material: string; tipo: string; cantidad: string;

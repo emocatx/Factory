@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Desplegable } from "@/components/Desplegable";
-import { PanelZebra, useZebra, zplEtiquetas, type DatosEtiqueta } from "@/components/ZebraImprimir";
 
 /**
  * Formato de impresión de las etiquetas QR (refacciones y equipos).
@@ -111,15 +110,8 @@ export function SelectorFormato({ estado, cambiar, faltaMedida }: { estado: Esta
 
 export const AVISO_MEDIDA = `Escribe ancho y alto entre ${MIN} y ${MAX} mm`;
 
-export function ImprimirEtiquetas({ cuantas, porOmision, etiquetas }: {
-  cuantas: number; porOmision?: string;
-  /** Datos de cada etiqueta de la hoja: con ellos se puede imprimir directo en una Zebra (Zebra Browser Print). */
-  etiquetas?: DatosEtiqueta[];
-}) {
+export function ImprimirEtiquetas({ cuantas, porOmision }: { cuantas: number; porOmision?: string }) {
   const { estado, cambiar, medida, faltaMedida } = useFormatoEtiquetas(porOmision);
-  const zebra = useZebra();
-  const conZebra = !!etiquetas?.length;
-  const zebraLista = conZebra && !!medida && !!zebra.impresora;
 
   // Con formato térmico, el tamaño de la página y de la etiqueta lo pone esta pantalla (ver globals.css).
   useEffect(() => {
@@ -149,20 +141,10 @@ export function ImprimirEtiquetas({ cuantas, porOmision, etiquetas }: {
   return (
     <>
       <SelectorFormato estado={estado} cambiar={cambiar} faltaMedida={faltaMedida} />
-      {conZebra && <PanelZebra zebra={zebra} />}
-      {conZebra && (
-        <button type="button" disabled={!zebraLista || zebra.enviando}
-          onClick={() => medida && zebra.enviar(zplEtiquetas(etiquetas!, { ...medida, dpi: zebra.dpi }))}
-          className={`${zebraLista ? "btn-primario" : "btn-sec"} min-h-11`}
-          title={!medida ? "Elige un formato térmico" : !zebra.impresora ? "Falta elegir la impresora" : undefined}>
-          {zebra.enviando ? "Enviando…" : `Imprimir ${cuantas} en Zebra`}
-        </button>
-      )}
-      <button type="button" onClick={() => window.print()} disabled={faltaMedida} className={`${zebraLista ? "btn-sec" : "btn-primario"} min-h-11`}
+      <button type="button" onClick={() => window.print()} disabled={faltaMedida} className="btn-primario min-h-11"
         title={faltaMedida ? AVISO_MEDIDA : undefined}>
         {medida ? `Imprimir ${cuantas} ${cuantas === 1 ? "etiqueta" : "etiquetas"} (navegador)` : "Imprimir etiquetas"}
       </button>
-      {zebra.resultado && <span role="status" className={`w-full text-[13px] ${zebra.resultado.ok ? "text-ok-texto" : "text-paro-texto"}`}>{zebra.resultado.mensaje}</span>}
     </>
   );
 }

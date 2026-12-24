@@ -5,17 +5,16 @@ import { EtiquetaClic } from "@/components/EtiquetaClic";
 import { ImprimirEtiquetas } from "@/components/ImprimirEtiquetas";
 import { Qr } from "@/components/Qr";
 import { Vacio } from "@/components/ui";
-import type { DatosEtiqueta } from "@/lib/zpl";
 
 export type EtiquetaEquipo = {
-  id: string; nombre: string; planta: string; sap: string | null; serie: string | null; codigo: string; datos: DatosEtiqueta;
+  id: string; nombre: string; planta: string; sap: string | null; serie: string | null; codigo: string; url: string;
 };
 
 const normal = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /**
  * Etiquetas QR de una planta o de un equipo, con buscador que filtra al escribir. Lo que se imprime es lo que se ve:
- * al buscar "LI 197" la hoja (o la Zebra) lleva solo esa etiqueta.
+ * al buscar "LI 197" la hoja lleva solo esa etiqueta.
  */
 export function ListaEtiquetas({ etiquetas }: { etiquetas: EtiquetaEquipo[] }) {
   const [q, setQ] = useState("");
@@ -42,7 +41,7 @@ export function ListaEtiquetas({ etiquetas }: { etiquetas: EtiquetaEquipo[] }) {
         </p>
         {visibles.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <ImprimirEtiquetas cuantas={visibles.length} etiquetas={visibles.map((e) => e.datos)} />
+            <ImprimirEtiquetas cuantas={visibles.length} />
           </div>
         )}
       </div>
@@ -57,12 +56,12 @@ export function ListaEtiquetas({ etiquetas }: { etiquetas: EtiquetaEquipo[] }) {
       ) : (
         <div className="hoja-etiquetas grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visibles.map((e) => (
-            <EtiquetaClic key={e.id} titulo={`Etiqueta ${e.nombre}`} datos={e.datos} descargas={[
+            <EtiquetaClic key={e.id} titulo={`Etiqueta ${e.nombre}`} descargas={[
               { href: `/e/${e.codigo}/qr?formato=png&fondo=transparente`, texto: "PNG sin fondo" },
               { href: `/e/${e.codigo}/qr?formato=png`, texto: "PNG fondo blanco" },
               { href: `/e/${e.codigo}/qr?fondo=transparente`, texto: "SVG sin fondo" },
             ]}>
-              <Qr texto={e.datos.url} titulo={`QR de ${e.nombre}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
+              <Qr texto={e.url} titulo={`QR de ${e.nombre}`} className="h-28 w-28 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="etq-titulo text-[15px] font-semibold leading-tight">{e.nombre}</p>
                 <p className="etq-chico mt-1 text-[13px] text-suave">{e.planta}</p>
