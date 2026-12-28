@@ -6,17 +6,17 @@ import { OPCIONES_PARTE, type ParteDelPlan } from "@/lib/inmueble";
 import { FormFiltros } from "@/components/FormFiltros";
 import { marcarHecho } from "./acciones";
 
-/** Almacén de la pantalla Planes; se aplica al elegir (sin recargar), conservando la vista. */
-/** Planta y parte del plan (completo, equipos o inmueble). */
-export function SelectorAlmacen({ valor, parte, vista, opciones }: {
+/** Planta y parte del plan (completo, equipos o inmueble): se aplica al elegir, sin recargar, y conserva lo de `fijos`. */
+export function SelectorAlmacen({ valor, parte, fijos, opciones }: {
   valor: string;
   parte: ParteDelPlan;
-  vista: string;
+  /** Otros parámetros de la dirección que no se pierden al filtrar (vista, año, situación…). */
+  fijos: Record<string, string>;
   opciones: { valor: string; etiqueta: string }[];
 }) {
   return (
     <FormFiltros className="relative z-30 flex flex-wrap items-center gap-2">
-      {vista !== "planes" && <input type="hidden" name="vista" value={vista} />}
+      {Object.entries(fijos).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
       <Desplegable key={valor} id="planes-almacen" name="almacen" etiqueta="Planta" compacto autoEnviar defaultValue={valor} opciones={opciones} />
       <Desplegable key={`p${parte}`} id="planes-parte" name="parte" etiqueta="Plan" compacto autoEnviar defaultValue={parte} opciones={OPCIONES_PARTE} />
       <button className="sr-only">Aplicar</button>

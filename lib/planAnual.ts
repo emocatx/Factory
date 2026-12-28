@@ -102,6 +102,8 @@ export type Activo = {
   horas: number | null;
   /** Fechas programadas ("04 FEB 26 4M", "06 MAY 26 3M-6M"), en orden; sin frecuencia si la fecha no la dice. */
   programadas: { fecha: string; frecuencias: Frecuencia[] }[];
+  /** El servicio lo hace un proveedor (célula E o columna «Ejecuta»); sin dato si el archivo no lo dice. */
+  externo?: boolean;
 };
 
 export type FichaArchivo = { almacen: string; activos: number; andenes: number; pasillos: number; zonas: Categoria[]; techo: { louvers: number; extractores: number; inyectores: number } };
@@ -127,6 +129,13 @@ export type Lectura = {
 };
 
 type Celda = string | number | boolean | Date | null | undefined;
+
+/** Quién hace el servicio según la célula (E = externo) o la columna «Ejecuta»: true = proveedor, false = propio. */
+export function quienEjecuta(v: unknown): boolean | undefined {
+  const t = normalizar(v);
+  if (/^(e|extern[oa]|proveedor|contratista)$/.test(t)) return true;
+  return /^([a-d]|propi[oa]|intern[oa]|cab)$/.test(t) ? false : undefined;
+}
 
 /** Encuentra los encabezados del formato (pueden moverse unas columnas o filas entre versiones). */
 function columnas(tabla: Celda[][]) {
@@ -176,7 +185,10 @@ function columnas(tabla: Celda[][]) {
   // calendario: las columnas a la derecha de "NÚMERO DE SEMANA"
   let semanas = -1, fSem = -1;
   for (let r = 0; r <= fEnc && semanas < 0; r++) { semanas = tabla[r].findIndex((c) => /^numero de semana/.test(normalizar(c))); if (semanas >= 0) fSem = r; }
-  return { fEnc, den, num, alm, almFijo, semanas, fSem, plan: frec(gPlan, gLanz), lanz: frec(gLanz, gTiempo), tiempo: frec(gTiempo, gTiempo + 6) };
+  // célula: A, B y C son parejas propias; E es externo (lo hace un proveedor)
+  let cel = -1;
+  for (let r = 0; r <= fEnc && cel < 0; r++) cel = tabla[r].findIndex((c) => normalizar(c) === "celula");
+  return { fEnc, den, num, alm, almFijo, cel, izquierda, semanas, fSem, plan: frec(gPlan, gLanz), lanz: frec(gLanz, gTiempo), tiempo: frec(gTiempo, gTiempo + 6) };
 }
 
 /** "AÑO: 2026" en las filas de arriba del encabezado (el valor va unas columnas a la derecha). */
@@ -310,10 +322,11 @@ export function leerPlanAnual(tabla: Celda[][], hoja = ""): Lectura | null {
       frecuencias = porLanz.length ? porLanz : porFechas;
       if (frecuencias.length) inferidas.push({ fila: i + 1, almacen, denominacion, detalle: `${frecuencias.join(", ")} (${porLanz.length ? "de sus lanzamientos" : "de sus fechas"})` });
     }
+    const externo = quienEjecuta(c.cel >= 0 ? r[c.cel] : "") ?? (r.slice(0, c.izquierda).some((x) => normalizar(x) === "proveedor") || undefined);
     leidos.push({
       a: {
         fila: i + 1, almacen, sap, sinSap: !/^\d{4,}$/.test(sap), denominacion, categoria: categoriaDe(denominacion),
-        frecuencias, planes, lanzamientos: suma(c.lanz), horas: suma(c.tiempo), programadas: [],
+        frecuencias, planes, lanzamientos: suma(c.lanz), horas: suma(c.tiempo), programadas: [], ...(externo === undefined ? {} : { externo }),
       },
       fechas,
     });
@@ -585,7 +598,7 @@ export const OMITIR = "__omitir";
 
 export type Carga = {
   archivo: string;
-  activos: { i: number; alm: string; sap: string | null; cons: number | null; clave: string | null; nombre: string; cat: Categoria }[];
+  activos: { i: number; alm: string; sap: string | null; cons: number | null; clave: string | null; nombre: string; cat: Categoria; ext?: boolean }[];
   planes: { n: string; d: number; t: string }[];
   asignaciones: { i: number; n: string; f: string | null }[];
   /** Fechas programadas del calendario: i = activo, n = plan, f = fecha (AAAA-MM-DD). Van a programa_mantenimiento. */
@@ -630,7 +643,7 @@ export function armarCarga(
       const propia = clave ?? (cons !== null ? `SRV-${cons}` : null);
       if (propia && !vistos.has(propia)) { sap = propia; vistos.add(propia); }
     }
-    activos.push({ i, alm, sap, cons, clave, nombre: a.denominacion, cat: a.categoria });
+    activos.push({ i, alm, sap, cons, clave, nombre: a.denominacion, cat: a.categoria, ...(a.externo === undefined ? {} : { ext: a.externo }) });
     for (const s of serviciosDe(a)) {
       asignaciones.push({ i, n: s.nombre, f: s.extra ? s.ultimo ?? null : inicioDePlan(a, s.f, hoy) });
       // un servicio extra usa sus propias fechas; si no trae, las del calendario de esa frecuencia

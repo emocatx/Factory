@@ -3,7 +3,7 @@
 // se unen a estos campos una vez y el mapeo queda guardado para la empresa (tenants.mapeos_importacion).
 import { leerFecha } from "./historial";
 import {
-  armarLectura, CATEGORIAS, categoriaDe, planDe, DIAS_FRECUENCIA, fechaProgramada, FRECUENCIAS, NOMBRE_FRECUENCIA, nombrePlan, normalizar, restarDias,
+  armarLectura, CATEGORIAS, categoriaDe, planDe, DIAS_FRECUENCIA, fechaProgramada, FRECUENCIAS, NOMBRE_FRECUENCIA, nombrePlan, normalizar, quienEjecuta, restarDias,
   type Activo, type Categoria, type Frecuencia, type Lectura, type Problema,
 } from "./planAnual";
 import { libroXlsx } from "./xlsx";
@@ -21,6 +21,7 @@ export const CAMPOS = [
   { clave: "servicio", etiqueta: "Servicio", alias: ["servicio", "nombre del plan", "plan", "nombre plan"], ayuda: "Nombre del plan. Si va vacío: «Categoría · frecuencia» (p. ej. «Montacargas · bimestral»)." },
   { clave: "planSap", etiqueta: "Plan SAP", alias: ["plan sap", "codigo de plan", "codigo plan", "plan de mantenimiento"], ayuda: "Código del plan en SAP, como referencia." },
   { clave: "tareas", etiqueta: "Tareas", alias: ["tareas", "actividades", "checklist"], ayuda: "Tareas del plan separadas por punto y coma." },
+  { clave: "ejecuta", etiqueta: "Ejecuta", alias: ["ejecuta", "celula", "quien lo hace", "realiza"], ayuda: "«Proveedor» si lo hace un externo; «Propio» si lo hace tu personal (también la célula: E es externo). Si va vacía, no cambia lo que ya estaba." },
 ] as const;
 export type Campo = (typeof CAMPOS)[number]["clave"];
 /** Campo → índice de la columna del archivo. */
@@ -115,6 +116,7 @@ export function leerPlantilla(tabla: string[][], filaEnc: number, m: Mapeo, hoja
       };
       activos.set(k, a);
     }
+    a.externo ??= quienEjecuta(v(r, "ejecuta"));
     const textoFrec = v(r, "frecuencia");
     const fs = frecuenciasDe(textoFrec);
     if (textoFrec && !fs.length) desconocidas.set(textoFrec, (desconocidas.get(textoFrec) ?? 0) + 1);

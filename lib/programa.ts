@@ -66,6 +66,34 @@ export type ResumenPrograma = {
   mes: { total: number; completados: number };
 };
 
+/**
+ * En qué va cada servicio (columna situacion de v_programa): una sola por servicio, así las partes suman el total.
+ * "detalle" = reprogramado o no realizado; atrasado = sin empezar y de una semana anterior.
+ */
+export const SITUACIONES = ["hecho", "en_ejecucion", "atrasado", "pendiente", "detalle"] as const;
+export type Situacion = (typeof SITUACIONES)[number];
+export const esSituacion = (v: string | undefined): v is Situacion => (SITUACIONES as readonly string[]).includes(v ?? "");
+export const ETIQUETA_SITUACION: Record<Situacion, string> = {
+  hecho: "Hechos", en_ejecucion: "En ejecución", atrasado: "Atrasados", pendiente: "Pendientes", detalle: "Con detalle",
+};
+/** Un renglón de resumen_planes: conteos por año, parte del plan, quién lo hace y situación. */
+export type FilaResumenPlanes = {
+  anio: number; inmueble: boolean; proveedor: boolean; situacion: Situacion;
+  total: number; a_la_fecha: number; semana: number;
+};
+export type AvancePlan = Record<Situacion, number> & {
+  total: number; aLaFecha: number; hechosALaFecha: number; semana: number; semanaHechos: number;
+};
+/** Suma los renglones de un grupo (un año, una parte del plan, lo de proveedor…). */
+export function avanceDe(filas: FilaResumenPlanes[]): AvancePlan {
+  const a: AvancePlan = { hecho: 0, en_ejecucion: 0, atrasado: 0, pendiente: 0, detalle: 0, total: 0, aLaFecha: 0, hechosALaFecha: 0, semana: 0, semanaHechos: 0 };
+  for (const f of filas) {
+    a[f.situacion] += f.total; a.total += f.total; a.aLaFecha += f.a_la_fecha; a.semana += f.semana;
+    if (f.situacion === "hecho") { a.hechosALaFecha += f.a_la_fecha; a.semanaHechos += f.semana; }
+  }
+  return a;
+}
+
 /** Porcentaje con un decimal; null si no hay base. */
 export const porcentaje = (parte: number, base: number) => (base > 0 ? Math.round((parte / base) * 1000) / 10 : null);
 export const cumplimiento = (m: Pick<MetricasPrograma, "completados" | "programados">) => porcentaje(m.completados, m.programados);

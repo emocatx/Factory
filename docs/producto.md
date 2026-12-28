@@ -325,7 +325,7 @@ frecuencias que no cuadran).
   y equipo del mismo pilar); la carga del programa anual sigue igual.
 - Bitácora: cada cambio de estatus, fecha o responsable y cada borrado queda en la bitácora con quién lo hizo y el
   antes y después (estatus, fechas, responsable y motivo). La carga del programa deja un solo registro, como antes.
-- Dónde: Planes → "Semana" (lista por día, selección múltiple, barra de acciones) y franja en el Resumen de Críticos
+- Dónde: Planes → "Resumen" (avance del año y listas por situación), "Semana" (lista por día, selección múltiple, barra de acciones) y franja en el Resumen de Críticos
   e Infraestructura.
 
 ### Hojas de ruta y confirmación de planeación (primera fase construida el 2026-12-24; definido el 2026-12-17)
@@ -366,7 +366,7 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
 
 ### Importador único (en Planes, solo admin)
 
-Un solo recuadro, **Importar programa de mantenimiento**, en tres pasos con indicador: **Subir archivo → Revisar →
+Una sola ventana, **Subir o actualizar plan** (Planes → Opciones, o el botón «Agregar plan»), en tres pasos con indicador: **Subir archivo → Revisar →
 Confirmar**. Reemplaza al cargador del programa anual y al "Cargar plan desde Excel", que se repetían. Todos los
 caminos llegan a la misma vista previa y a la misma carga (`cargar_programa_anual`).
 
@@ -434,6 +434,22 @@ otro y en cualquier orden; como no comparten categorías, actualizar uno no toca
 - Planes, Calendario y Semana tienen el filtro «Plan» (Completo, Equipos, Inmueble) y hay un Excel de cada parte. En
   Semana filtra la lista; las cifras de cumplimiento siguen siendo del plan completo.
 - Migración `20261228000003`, aplicada el 2026-12-28. Probado en una base local con el plan 2027 de CDN 2: 452 equipos y 255 trabajos.
+
+#### Página de Planes: resumen por año (2026-12-28)
+La página se sentía saturada: formularios, importador, descargas y tablas a la vez. Ahora contesta primero «cómo vamos».
+- **Resumen** (vista principal): plan del año con avance, cumplimiento a la fecha y servicios de la semana; una barra con
+  cinco situaciones que suman el total, y cada una abre su lista con las mismas acciones de Semana.
+  - Hecho · En ejecución · **Atrasado** (sin empezar y de una semana anterior) · **Pendiente** (de esta semana en
+    adelante) · **Con detalle** (reprogramado a futuro o no realizado). La regla vive solo en `v_programa.situacion`.
+  - El año es el del plan original: reprogramar a enero no saca un servicio del plan del año anterior.
+- **Quién lo hace:** nosotros y proveedor, cada uno con cuántos servicios lleva y su cumplimiento. Sale de la célula del
+  CABLOMTO (A, B y C son parejas propias; **E es externo**) o de la columna «Ejecuta» de la plantilla, y se guarda en
+  `equipos.mantto_externo`. Un archivo sin ese dato no cambia lo que ya estaba. Plan 2027 de CDN 2: 106 de 2,328 servicios.
+- **Otros años:** el anterior queda como tarjeta que abre su resumen. Si falta el plan del año sale «Agregar plan»; de
+  octubre en adelante se ofrece el del año siguiente.
+- **Opciones** junta lo que antes estaba regado: subir plan, servicio a mano, asignar equipos, los dos Excel y Hojas de
+  ruta. Las tres primeras abren una ventana. El catálogo queda plegado al final, en «Servicios y frecuencias».
+- Migración `20261228000004` (`resumen_planes`), aplicada el 2026-12-28. Probada en una base local con el plan 2027 de CDN 2.
 
 ### Programa anual CABLOMTO-F01 (traductor)
 
@@ -774,3 +790,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-28 | **Equipos por tipo**: la vista principal de Equipos muestra una tarjeta por tipo (montacargas, louver, andén…) con su total, los que están en Mantto, los que faltan en SAP y la planta; tocar una tarjeta abre la lista de ese tipo, con «← Todos los tipos» para volver. Hay filtro «Tipo» y el tipo viaja en la dirección (`?tipo=`). Buscar pasa directo a la lista. Los louvers 100 a 120 de CDN 2 se renombraron (el nombre se había cortado a «10», «11» y «12») |
 | 2026-12-24 | Técnicos múltiples por orden (varios técnicos con el mismo tiempo), tiempo normal o extra al cerrar y no se cierra una orden sin haberla iniciado; migración `20261221000006` aplicada |
 | 2026-12-28 | **Inmueble no es equipo**: el plan se sube en dos archivos (equipos e inmueble) y los trabajos de inmueble se programan sin contar como equipos; filtro «Plan» y un Excel por parte. Migración `20261228000003` aplicada el 2026-12-28 con el OK del usuario |
+| 2026-12-28 | **Planes, página nueva**: resumen por año con avance, situaciones que se abren, desglose nosotros/proveedor y plan anterior; las acciones pasan al menú Opciones y a ventanas. Detalle en §6. Migración `20261228000004` aplicada el 2026-12-28 con el OK del usuario |

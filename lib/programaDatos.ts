@@ -6,7 +6,7 @@ import { hoyMx } from "./planes";
 import { filtroParte, type ParteDelPlan } from "./inmueble";
 import {
   COLUMNAS_LISTA, ESTATUS_ABIERTOS, rangoSemana, semanaDe,
-  type EstatusPrograma, type FilaLista, type ResumenPrograma,
+  type EstatusPrograma, type FilaLista, type FilaResumenPlanes, type ResumenPrograma, type Situacion,
 } from "./programa";
 import type { Rol } from "./tipos";
 
@@ -89,6 +89,31 @@ export async function resumenPrograma(
   if (error) return { resumen: null, error: falla(error) };
   if (!data) return { resumen: null, error: "consulta" };
   return { resumen: data as ResumenPrograma, error: null };
+}
+
+/** Conteos de los planes por año (resumen_planes), de toda la empresa o de una planta. */
+export async function resumenPlanes(almacen = ""): Promise<{ filas: FilaResumenPlanes[]; error: FallaPrograma | null }> {
+  const { data, error } = await (await createClient()).rpc("resumen_planes", { p_almacen: esUuid(almacen) ? almacen : null });
+  return { filas: error ? [] : ((data ?? []) as FilaResumenPlanes[]), error: falla(error) };
+}
+
+/**
+ * Servicios de un año en una situación (lo que se abre al tocar el resumen): los más viejos primero, por la fecha del
+ * programa. `total` es cuántos hay aunque la lista se corte en `limite`.
+ */
+export async function programaSituacion(
+  f: { anio: number; situacion: Situacion | ""; almacen?: string; parte?: ParteDelPlan; proveedor?: boolean }, limite = 200,
+) {
+  let q = filtrar(
+    (await createClient()).from("v_programa").select(COLUMNAS, { count: "exact" })
+      .gte("fecha_plan", `${f.anio}-01-01`).lte("fecha_plan", `${f.anio}-12-31`),
+    { almacen: f.almacen, parte: f.parte },
+  );
+  if (f.situacion) q = q.eq("situacion", f.situacion);
+  if (f.proveedor !== undefined) q = q.eq("proveedor", f.proveedor);
+  const { data, error, count } = await q.order("fecha_programada").order("nombre_almacen").order("nombre_equipo").order("id").limit(limite);
+  if (error) return { filas: [] as FilaLista[], total: 0, error: falla(error) };
+  return { filas: (data ?? []) as unknown as FilaLista[], total: count ?? 0, error: null };
 }
 
 /** A quién se le puede asignar un servicio: técnicos y supervisores activos de la empresa (RLS). */

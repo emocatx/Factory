@@ -6,13 +6,15 @@ import { esUuid } from "@/lib/filtros";
 import { puedeAsignarPrograma, puedePlanear } from "@/lib/catalogos";
 import { aDia, etiquetaTipo, familia, frecuencia, hoyMx, nTareas, ocurrencias, sumarDias } from "@/lib/planes";
 import { hallazgosDe } from "@/lib/hallazgosDatos";
-import { Encabezado, Seccion, Segmentado, Tarjeta } from "@/components/ui";
-import { ImportarPrograma } from "@/components/importar/ImportarPrograma";
-import { PanelPlanes } from "./PanelPlanes";
+import { esSituacion, ETIQUETA_SITUACION, type Situacion } from "@/lib/programa";
+import { programaSituacion, responsablesPrograma, resumenPlanes } from "@/lib/programaDatos";
+import { Aviso, Encabezado, Segmentado, Vacio } from "@/components/ui";
+import { ListaSemana } from "./ListaSemana";
+import { ResumenAnual, type Quien } from "./ResumenAnual";
+import { MenuOpciones, VentanasPlanes } from "./Ventanas";
 import { BotonHecho, SelectorAlmacen } from "./Controles";
 import { VistaSemana } from "./VistaSemana";
 import { leerParte } from "@/lib/inmueble";
-import { cargarProgramaAnual, recordarImportacion, simularProgramaAnual, validarEquiposPrograma } from "./acciones";
 import type { MapeosGuardados } from "@/lib/plantillaFactory";
 import type { PlanEquipo, PlanMantenimiento } from "@/lib/tipos";
 
@@ -28,34 +30,39 @@ type Entrada = { fecha: string; plan: string; tipo: PlanEquipo["tipo"]; ids: str
 export default async function Planes({
   searchParams,
 }: {
-  searchParams: Promise<{ almacen?: string; vista?: string; mes?: string; nuevo?: string; semana?: string; resp?: string; estatus?: string; parte?: string }>;
+  searchParams: Promise<{ almacen?: string; vista?: string; mes?: string; nuevo?: string; semana?: string; resp?: string; estatus?: string; parte?: string; anio?: string; situacion?: string; quien?: string }>;
 }) {
   const { perfil } = await obtenerSesion();
   const f = await searchParams;
   const almacen = esUuid(f.almacen) ? f.almacen : "";
   const parte = leerParte(f.parte);
   const enlace = { ...(almacen ? { almacen } : {}), ...(parte ? { parte } : {}) };
-  const vista = f.vista === "calendario" || f.vista === "semana" ? f.vista : "planes";
+  const vista = f.vista === "calendario" || f.vista === "semana" ? f.vista : "resumen";
+  const anioPedido = /^20\d{2}$/.test(f.anio ?? "") ? Number(f.anio) : null;
+  const situacion: Situacion | "" = esSituacion(f.situacion) ? f.situacion : "";
+  const quien: Quien = f.quien === "propio" || f.quien === "proveedor" ? f.quien : "";
+  const planear = puedePlanear(perfil.rol);
   const editar = puedeAsignarPrograma(perfil.rol);
-  // Vista, conservando el almacén y la parte del plan elegidos (Planes | Calendario | Semana).
+  // Vista, conservando el almacén y la parte del plan elegidos (Resumen | Semana | Calendario).
   const segmentado = (actual: string) => (
     <Segmentado etiqueta="Vista" actual={actual} scroll={false}
       opciones={[
-        { v: "planes", t: "Planes", href: `?${new URLSearchParams(enlace)}` },
-        { v: "calendario", t: "Calendario", href: `?${new URLSearchParams({ ...enlace, vista: "calendario" })}` },
+        { v: "resumen", t: "Resumen", href: `?${new URLSearchParams(enlace)}` },
         { v: "semana", t: "Semana", href: `?${new URLSearchParams({ ...enlace, vista: "semana" })}` },
+        { v: "calendario", t: "Calendario", href: `?${new URLSearchParams({ ...enlace, vista: "calendario" })}` },
       ]} />
   );
   // Programa semanal: su propia consulta (no necesita los planes ni las asignaciones de abajo).
   if (vista === "semana") return <VistaSemana perfil={perfil} f={{ ...f, almacen }} segmentado={segmentado} />;
   const supabase = await createClient();
 
-  const [{ data: planesData }, { data: todas }, cat, { data: empresa }] = await Promise.all([
+  const [{ data: planesData }, { data: todas }, cat, { data: empresa }, anual] = await Promise.all([
     supabase.from("planes_mantenimiento").select("id_plan, nombre, tipo, cada_dias, tareas, activo").order("nombre"),
     todasLasPaginas<PlanEquipo>((d, h) => supabase.from("v_plan_equipos").select("*").order("proximo").order("id").range(d, h)),
     catalogos(),
     // formatos de Excel que la empresa ya unió a la plantilla Factory (solo los usa el administrador)
     perfil.rol === "admin" ? supabase.from("tenants").select("mapeos_importacion").maybeSingle() : Promise.resolve({ data: null }),
+    vista === "resumen" ? resumenPlanes(almacen) : null,
   ]);
   const planes = (planesData ?? []) as PlanMantenimiento[];
 
@@ -76,20 +83,26 @@ export default async function Planes({
   const hoy = hoyMx();
   const conFecha = asig.filter((a) => a.dias_restantes !== null);
   const vencidos = conFecha.filter((a) => a.dias_restantes! < 0);
-  const proximos = conFecha.filter((a) => a.dias_restantes! >= 0 && a.dias_restantes! <= 7);
-  const inicioMes = hoy.slice(0, 8) + "01";
-  const realizados = asig.filter((a) => a.ultimo_servicio && a.ultimo_servicio >= inicioMes).length;
-  const programados = realizados + vencidos.length;
-  const cumplimiento = programados ? Math.round((100 * realizados) / programados) : null;
   const conPlan = new Set(asig.map((a) => a.id_equipo));
   const sinPlan = equipos.filter((e) => !conPlan.has(e.id_equipo)).length;
-  const desglose = (xs: PlanEquipo[]) =>
-    [...xs.reduce((m, a) => m.set(a.plan, (m.get(a.plan) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])
-      .slice(0, 2).map(([pl, n]) => `${n} ${pl.toLowerCase()}`).join(" · ");
-
   // Lo que el análisis de falla sugiere convertir en preventivo (motor de hallazgos, lib/hallazgos.ts).
   const sugerencias = (await hallazgosDe({ rol: perfil.rol, alcance: nombreAlcance, almacen: almacen || null, de: "planes" }))
     .filter((h) => h.regla === "repetitiva");
+
+  // Año que se ve: el que se pidió, el actual o, si no tiene plan, el más reciente. De octubre en adelante se ofrece subir
+  // el del año siguiente; antes, el del año en curso si falta.
+  const hoyAnio = +hoy.slice(0, 4);
+  const conPrograma = new Set((anual?.filas ?? []).map((x) => x.anio));
+  const anio = anioPedido && conPrograma.has(anioPedido) ? anioPedido : conPrograma.has(hoyAnio) || !conPrograma.size ? hoyAnio : Math.max(...conPrograma);
+  const toca = +hoy.slice(5, 7) >= 10 ? hoyAnio + 1 : hoyAnio;
+  const ofrecer = conPrograma.has(toca) ? null : toca;
+  const enlaceResumen = (x: Record<string, string>) => qs({ ...(anioPedido ? { anio: String(anio) } : {}), situacion, quien, ...x });
+  const [lista, responsables] = situacion && conPrograma.has(anio)
+    ? await Promise.all([
+        programaSituacion({ anio, situacion, almacen, parte, proveedor: quien ? quien === "proveedor" : undefined }),
+        editar ? responsablesPrograma() : [],
+      ])
+    : [null, []];
 
   // Tabla de planes con alcance: los que tienen equipos aquí, más los nuevos sin asignar.
   const filasPlan = planes.map((pl) => {
@@ -113,10 +126,19 @@ export default async function Planes({
   const entradas = [...semana.values()].sort((a, b) => a.fecha.localeCompare(b.fecha) || Number(b.vencido) - Number(a.vencido));
 
   return (
-    <>
-      <Encabezado titulo="Planes de mantenimiento" sub={"Preventivos e inspecciones, por planta."}>
-        <Link href="/hojas-ruta" className="btn-sec">Hojas de ruta</Link>
-        <SelectorAlmacen valor={almacen} parte={parte} vista={vista} opciones={opcionesAlmacen} />
+    <VentanasPlanes key={f.nuevo ?? ""} editar={editar} planear={planear} planes={planes} mapeos={(empresa?.mapeos_importacion ?? {}) as MapeosGuardados}
+      sinSugerencia={`/planes${qs({ anio: f.anio ?? "" })}`}
+      sugerencia={f.nuevo ? { nombre: f.nuevo.slice(0, 80), tipo: "inspeccion", cada: 7 } : undefined}
+      asignar={{
+        almacenes: cat.almacenes, almacenInicial: almacen,
+        // solo quien puede asignar recibe la lista de equipos
+        asignados: editar ? todas.reduce<Record<string, string[]>>((m, a) => ((m[a.id_plan] ??= []).push(a.id_equipo), m), {}) : {},
+        equipos: editar ? cat.equipos.map((e) => ({ id: e.id_equipo, nombre: e.nombre_equipo, sap: e.sap_id, serie: e.serie, id_almacen: e.id_almacen })) : [],
+      }}>
+      <Encabezado titulo="Planes de mantenimiento" sub="Cómo va el plan del año y qué falta.">
+        <MenuOpciones editar={editar} planear={planear} />
+        <SelectorAlmacen valor={almacen} parte={parte} opciones={opcionesAlmacen}
+          fijos={vista === "resumen" ? { anio: f.anio ?? "", situacion, quien } : { vista, mes: f.mes ?? "" }} />
         {segmentado(vista)}
       </Encabezado>
 
@@ -124,27 +146,33 @@ export default async function Planes({
         <Calendario asig={asig} mes={/^\d{4}-\d{2}$/.test(f.mes ?? "") ? f.mes! : hoy.slice(0, 7)} hoy={hoy} qs={qs} alcance={nombreAlcance} />
       ) : (
         <>
-          <div className="entrar entrar-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Tarjeta titulo={`Cumplimiento de ${MESES[+hoy.slice(5, 7) - 1]}`}>
-              <p className="cifra">{cumplimiento === null ? "—" : `${cumplimiento}%`}</p>
-              <div className="mt-4 h-1.5 rounded-full bg-papel" role="presentation"><div className="h-full rounded-full bg-azul" style={{ width: `${cumplimiento ?? 0}%` }} /></div>
-              <p className="mt-2 text-[13px] text-suave">{programados ? `${realizados} de ${programados} programados realizados` : "Sin servicios programados este mes"}</p>
-            </Tarjeta>
-            <Tarjeta titulo="Vencidos">
-              <p className={`cifra ${vencidos.length ? "text-paro-texto" : ""}`}>{vencidos.length}</p>
-              <p className={`mt-3 text-[13px] ${vencidos.length ? "text-paro-texto" : "text-suave"}`}>
-                {vencidos.length ? `${vencidos.filter((a) => a.dias_restantes! < -7).length} con más de 7 días de atraso` : "Todo al día"}
-              </p>
-            </Tarjeta>
-            <Tarjeta titulo="Próximos 7 días">
-              <p className="cifra">{proximos.length}</p>
-              <p className="mt-3 text-[13px] text-suave">{proximos.length ? desglose(proximos) : "Nada programado"}</p>
-            </Tarjeta>
-            <Tarjeta titulo="Equipos sin plan">
-              <p className={`cifra ${sinPlan ? "text-alerta-texto" : ""}`}>{sinPlan}</p>
-              <p className="mt-3 text-[13px] text-suave">{sinPlan ? `De ${equipos.length} equipos${editar ? ": asígnales un plan abajo" : ""}` : "Todos tienen plan"}</p>
-            </Tarjeta>
-          </div>
+          {anual?.error === "migracion" ? (
+            <Vacio titulo="El resumen se activa al aplicar la actualización de la base">Mientras tanto, el programa se ve en Semana y Calendario.</Vacio>
+          ) : anual?.error ? (
+            <Aviso tono="paro">No se pudo cargar el resumen. Vuelve a intentarlo en unos minutos.</Aviso>
+          ) : (
+            <ResumenAnual filas={anual?.filas ?? []} anio={anio} hoyAnio={hoyAnio} ofrecer={ofrecer} parte={parte} quien={quien} situacion={situacion}
+              enlace={enlaceResumen} planear={planear} editar={editar} alcance={almacen ? nombreAlcance : "ninguna planta"}>
+              {situacion && lista && (
+                <section aria-labelledby="lista-situacion" className="caja-panel">
+                  <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5">
+                    <div>
+                      <h2 id="lista-situacion" className="text-[20px] font-semibold">{ETIQUETA_SITUACION[situacion]} · {lista.total.toLocaleString("es-MX")}</h2>
+                      {lista.total > lista.filas.length && (
+                        <p className="mt-0.5 text-[14px] text-suave">Se muestran los {lista.filas.length} más antiguos. Elige una planta para acotar.</p>
+                      )}
+                    </div>
+                    <Link href={enlaceResumen({ situacion: "" })} scroll={false} className="btn-sec min-h-10 px-4 text-[14px]">Cerrar</Link>
+                  </div>
+                  {lista.error ? <div className="px-5 pb-5"><Aviso tono="paro">No se pudo cargar la lista. Vuelve a intentarlo en unos minutos.</Aviso></div> : (
+                    <ListaSemana key={`${anio}${situacion}${almacen}${parte}${quien}`} id="situacion" filas={lista.filas} agrupar="semana" hoy={hoy} yo={perfil.id}
+                      editor={editar} cambia={editar || perfil.rol === "tecnico"} filtrado
+                      responsables={responsables.map((r) => ({ valor: r.id, etiqueta: r.id === perfil.id ? `${r.nombre} (yo)` : r.nombre, detalle: r.rol === "tecnico" ? "Técnico" : "Supervisor" }))} />
+                  )}
+                </section>
+              )}
+            </ResumenAnual>
+          )}
 
           {sugerencias.map((h) => (
             <div key={h.clave} className="entrar entrar-3 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-caja bg-info-suave px-6 py-4 text-[15px] text-info-texto">
@@ -156,109 +184,93 @@ export default async function Planes({
             </div>
           ))}
 
-          <div className="entrar entrar-3 mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <section className="caja-panel overflow-x-auto">
-              {filasPlan.length === 0 ? (
-                <p className="px-6 py-12 text-center text-suave">Aún no hay planes{almacen ? " en esta planta" : ""}. {editar ? "Créalos o cárgalos desde Excel abajo." : ""}</p>
-              ) : (
-                <table className="w-full min-w-[720px] text-[14px]">
-                  <thead className="text-left text-[13px] text-suave">
-                    <tr>{["Plan", "Frecuencia", "Equipos", "Próxima", "Avance del ciclo"].map((t) => <th key={t} className="px-5 pb-2 pt-4 font-medium">{t}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {filasPlan.map(({ pl, suyas, siguiente, alDia }) => {
-                      const pct = suyas.length ? Math.round((100 * alDia) / suyas.length) : 0;
-                      const d = siguiente?.dias_restantes ?? null;
-                      return (
-                        <tr key={pl.id_plan} className="border-t border-papel">
-                          <td className="px-5 py-3">
-                            <p className="font-semibold">{pl.nombre}</p>
-                            <p className="text-[13px] text-suave">{etiquetaTipo(pl.tipo)}{nTareas(pl.tareas) ? ` · ${nTareas(pl.tareas)} tareas` : ""}</p>
-                          </td>
-                          <td className="whitespace-nowrap px-5 py-3">{frecuencia(pl.cada_dias)}</td>
-                          <td className="whitespace-nowrap px-5 py-3">{suyas.length ? familia(suyas.map((a) => a.nombre_equipo)) : "Sin equipos"}</td>
-                          <td className="whitespace-nowrap px-5 py-3">
-                            {d === null ? <span className="chip bg-panel-2 text-suave">Sin fecha</span>
-                              : d < 0 ? <span className="chip bg-paro-suave text-paro-texto">Vencido · {-d} día{d === -1 ? "" : "s"}</span>
-                              : <span className={`chip ${d <= 7 ? "bg-alerta-suave text-alerta-texto" : "bg-ok-suave text-ok-texto"}`}>{d === 0 ? "Hoy" : corta(siguiente!.proximo!)}</span>}
-                          </td>
-                          <td className="w-48 px-5 py-3">
-                            <div className="flex justify-between text-[13px] text-suave">
-                              <span>{pl.tipo === "proveedor" && pl.cada_dias === null ? "Sin seguimiento" : !suyas.length || !suyas.some((a) => a.ultimo_servicio) ? "Nuevo" : `${alDia} de ${suyas.length}`}</span>
-                              <span>{pct}%</span>
-                            </div>
-                            <div className="mt-1.5 h-1.5 rounded-full bg-papel" role="presentation">
-                              <div className={`h-full rounded-full ${pct === 100 ? "bg-ok" : "bg-azul"}`} style={{ width: `${pct}%` }} />
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </section>
+          {/* El catálogo: qué servicios hay, cada cuánto y a qué equipos. Abierto solo cuando no hay plan anual y sí servicios a mano. */}
+          {filasPlan.length > 0 && (
+            <details className="entrar entrar-3 caja-panel group mt-4 overflow-hidden" open={!conPrograma.size && !anual?.error}>
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+                <span>
+                  <span className="block text-[17px] font-semibold">Servicios y frecuencias</span>
+                  <span className="block text-[14px] text-suave">
+                    {filasPlan.length} servicio{filasPlan.length === 1 ? "" : "s"}
+                    {sinPlan ? ` · ${sinPlan} de ${equipos.length} equipos sin ninguno` : " · todos los equipos tienen al menos uno"}
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-suave transition-transform group-open:rotate-180">⌄</span>
+              </summary>
+              <div className="grid items-start border-t border-papel lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-[14px]">
+                    <thead className="text-left text-[13px] text-suave">
+                      <tr>{["Plan", "Frecuencia", "Equipos", "Próxima", "Avance del ciclo"].map((t) => <th key={t} className="px-5 pb-2 pt-4 font-medium">{t}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {filasPlan.map(({ pl, suyas, siguiente, alDia }) => {
+                        const pct = suyas.length ? Math.round((100 * alDia) / suyas.length) : 0;
+                        const d = siguiente?.dias_restantes ?? null;
+                        return (
+                          <tr key={pl.id_plan} className="border-t border-papel">
+                            <td className="px-5 py-3">
+                              <p className="font-semibold">{pl.nombre}</p>
+                              <p className="text-[13px] text-suave">{etiquetaTipo(pl.tipo)}{nTareas(pl.tareas) ? ` · ${nTareas(pl.tareas)} tareas` : ""}</p>
+                            </td>
+                            <td className="whitespace-nowrap px-5 py-3">{frecuencia(pl.cada_dias)}</td>
+                            <td className="whitespace-nowrap px-5 py-3">{suyas.length ? familia(suyas.map((a) => a.nombre_equipo)) : "Sin equipos"}</td>
+                            <td className="whitespace-nowrap px-5 py-3">
+                              {d === null ? <span className="chip bg-panel-2 text-suave">Sin fecha</span>
+                                : d < 0 ? <span className="chip bg-paro-suave text-paro-texto">Vencido · {-d} día{d === -1 ? "" : "s"}</span>
+                                : <span className={`chip ${d <= 7 ? "bg-alerta-suave text-alerta-texto" : "bg-ok-suave text-ok-texto"}`}>{d === 0 ? "Hoy" : corta(siguiente!.proximo!)}</span>}
+                            </td>
+                            <td className="w-48 px-5 py-3">
+                              <div className="flex justify-between text-[13px] text-suave">
+                                <span>{pl.tipo === "proveedor" && pl.cada_dias === null ? "Sin seguimiento" : !suyas.length || !suyas.some((a) => a.ultimo_servicio) ? "Nuevo" : `${alDia} de ${suyas.length}`}</span>
+                                <span>{pct}%</span>
+                              </div>
+                              <div className="mt-1.5 h-1.5 rounded-full bg-papel" role="presentation">
+                                <div className={`h-full rounded-full ${pct === 100 ? "bg-ok" : "bg-azul"}`} style={{ width: `${pct}%` }} />
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
 
-            <aside className="caja-panel p-5">
-              <h2 className="text-[17px] font-semibold">Esta semana · {nombreAlcance}</h2>
-              <p className="mt-0.5 text-[13px] text-suave">{corta(hoy)} – {corta(finSemana)}</p>
-              {entradas.length === 0 ? (
-                <p className="py-8 text-center text-[15px] text-suave">Nada programado esta semana.</p>
-              ) : (
-                <ul className="mt-3">
-                  {entradas.slice(0, 8).map((e) => (
-                    <li key={`${e.fecha}${e.plan}${e.vencido}`} className="flex items-start gap-4 border-t border-papel py-3">
-                      <div className="w-9 shrink-0 text-center">
-                        <p className="text-[11px] text-suave">{DIAS[diaSemana(e.fecha)]}</p>
-                        <p className="text-[20px] font-semibold leading-tight tabular-nums">{+e.fecha.slice(8, 10)}</p>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[14px] font-semibold leading-snug">{e.plan}{e.vencido ? " (atrasado)" : ""}</p>
-                        <p className="truncate text-[12px] text-suave" title={e.nombres.join(", ")}>
-                          {e.nombres.slice(0, 3).join(", ")}{e.nombres.length > 3 ? ` y ${e.nombres.length - 3} más` : ""}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className={`chip ${e.vencido ? "bg-paro-suave text-paro-texto" : "bg-panel-2 text-suave"}`}>{e.vencido ? "Vencido" : "Programado"}</span>
-                        {editar && (e.vencido || e.fecha === hoy) && <BotonHecho ids={e.ids} />}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <Link href={qs({ vista: "calendario" })} scroll={false} className="btn-sec mt-4 w-full">Ver calendario del mes</Link>
-            </aside>
-          </div>
+                <aside className="border-t border-papel p-5 lg:border-l lg:border-t-0">
+                  <h3 className="text-[17px] font-semibold">Próximos 7 días</h3>
+                  <p className="mt-0.5 text-[13px] text-suave">{corta(hoy)} – {corta(finSemana)}</p>
+                  {entradas.length === 0 ? (
+                    <p className="py-8 text-center text-[15px] text-suave">Nada programado esta semana.</p>
+                  ) : (
+                    <ul className="mt-3">
+                      {entradas.slice(0, 8).map((e) => (
+                        <li key={`${e.fecha}${e.plan}${e.vencido}`} className="flex items-start gap-4 border-t border-papel py-3">
+                          <div className="w-9 shrink-0 text-center">
+                            <p className="text-[11px] text-suave">{DIAS[diaSemana(e.fecha)]}</p>
+                            <p className="text-[20px] font-semibold leading-tight tabular-nums">{+e.fecha.slice(8, 10)}</p>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[14px] font-semibold leading-snug">{e.plan}{e.vencido ? " (atrasado)" : ""}</p>
+                            <p className="truncate text-[12px] text-suave" title={e.nombres.join(", ")}>
+                              {e.nombres.slice(0, 3).join(", ")}{e.nombres.length > 3 ? ` y ${e.nombres.length - 3} más` : ""}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <span className={`chip ${e.vencido ? "bg-paro-suave text-paro-texto" : "bg-panel-2 text-suave"}`}>{e.vencido ? "Vencido" : "Programado"}</span>
+                            {editar && (e.vencido || e.fecha === hoy) && <BotonHecho ids={e.ids} />}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <Link href={qs({ vista: "calendario" })} scroll={false} className="btn-sec mt-4 w-full">Ver calendario del mes</Link>
+                </aside>
+              </div>
+            </details>
+          )}
         </>
       )}
-
-      <Seccion titulo="Administrar planes" sub={editar ? "Carga por Excel, crea planes y asígnalos seleccionando equipos." : "Descarga el plan en Excel: equipos e inmueble por separado."}
-        extra={<div className="flex flex-wrap gap-2">
-          <a href="/planes/excel?parte=equipos" className="btn-sec" download>Excel de equipos</a>
-          <a href="/planes/excel?parte=inmueble" className="btn-sec" download>Excel de inmueble</a>
-        </div>}>
-        {editar ? (
-          <>
-            {/* Un solo importador: plantilla Factory, CABLOMTO-F01 o tabla propia; crea equipos, así que solo el administrador y el planeador */}
-            {puedePlanear(perfil.rol) && (
-              <ImportarPrograma almacenes={cat.almacenes.map((a) => ({ id: a.id_almacen, nombre: a.nombre_almacen }))}
-                mapeos={(empresa?.mapeos_importacion ?? {}) as MapeosGuardados} cargar={cargarProgramaAnual} simular={simularProgramaAnual} validar={validarEquiposPrograma} recordar={recordarImportacion} />
-            )}
-            <PanelPlanes
-              key={f.nuevo ?? ""}
-              planes={planes}
-              almacenes={cat.almacenes}
-              almacenInicial={almacen}
-              asignados={todas.reduce<Record<string, string[]>>((m, a) => ((m[a.id_plan] ??= []).push(a.id_equipo), m), {})}
-              equipos={cat.equipos.map((e) => ({ id: e.id_equipo, nombre: e.nombre_equipo, sap: e.sap_id, serie: e.serie, id_almacen: e.id_almacen }))}
-              sugerencia={f.nuevo ? { nombre: f.nuevo.slice(0, 80), tipo: "inspeccion", cada: 7 } : undefined}
-            />
-          </>
-        ) : (
-          <p className="text-[15px] text-suave">Un supervisor o coordinador puede crear y asignar planes.</p>
-        )}
-      </Seccion>
-    </>
+    </VentanasPlanes>
   );
 }
 

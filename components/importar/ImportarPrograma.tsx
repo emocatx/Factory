@@ -211,16 +211,9 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   }
 
   return (
-    <details className="caja-panel group mb-6 overflow-hidden">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-6 py-4">
-        <span>
-          <span className="block text-[17px] font-semibold">Importar programa de mantenimiento</span>
-          <span className="block text-[14px] text-suave">Activos, planes y fechas desde Excel. Para actualizar un plan, sube el archivo nuevo: lo ya hecho no se toca.</span>
-        </span>
-        <span aria-hidden="true" className="text-suave transition-transform group-open:rotate-180">⌄</span>
-      </summary>
-
-      <div className="space-y-6 border-t border-papel px-6 py-5">
+    <div>
+      <p className="mb-4 text-[14px] text-suave">Activos, planes y fechas desde Excel. Para actualizar un plan, sube el archivo nuevo: lo ya hecho no se toca.</p>
+      <div className="space-y-6">
         <ol aria-label="Pasos de la importación" className="flex flex-wrap gap-2 text-[14px]">
           {PASOS.map((t, i) => {
             const k = (i + 1) as 1 | 2 | 3, actual = paso === k, hecho = paso > k;
@@ -731,6 +724,6 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
           </div>
         )}
       </div>
-    </details>
+    </div>
   );
 }
