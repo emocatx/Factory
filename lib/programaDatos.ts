@@ -5,8 +5,8 @@ import { esUuid } from "./filtros";
 import { hoyMx } from "./planes";
 import { filtroParte, type ParteDelPlan } from "./inmueble";
 import {
-  COLUMNAS_LISTA, ESTATUS_ABIERTOS, rangoSemana, semanaDe,
-  type EstatusPrograma, type FilaLista, type FilaResumenPlanes, type ResumenPrograma, type Situacion,
+  COLUMNAS_LISTA, COLUMNAS_SEMANA, ESTATUS_ABIERTOS, rangoSemana, semanaDe,
+  type EstatusPrograma, type FilaLista, type FilaResumenPlanes, type ResumenPrograma, type ServicioSemana, type Situacion,
 } from "./programa";
 import type { Rol } from "./tipos";
 
@@ -114,6 +114,36 @@ export async function programaSituacion(
   const { data, error, count } = await q.order("fecha_programada").order("nombre_almacen").order("nombre_equipo").order("id").limit(limite);
   if (error) return { filas: [] as FilaLista[], total: 0, error: falla(error) };
   return { filas: (data ?? []) as unknown as FilaLista[], total: count ?? 0, error: null };
+}
+
+type FiltrosSemana = Pick<FiltrosPrograma, "almacen" | "parte" | "estatus"> & { proveedor?: boolean };
+
+/** Servicios de una semana ISO con lo necesario para saber qué hoja de ruta lleva cada equipo. */
+export async function serviciosSemana({ anio, semana }: { anio: number; semana: number }, filtros: FiltrosSemana = {}) {
+  const rango = rangoSemana(anio, semana)!;
+  const supabase = await createClient();
+  const { data, error } = await todasLasPaginas<ServicioSemana>((desde, hasta) => {
+    let q = filtrar(
+      supabase.from("v_programa").select(COLUMNAS_SEMANA.join(", ")).gte("fecha_programada", rango.desde).lte("fecha_programada", rango.hasta),
+      { almacen: filtros.almacen, parte: filtros.parte },
+    );
+    if (filtros.estatus?.length) q = q.in("estatus", filtros.estatus);
+    if (filtros.proveedor !== undefined) q = q.eq("proveedor", filtros.proveedor);
+    return q.order("fecha_programada").order("nombre_almacen").order("nombre_equipo").order("id").range(desde, hasta);
+  });
+  return { filas: error ? [] : data, error: falla(error) };
+}
+
+/** Semana del primer servicio abierto a partir de una fecha; null si ya no hay. */
+export async function siguienteSemana(desde: string, filtros: Omit<FiltrosSemana, "estatus"> = {}) {
+  let q = filtrar(
+    (await createClient()).from("v_programa").select(["fecha_programada"].join()).gte("fecha_programada", desde).in("estatus", [...ESTATUS_ABIERTOS]),
+    { almacen: filtros.almacen, parte: filtros.parte },
+  );
+  if (filtros.proveedor !== undefined) q = q.eq("proveedor", filtros.proveedor);
+  const { data } = await q.order("fecha_programada").limit(1);
+  const primera = (data as unknown as { fecha_programada: string }[] | null)?.[0];
+  return primera ? semanaDe(primera.fecha_programada) : null;
 }
 
 /** A quién se le puede asignar un servicio: técnicos y supervisores activos de la empresa (RLS). */

@@ -357,7 +357,12 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   hoja, y para administrador y planeador «Cargar hojas de CDN2» (solo las que faltan, vienen en `lib/hojasRutaInicial.json`,
   23 hojas de 15 tipos) o «Reemplazar con el archivo» (JSON del mismo formato: cada tipo y periodo sustituye al anterior y
   sube su versión). Imprimir: se elige hoja, equipo y fecha; «Imprimir hoja» reserva folio y «de prueba» no gasta folio.
-  Falta: imprimir la semana completa desde Preventivos, ligar el folio al servicio del programa, la confirmación de
+  **Semana completa (2026-12-28):** el resumen de Planes lista los preventivos de la semana (la actual o, si no toca nada, la
+  siguiente con servicios; ‹ › para cambiarla) y su botón abre todas las hojas juntas. Sale una por equipo abierto, la del
+  periodo mayor; cada una con su folio, que se conserva al reimprimir. Los equipos sin hoja de su tipo y periodo se avisan y no
+  se sustituyen por otra. Con las 23 hojas iniciales, el plan 2027 de CDN 2 cubre 1,275 de 1,487 servicios de equipos; faltan
+  montacargas HP 2M, transpaleta 2M, tableros 12M, pallet runner 3M, hidroneumático 3M, racks 6M, tractor 6M y elevador 12M.
+  Falta: ligar el folio al servicio del programa, la confirmación de
   planeación y un editor de actividades en la app (hoy se reemplaza con archivo). Migración `20261224000001` aplicada.
 - **Pendientón (recordar al usuario):** compras de insumos y servicios con proveedor para el plan preventivo del
   año: qué incluye cada servicio, qué lleva proveedor, presupuesto y seguimiento. Todavía sin diseñar.
@@ -793,3 +798,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-24 | Técnicos múltiples por orden (varios técnicos con el mismo tiempo), tiempo normal o extra al cerrar y no se cierra una orden sin haberla iniciado; migración `20261221000006` aplicada |
 | 2026-12-28 | **Inmueble no es equipo**: el plan se sube en dos archivos (equipos e inmueble) y los trabajos de inmueble se programan sin contar como equipos; filtro «Plan» y un Excel por parte. Migración `20261228000003` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **Planes, página nueva**: resumen por año con avance, situaciones que se abren, desglose nosotros/proveedor y plan anterior; las acciones pasan al menú Opciones y a ventanas. Detalle en §6. Migración `20261228000004` aplicada el 2026-12-28 con el OK del usuario |
+| 2026-12-28 | **La semana en Planes**: el resumen lista los preventivos que tocan en la semana y un botón imprime todas sus hojas de ruta con folio. Detalle en §6, «Hojas de ruta». Sin migración |

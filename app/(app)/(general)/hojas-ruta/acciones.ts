@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
 import { esUuid } from "@/lib/filtros";
-import { esPeriodo, validarContenido, type HojaEntrada } from "@/lib/hojasRuta";
+import { esPeriodo, MAX_FOLIOS, ROLES_IMPRIMEN, validarContenido, type HojaEntrada } from "@/lib/hojasRuta";
 import inicial from "@/lib/hojasRutaInicial.json";
 
 type Resultado = { ok: boolean; mensaje: string };
@@ -78,10 +78,33 @@ export async function cargarHojasArchivo(formData: FormData): Promise<Resultado>
 
 /** Reserva el folio de una hoja que se va a imprimir (queda ligado a la hoja, al equipo y a la fecha del servicio). */
 export async function reservarFolio(idHoja: string, idEquipo: string, fecha: string): Promise<{ ok: boolean; mensaje: string; folio?: number }> {
-  await exigirRol(["admin", "planeador", "supervisor", "coordinador"]);
+  await exigirRol([...ROLES_IMPRIMEN]);
   if (!esUuid(idHoja) || !esUuid(idEquipo)) return { ok: false, mensaje: "Elige la hoja y el equipo." };
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null;
   const { data, error } = await (await createClient()).rpc("imprimir_hoja_ruta", { p_id_hoja: idHoja, p_id_equipo: idEquipo, p_fecha: dia });
   if (error) return { ok: false, mensaje: traducir(error) };
   return { ok: true, mensaje: "Folio asignado.", folio: Number(data) };
+}
+
+/**
+ * Reserva los folios de varias hojas, en orden. Si una falla se detiene y devuelve los que sí quedaron, para no
+ * gastarlos dos veces al reintentar.
+ */
+export async function reservarFolios(pedidos: { hoja: string; equipo: string; fecha: string }[]): Promise<{ ok: boolean; mensaje: string; folios: number[] }> {
+  await exigirRol([...ROLES_IMPRIMEN]);
+  const valido = (p: unknown) => {
+    const x = p as { hoja?: unknown; equipo?: unknown; fecha?: unknown } | null;
+    return !!x && typeof x.hoja === "string" && esUuid(x.hoja) && typeof x.equipo === "string" && esUuid(x.equipo)
+      && typeof x.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fecha);
+  };
+  if (!Array.isArray(pedidos) || !pedidos.length || pedidos.length > MAX_FOLIOS || !pedidos.every(valido))
+    return { ok: false, mensaje: "La lista de hojas no es válida. Recarga la página.", folios: [] };
+  const supabase = await createClient();
+  const folios: number[] = [];
+  for (const p of pedidos) {
+    const { data, error } = await supabase.rpc("imprimir_hoja_ruta", { p_id_hoja: p.hoja, p_id_equipo: p.equipo, p_fecha: p.fecha });
+    if (error) return { ok: false, mensaje: traducir(error), folios };
+    folios.push(Number(data));
+  }
+  return { ok: true, mensaje: "Folios asignados.", folios };
 }

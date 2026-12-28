@@ -6,14 +6,16 @@ import { esUuid } from "@/lib/filtros";
 import { puedeAsignarPrograma, puedePlanear } from "@/lib/catalogos";
 import { aDia, etiquetaTipo, familia, frecuencia, hoyMx, nTareas, ocurrencias, sumarDias } from "@/lib/planes";
 import { hallazgosDe } from "@/lib/hallazgosDatos";
-import { esSituacion, ETIQUETA_SITUACION, type Situacion } from "@/lib/programa";
-import { programaSituacion, responsablesPrograma, resumenPlanes } from "@/lib/programaDatos";
+import { esSituacion, ETIQUETA_SITUACION, leerSemana, rangoSemana, semanaDe, type Situacion } from "@/lib/programa";
+import { programaSituacion, responsablesPrograma, resumenPlanes, serviciosSemana, siguienteSemana } from "@/lib/programaDatos";
 import { Aviso, Encabezado, Segmentado, Vacio } from "@/components/ui";
 import { ListaSemana } from "./ListaSemana";
+import { SemanaPlan } from "./SemanaPlan";
 import { ResumenAnual, type Quien } from "./ResumenAnual";
 import { MenuOpciones, VentanasPlanes } from "./Ventanas";
 import { BotonHecho, SelectorAlmacen } from "./Controles";
 import { VistaSemana } from "./VistaSemana";
+import { ROLES_IMPRIMEN } from "@/lib/hojasRuta";
 import { leerParte } from "@/lib/inmueble";
 import type { MapeosGuardados } from "@/lib/plantillaFactory";
 import type { PlanEquipo, PlanMantenimiento } from "@/lib/tipos";
@@ -30,7 +32,7 @@ type Entrada = { fecha: string; plan: string; tipo: PlanEquipo["tipo"]; ids: str
 export default async function Planes({
   searchParams,
 }: {
-  searchParams: Promise<{ almacen?: string; vista?: string; mes?: string; nuevo?: string; semana?: string; resp?: string; estatus?: string; parte?: string; anio?: string; situacion?: string; quien?: string }>;
+  searchParams: Promise<{ almacen?: string; vista?: string; mes?: string; nuevo?: string; semana?: string; resp?: string; estatus?: string; parte?: string; anio?: string; situacion?: string; quien?: string; sem?: string }>;
 }) {
   const { perfil } = await obtenerSesion();
   const f = await searchParams;
@@ -97,12 +99,29 @@ export default async function Planes({
   const toca = +hoy.slice(5, 7) >= 10 ? hoyAnio + 1 : hoyAnio;
   const ofrecer = conPrograma.has(toca) ? null : toca;
   const enlaceResumen = (x: Record<string, string>) => qs({ ...(anioPedido ? { anio: String(anio) } : {}), situacion, quien, ...x });
+  // Preventivos de la semana: la que se pidió, la actual o, si no toca nada, la siguiente con servicios de este plan.
+  const filtroSemana = { almacen, parte, proveedor: quien ? quien === "proveedor" : undefined };
+  const verSemana = async () => {
+    if (!conPrograma.has(anio) || anio < hoyAnio) return null;
+    const actual = semanaDe(hoy);
+    const lunes = rangoSemana(actual.anio, actual.semana)!.desde;
+    const inicio = anio > hoyAnio && lunes < `${anio}-01-01` ? `${anio}-01-01` : lunes;
+    const semana = leerSemana(f.sem) ?? (await siguienteSemana(inicio, filtroSemana)) ?? actual;
+    const [servicios, hojas] = await Promise.all([
+      serviciosSemana(semana, filtroSemana),
+      supabase.from("hojas_ruta").select("id_hoja, categoria, patron_nombre, periodo").eq("activa", true),
+    ]);
+    return { semana, filas: servicios.filas, error: !!servicios.error || !!hojas.error, hojas: hojas.data ?? [] };
+  };
+  const deLaSemana = verSemana();
   const [lista, responsables] = situacion && conPrograma.has(anio)
     ? await Promise.all([
         programaSituacion({ anio, situacion, almacen, parte, proveedor: quien ? quien === "proveedor" : undefined }),
         editar ? responsablesPrograma() : [],
       ])
     : [null, []];
+
+  const laSemana = await deLaSemana;
 
   // Tabla de planes con alcance: los que tienen equipos aquí, más los nuevos sin asignar.
   const filasPlan = planes.map((pl) => {
@@ -152,7 +171,11 @@ export default async function Planes({
             <Aviso tono="paro">No se pudo cargar el resumen. Vuelve a intentarlo en unos minutos.</Aviso>
           ) : (
             <ResumenAnual filas={anual?.filas ?? []} anio={anio} hoyAnio={hoyAnio} ofrecer={ofrecer} parte={parte} quien={quien} situacion={situacion}
-              enlace={enlaceResumen} planear={planear} editar={editar} alcance={almacen ? nombreAlcance : "ninguna planta"}>
+              enlace={enlaceResumen} planear={planear} editar={editar} alcance={almacen ? nombreAlcance : "ninguna planta"}
+              semana={laSemana && (
+                <SemanaPlan {...laSemana} hoy={hoy} enlace={enlaceResumen} planear={planear} imprime={(ROLES_IMPRIMEN as readonly string[]).includes(perfil.rol)}
+                  filtros={Object.fromEntries(Object.entries({ almacen, parte, quien }).filter(([, v]) => v))} />
+              )}>
               {situacion && lista && (
                 <section aria-labelledby="lista-situacion" className="caja-panel">
                   <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5">

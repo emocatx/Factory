@@ -1,5 +1,7 @@
 /** Hojas de ruta del mantenimiento preventivo: una plantilla por tipo de equipo y periodo (ver migración 20261224000001). */
 
+import type { Rol } from "./tipos";
+
 export const PERIODOS = ["2M", "3M", "6M", "12M"] as const;
 export type Periodo = (typeof PERIODOS)[number];
 export const ETIQUETA_PERIODO: Record<Periodo, string> = {
@@ -35,11 +37,59 @@ export const LINEAMIENTOS = [
 
 export const folioTexto = (n: number) => `HRMP-${String(n).padStart(6, "0")}`;
 
+/** Quién reserva folios e imprime (lo mismo valida la base). */
+export const ROLES_IMPRIMEN = ["admin", "planeador", "supervisor", "coordinador"] as const satisfies readonly Rol[];
+/** Folios que se reservan en una sola llamada; la semana se manda por partes. */
+export const MAX_FOLIOS = 20;
+
+/**
+ * Las hojas se separan más fino que el plan: el plan junta minisplits, cassettes y condensadores en «climatizacion».
+ * Aquí, cada categoría de hoja con la del plan y, si hace falta, cómo se reconoce por el nombre del equipo.
+ */
+const EN_EL_PLAN: Record<string, { categoria: string; nombre?: RegExp }> = {
+  cassette: { categoria: "climatizacion", nombre: /cass?ett?e/i },
+  minisplit: { categoria: "climatizacion", nombre: /mini ?split/i },
+  condensador: { categoria: "climatizacion", nombre: /condensador/i },
+  louvers: { categoria: "louver" },
+  "bomba-carcamo": { categoria: "carcamo" },
+};
+function mismaCategoria(hoja: string, e: { categoria: string | null; nombre_equipo: string }) {
+  const c = (e.categoria ?? "").trim().toLowerCase();
+  const plan = EN_EL_PLAN[hoja];
+  return c === hoja || (!!plan && c === plan.categoria && (!plan.nombre || plan.nombre.test(e.nombre_equipo)));
+}
+
 /** El patrón se guarda con la sintaxis de Postgres (\y = límite de palabra); aquí se pasa a JavaScript. */
 export function aplicaHoja(h: Pick<HojaRuta, "categoria" | "patron_nombre">, e: { categoria: string | null; nombre_equipo: string }) {
-  if ((e.categoria ?? "").trim().toLowerCase() !== h.categoria) return false;
+  if (!mismaCategoria(h.categoria, e)) return false;
   if (!h.patron_nombre) return true;
   try { return new RegExp(h.patron_nombre.replace(/\\y/g, "\\b"), "i").test(e.nombre_equipo); } catch { return false; }
+}
+
+/** Periodo de la hoja que corresponde a la frecuencia del plan (en días); null si no hay hojas de esa frecuencia. */
+export function periodoDeDias(dias: number | null): Periodo | null {
+  const p = PERIODOS.find((x) => dias !== null && Math.abs(dias - parseInt(x) * 30.4) <= 6);
+  return p ?? null;
+}
+
+type ServicioConHoja = { id_equipo: string; nombre_equipo: string; categoria: string | null; cada_dias: number | null };
+/**
+ * Qué hoja le toca a cada equipo. Con varios servicios en la misma semana sale una sola: la del periodo mayor, que ya
+ * incluye las tareas de los menores. Lo que no tiene hoja de su tipo y periodo se devuelve aparte, sin sustituirlo.
+ */
+export function hojasDeServicios<H extends Pick<HojaRuta, "categoria" | "patron_nombre" | "periodo">, S extends ServicioConHoja>(hojas: H[], servicios: S[]) {
+  const mayor = new Map<string, S>();
+  for (const s of servicios) {
+    const otro = mayor.get(s.id_equipo);
+    if (!otro || (s.cada_dias ?? 0) > (otro.cada_dias ?? 0)) mayor.set(s.id_equipo, s);
+  }
+  const impresiones: { hoja: H; servicio: S }[] = [], sinHoja: S[] = [];
+  for (const servicio of mayor.values()) {
+    const periodo = periodoDeDias(servicio.cada_dias);
+    const hoja = periodo && hojas.find((h) => h.periodo === periodo && aplicaHoja(h, servicio));
+    if (hoja) impresiones.push({ hoja, servicio }); else sinHoja.push(servicio);
+  }
+  return { impresiones, sinHoja };
 }
 
 /** Semana ISO de una fecha AAAA-MM-DD. */

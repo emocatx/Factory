@@ -2,19 +2,24 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
 import { esUuid } from "@/lib/filtros";
 import { hoyMx } from "@/lib/planes";
-import { aplicaHoja, ETIQUETA_PERIODO, type HojaRuta } from "@/lib/hojasRuta";
+import { aplicaHoja, ETIQUETA_PERIODO, ROLES_IMPRIMEN, type HojaRuta } from "@/lib/hojasRuta";
 import { Desplegable } from "@/components/Desplegable";
 import { FormFiltros } from "@/components/FormFiltros";
 import { Encabezado, Vacio } from "@/components/ui";
+import { leerSemana } from "@/lib/programa";
 import { HojaConFolio } from "./HojaConFolio";
+import { ImprimirSemana } from "./ImprimirSemana";
 
 export const metadata = { title: "Imprimir hoja de ruta" };
 
 type Equipo = { id_equipo: string; nombre_equipo: string; sap_id: string | null; serie: string | null; clave_id: string | null; categoria: string | null };
 
-export default async function Imprimir({ searchParams }: { searchParams: Promise<{ hoja?: string; equipo?: string; fecha?: string }> }) {
+export default async function Imprimir({ searchParams }: { searchParams: Promise<{ hoja?: string; equipo?: string; fecha?: string; semana?: string; almacen?: string; parte?: string; quien?: string }> }) {
   const { perfil } = await obtenerSesion();
   const f = await searchParams;
+  const puedeImprimir = (ROLES_IMPRIMEN as readonly string[]).includes(perfil.rol);
+  const semana = leerSemana(f.semana);
+  if (semana) return <ImprimirSemana semana={semana} f={f} puedeImprimir={puedeImprimir} />;
   const supabase = await createClient();
   const { data: lista } = await supabase.from("hojas_ruta").select("id_hoja, tipo_equipo, categoria, patron_nombre, periodo").eq("activa", true).order("tipo_equipo");
   const hojas = (lista ?? []) as Pick<HojaRuta, "id_hoja" | "tipo_equipo" | "categoria" | "patron_nombre" | "periodo">[];
@@ -33,7 +38,6 @@ export default async function Imprimir({ searchParams }: { searchParams: Promise
   }
   const idEquipo = esUuid(f.equipo) && equipos.some((e) => e.id_equipo === f.equipo) ? f.equipo : "";
   const equipo = equipos.find((e) => e.id_equipo === idEquipo);
-  const puedeImprimir = ["admin", "planeador", "supervisor", "coordinador"].includes(perfil.rol);
 
   return (
     <>

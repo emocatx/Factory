@@ -38,6 +38,18 @@ export const COLUMNAS_LISTA = [
 ] as const satisfies readonly (keyof FilaPrograma)[];
 export type FilaLista = Pick<FilaPrograma, (typeof COLUMNAS_LISTA)[number]>;
 
+/** Lo que piden la lista de la semana del resumen y la impresión de sus hojas de ruta. */
+export const COLUMNAS_SEMANA = [
+  "id", "id_equipo", "fecha_programada", "estatus", "nombre_equipo", "sap_id", "clave_id", "categoria", "nombre_almacen", "plan", "cada_dias",
+] as const satisfies readonly (keyof FilaPrograma)[];
+export type ServicioSemana = Pick<FilaPrograma, (typeof COLUMNAS_SEMANA)[number]>;
+
+/** "2027-1" → esa semana ISO; null si no viene o no existe. */
+export function leerSemana(v: string | undefined): { anio: number; semana: number } | null {
+  const m = /^(\d{4})-(\d{1,2})$/.exec(v ?? "");
+  return m && rangoSemana(+m[1], +m[2]) ? { anio: +m[1], semana: +m[2] } : null;
+}
+
 /** Estatus que siguen abiertos (lo que falta por hacer). */
 export const ESTATUS_ABIERTOS = ["programado", "asignado", "en_ejecucion", "reprogramado"] as const satisfies readonly EstatusPrograma[];
 

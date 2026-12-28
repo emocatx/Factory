@@ -319,5 +319,9 @@ select.campo option { color: var(--color-tinta); }
   body:has(.hoja-ruta) * { visibility: hidden; }
   body:has(.hoja-ruta) .hoja-ruta, body:has(.hoja-ruta) .hoja-ruta * { visibility: visible; }
   body:has(.hoja-ruta) .hoja-ruta { position: absolute; left: 0; top: 0; width: 100%; max-width: none; padding: 0; box-shadow: none; }
+  /* Varias hojas (la semana): el contenedor toma el lugar de la hoja y cada equipo empieza en página nueva. */
+  body:has(.hojas-ruta) .hojas-ruta { position: absolute; left: 0; top: 0; width: 100%; }
+  body:has(.hojas-ruta) .hojas-ruta .hoja-ruta { position: static; }
+  .hojas-ruta .hoja-ruta + .hoja-ruta { break-before: page; }
   body:has(.hoja-ruta) .hoja-ruta { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

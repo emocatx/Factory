@@ -41,7 +41,7 @@ function Renglon({ texto, filas, total, href, activo }: { texto: string; filas: 
  * Cómo va el plan de un año: avance, una barra con sus situaciones (cada una abre su lista), quién lo hace, equipos e
  * inmueble, y los planes de otros años. Solo pinta: los conteos vienen de resumen_planes.
  */
-export function ResumenAnual({ filas, anio, hoyAnio, ofrecer, parte, quien, situacion, enlace, planear, editar, alcance, children }: {
+export function ResumenAnual({ filas, anio, hoyAnio, ofrecer, parte, quien, situacion, enlace, planear, editar, alcance, semana, children }: {
   filas: FilaResumenPlanes[];
   anio: number;
   hoyAnio: number;
@@ -54,6 +54,8 @@ export function ResumenAnual({ filas, anio, hoyAnio, ofrecer, parte, quien, situ
   planear: boolean;
   editar: boolean;
   alcance: string;
+  /** Los preventivos de la semana, entre el plan y sus desgloses. */
+  semana?: React.ReactNode;
   /** La lista de la situación elegida: va pegada al recuadro del plan. */
   children?: React.ReactNode;
 }) {
@@ -116,6 +118,8 @@ export function ResumenAnual({ filas, anio, hoyAnio, ofrecer, parte, quien, situ
       </section>
 
       {children}
+
+      {semana}
 
       <div className="entrar entrar-3 grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="plan-quien" className="caja-panel p-5">
