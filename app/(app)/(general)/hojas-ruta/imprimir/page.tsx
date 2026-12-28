@@ -12,7 +12,7 @@ import { ImprimirSemana } from "./ImprimirSemana";
 
 export const metadata = { title: "Imprimir hoja de ruta" };
 
-type Equipo = { id_equipo: string; nombre_equipo: string; sap_id: string | null; serie: string | null; clave_id: string | null; categoria: string | null };
+type Equipo = { id_equipo: string; nombre_equipo: string; sap_id: string | null; serie: string | null; clave_id: string | null; categoria: string | null; fabricante: string | null };
 
 export default async function Imprimir({ searchParams }: { searchParams: Promise<{ hoja?: string; equipo?: string; fecha?: string; semana?: string; almacen?: string; parte?: string; quien?: string }> }) {
   const { perfil } = await obtenerSesion();
@@ -31,7 +31,7 @@ export default async function Imprimir({ searchParams }: { searchParams: Promise
   if (idHoja) {
     const [{ data: h }, { data: eq }] = await Promise.all([
       supabase.from("hojas_ruta").select("*").eq("id_hoja", idHoja).maybeSingle(),
-      supabase.from("equipos").select("id_equipo, nombre_equipo, sap_id, serie, clave_id, categoria").order("nombre_equipo").limit(3000),
+      supabase.from("equipos").select("id_equipo, nombre_equipo, sap_id, serie, clave_id, categoria, fabricante").order("nombre_equipo").limit(3000),
     ]);
     hoja = (h as HojaRuta | null) ?? null;
     if (hoja) equipos = ((eq ?? []) as Equipo[]).filter((e) => aplicaHoja(hoja!, e));

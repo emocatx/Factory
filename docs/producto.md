@@ -360,8 +360,13 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   **Semana completa (2026-12-28):** el resumen de Planes lista los preventivos de la semana (la actual o, si no toca nada, la
   siguiente con servicios; ‹ › para cambiarla) y su botón abre todas las hojas juntas. Sale una por equipo abierto, la del
   periodo mayor; cada una con su folio, que se conserva al reimprimir. Los equipos sin hoja de su tipo y periodo se avisan y no
-  se sustituyen por otra. Con las 23 hojas iniciales, el plan 2027 de CDN 2 cubre 1,275 de 1,487 servicios de equipos; faltan
-  montacargas HP 2M, transpaleta 2M, tableros 12M, pallet runner 3M, hidroneumático 3M, racks 6M, tractor 6M y elevador 12M.
+  se sustituyen por otra. Con las 23 hojas iniciales, el plan 2027 de CDN 2 cubre 1,397 de 1,487 servicios de equipos; faltan
+  tableros y transformadores 12M, pallet runner 3M, hidroneumático 3M, racks 6M y elevador 12M.
+  **Número de material (2026-12-28):** cada material puede llevar su código de SAP (`codigo`) y la hoja lo imprime en la primera columna; la
+  herramienta no lleva. Materiales y cantidades según la tabla del usuario por tipo, marca y periodo; un material puede ser de una sola
+  marca (`marca`) y solo se imprime en los equipos de ese `fabricante`. Las hojas 3M de HP y transpaleta pasaron a 2M y la de tractor a
+  6M, como el plan. Se conservó lo que la rutina usa y la tabla no trae. Pendiente: código del gris Gollum, lista de transpaleta EP en 6M y
+  12M, y que las rutinas 6M de HP, HS y transpaleta digan el cambio de aceite hidráulico que su lista ya incluye.
   Falta: ligar el folio al servicio del programa, la confirmación de
   planeación y un editor de actividades en la app (hoy se reemplaza con archivo). Migración `20261224000001` aplicada.
 - **Pendientón (recordar al usuario):** compras de insumos y servicios con proveedor para el plan preventivo del
@@ -810,3 +815,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-28 | **Inmueble no es equipo**: el plan se sube en dos archivos (equipos e inmueble) y los trabajos de inmueble se programan sin contar como equipos; filtro «Plan» y un Excel por parte. Migración `20261228000003` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **Planes, página nueva**: resumen por año con avance, situaciones que se abren, desglose nosotros/proveedor y plan anterior; las acciones pasan al menú Opciones y a ventanas. Detalle en §6. Migración `20261228000004` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **La semana en Planes**: el resumen lista los preventivos que tocan en la semana y un botón imprime todas sus hojas de ruta con folio. Detalle en §6, «Hojas de ruta». Sin migración |
+| 2026-12-28 | **Materiales de las hojas de ruta**: número de material, cantidades por marca del equipo y periodos alineados al plan (HP y transpaleta 2M, tractor 6M). Sin migración |

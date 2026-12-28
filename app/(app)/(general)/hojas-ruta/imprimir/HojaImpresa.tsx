@@ -1,6 +1,6 @@
-import { diaMx, finDeMes, folioTexto, LINEAMIENTOS, semanaIso, ETIQUETA_PERIODO, type HojaRuta } from "@/lib/hojasRuta";
+import { diaMx, finDeMes, folioTexto, LINEAMIENTOS, materialesPara, semanaIso, ETIQUETA_PERIODO, type HojaRuta } from "@/lib/hojasRuta";
 
-export type EquipoHoja = { nombre_equipo: string; sap_id: string | null; serie: string | null; clave_id: string | null };
+export type EquipoHoja = { nombre_equipo: string; sap_id: string | null; serie: string | null; clave_id: string | null; fabricante: string | null };
 
 const Rotulo = ({ children }: { children: React.ReactNode }) => (
   <h3 className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em]">
@@ -19,6 +19,8 @@ export function HojaImpresa({ hoja, equipo, fecha, folio }: { hoja: HojaRuta; eq
   const serie = equipo.serie?.trim() || "—";
   const inicio = `${fecha.slice(0, 7)}-01`, fin = finDeMes(fecha);
   const nombreTipo = new Map(c.tipos);
+  const materiales = materialesPara(c.materiales, equipo.fabricante);
+  const conCodigo = materiales.some((m) => m.codigo);
   return (
     <article className="hoja-ruta mx-auto w-full min-w-[720px] max-w-[820px] bg-panel p-8 text-tinta print:min-w-0 print:max-w-none print:p-0">
       <table className="w-full border-collapse">
@@ -85,17 +87,17 @@ export function HojaImpresa({ hoja, equipo, fecha, folio }: { hoja: HojaRuta; eq
             </div>
           </section>
 
-          {c.materiales.length > 0 && (
+          {materiales.length > 0 && (
             <section className="mt-6 break-inside-avoid">
               <Rotulo>Materiales y herramienta</Rotulo>
               <table className="mt-2 w-full text-[12px]">
                 <thead><tr className="border-b border-tinta text-left font-mono text-[10px] uppercase text-suave">
-                  <th className="w-10 py-1 font-normal">N°</th><th className="font-normal">Descripción</th><th className="w-14 text-right font-normal">Cant.</th>
+                  <th className={`py-1 font-normal ${conCodigo ? "w-24" : "w-10"}`}>{conCodigo ? "N° material" : "N°"}</th><th className="font-normal">Descripción</th><th className="w-14 text-right font-normal">Cant.</th>
                   <th className="w-20 pl-3 font-normal">Unidad</th><th className="w-14 text-center font-normal">Surtido</th></tr></thead>
                 <tbody>
-                  {c.materiales.map((m) => (
+                  {materiales.map((m) => (
                     <tr key={m.n} className="border-b border-borde">
-                      <td className="py-1.5 font-mono text-suave">{m.n}</td><td>{m.descripcion}</td>
+                      <td className={`py-1.5 font-mono ${conCodigo ? "" : "text-suave"}`}>{conCodigo ? (m.codigo ?? "—") : m.n}</td><td>{m.descripcion}</td>
                       <td className="text-right font-semibold tabular-nums">{m.cant}</td><td className="pl-3">{m.unidad}</td>
                       <td className="text-center"><span className="inline-block h-3.5 w-3.5 border border-tinta align-middle" /></td>
                     </tr>

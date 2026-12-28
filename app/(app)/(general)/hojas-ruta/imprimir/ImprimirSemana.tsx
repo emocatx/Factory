@@ -27,12 +27,12 @@ export async function ImprimirSemana({ semana, f, puedeImprimir }: {
   ]);
   const { impresiones, sinHoja } = hojasDeServicios((hojasData ?? []) as HojaRuta[], servicios.filas.filter((x) => !esInmueble(x.categoria)));
   const ids = impresiones.map((x) => x.servicio.id_equipo);
-  const { data: series } = ids.length ? await supabase.from("equipos").select("id_equipo, serie").in("id_equipo", ids) : { data: [] };
-  const serieDe = new Map((series ?? []).map((e) => [e.id_equipo as string, e.serie as string | null]));
+  const { data: series } = ids.length ? await supabase.from("equipos").select("id_equipo, serie, fabricante").in("id_equipo", ids) : { data: [] };
+  const datosDe = new Map((series ?? []).map((e) => [e.id_equipo as string, e as { serie: string | null; fabricante: string | null }]));
   const folios = new Map((previas ?? []).map((p) => [`${p.id_hoja}|${p.id_equipo}|${p.fecha_servicio}`, p.folio as number]));
   const lista: Impresion[] = impresiones.map(({ hoja, servicio: s }) => ({
     hoja, idEquipo: s.id_equipo, fecha: s.fecha_programada,
-    equipo: { nombre_equipo: s.nombre_equipo, sap_id: s.sap_id, serie: serieDe.get(s.id_equipo) ?? null, clave_id: s.clave_id },
+    equipo: { nombre_equipo: s.nombre_equipo, sap_id: s.sap_id, serie: datosDe.get(s.id_equipo)?.serie ?? null, clave_id: s.clave_id, fabricante: datosDe.get(s.id_equipo)?.fabricante ?? null },
     folio: folios.get(`${hoja.id_hoja}|${s.id_equipo}|${s.fecha_programada}`) ?? null,
   }));
   const vuelta = `/planes?${new URLSearchParams(Object.entries({ almacen: f.almacen ?? "", parte: f.parte ?? "", quien: f.quien ?? "", sem: `${semana.anio}-${semana.semana}` }).filter(([, v]) => v))}`;

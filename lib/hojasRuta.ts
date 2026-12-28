@@ -11,7 +11,8 @@ export const esPeriodo = (v: unknown): v is Periodo => typeof v === "string" && 
 
 export type Actividad = { n: string; actividad: string; tipo: string | null };
 export type Sistema = { n: string; titulo: string; actividades: Actividad[] };
-export type Material = { n: string; descripcion: string; cant: string; unidad: string };
+/** `codigo`: número de material de SAP; la herramienta no lleva. `marca`: solo para equipos de ese fabricante (vacío = todos). */
+export type Material = { n: string; descripcion: string; cant: string; unidad: string; codigo?: string; marca?: string };
 export type ContenidoHoja = {
   leyenda: [string, string][];
   tipos: [string, string][];
@@ -66,6 +67,18 @@ export function aplicaHoja(h: Pick<HojaRuta, "categoria" | "patron_nombre">, e: 
   try { return new RegExp(h.patron_nombre.replace(/\\y/g, "\\b"), "i").test(e.nombre_equipo); } catch { return false; }
 }
 
+/**
+ * Materiales que se imprimen para un equipo: los de todos y los de su fabricante («EP» también empata con «EP EQUIPMENT»).
+ * Sin fabricante capturado salen todos, con su marca entre paréntesis. La numeración queda corrida.
+ */
+export function materialesPara(materiales: Material[], fabricante: string | null | undefined): Material[] {
+  const fab = (fabricante ?? "").trim().toLowerCase();
+  let i = 0;
+  return materiales
+    .filter((m) => !m.marca || !fab || fab.split(/[^a-z0-9]+/).includes(m.marca.toLowerCase()))
+    .map((m) => ({ ...m, n: m.n.startsWith("H") ? m.n : String(++i).padStart(2, "0"), descripcion: m.marca && !fab ? `${m.descripcion} (solo ${m.marca})` : m.descripcion }));
+}
+
 /** Periodo de la hoja que corresponde a la frecuencia del plan (en días); null si no hay hojas de esa frecuencia. */
 export function periodoDeDias(dias: number | null): Periodo | null {
   const p = PERIODOS.find((x) => dias !== null && Math.abs(dias - parseInt(x) * 30.4) <= 6);
@@ -118,7 +131,7 @@ export function validarContenido(x: unknown): { ok: true; contenido: ContenidoHo
   const epp = c.epp ?? [];
   if (!Array.isArray(epp) || epp.length > 10 || !epp.every((t) => texto(t, 80))) return { ok: false, error: "El equipo de protección no tiene el formato correcto." };
   const mats = c.materiales ?? [];
-  if (!Array.isArray(mats) || mats.length > 60 || !mats.every((m) => m && texto(m.n, 6) && texto(m.descripcion, 160) && texto(m.cant, 12) && texto(m.unidad, 20)))
+  if (!Array.isArray(mats) || mats.length > 60 || !mats.every((m) => m && texto(m.n, 6) && texto(m.descripcion, 160) && texto(m.cant, 12) && texto(m.unidad, 20) && (m.codigo === undefined || texto(m.codigo, 20)) && (m.marca === undefined || texto(m.marca, 30))))
     return { ok: false, error: "Los materiales no tienen el formato correcto." };
   const sis = c.sistemas;
   if (!Array.isArray(sis) || sis.length === 0 || sis.length > 30) return { ok: false, error: "La hoja debe traer entre 1 y 30 sistemas." };
