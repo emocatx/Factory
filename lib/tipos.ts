@@ -33,6 +33,8 @@ export interface Linea { id_linea: string; nombre_linea: string; activo: boolean
 export interface Origen { id_origen: string; nombre: string; orden: number; activo: boolean }
 /** Componente o modo de falla (qué falló), separado de la causa (por qué). */
 export interface Modo { id_modo: string; nombre: string; orden: number; activo: boolean }
+/** Área de la planta donde puede haber una falla sin equipo (Oficinas de RH, Comedor, Despacho…). */
+export interface AreaFalla { id_area: string; nombre: string; orden: number; activo: boolean }
 
 export type TipoPlan = "preventivo" | "inspeccion" | "proveedor";
 /** Plan de mantenimiento: servicio con frecuencia en días (los de proveedor pueden no tenerla), asignable a muchos equipos. */

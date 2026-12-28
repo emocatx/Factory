@@ -49,6 +49,14 @@ export async function crearModo(form: FormData) {
   volver(error ? traducir(error.message) : `Componente "${nombre}" agregado`, !!error, "modos");
 }
 
+export async function crearArea(form: FormData) {
+  await exigirRol(["admin"]);
+  const nombre = String(form.get("nombre") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  if (!nombre) volver("Escribe el nombre del área", true, "areas");
+  const { error } = await (await createClient()).from("areas_falla").insert({ nombre, orden: 200 });
+  volver(error ? traducir(error.message) : `Área "${nombre}" agregada`, !!error, "areas");
+}
+
 export async function alternarActivo(form: FormData) {
   await exigirRol(["admin"]);
   const tabla = String(form.get("tabla"));
@@ -59,6 +67,7 @@ export async function alternarActivo(form: FormData) {
     tabla === "almacenes" ? await supabase.from("almacenes").update({ activo: !activo }).eq("id_almacen", id) :
     tabla === "lineas" ? await supabase.from("lineas_dorsales").update({ activo: !activo }).eq("id_linea", id) :
     tabla === "modos" ? await supabase.from("modos_falla").update({ activo: !activo }).eq("id_modo", id) :
+    tabla === "areas" ? await supabase.from("areas_falla").update({ activo: !activo }).eq("id_area", id) :
     await supabase.from("origenes_falla").update({ activo: !activo }).eq("id_origen", id);
   volver(r.error ? traducir(r.error.message) : activo ? "Desactivado" : "Activado", !!r.error, tabla);
 }

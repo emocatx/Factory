@@ -5,13 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { PRIORIDADES } from "@/lib/catalogos";
 import { ahoraLocalInput } from "@/lib/formato";
 import { refEquipo } from "@/lib/equipos";
-import { Aviso } from "@/components/ui";
+import { Aviso, Segmentado } from "@/components/ui";
 import { Diente } from "@/components/Sierra";
 import { Desplegable } from "@/components/Desplegable";
 import { IcoAlmacen, IcoEquipo } from "@/components/Iconos";
 import { EscanearQr } from "@/components/EscanearQr";
-import { opcionesDeSistema } from "@/lib/sistemas";
-import type { Almacen, Equipo, Modo, Origen, Prioridad } from "@/lib/tipos";
+import { AREA_FALLA, opcionesDeSistema } from "@/lib/sistemas";
+import type { Almacen, AreaFalla, Equipo, Modo, Origen, Prioridad } from "@/lib/tipos";
 import { registrarSolicitud, validarFolio, type Resultado } from "../acciones";
 
 type Props = {
@@ -22,6 +22,8 @@ type Props = {
   origenes: Origen[];
   /** Catálogo de sistemas de falla. */
   modos: Modo[];
+  /** Áreas de la planta para fallas que no son de un equipo (Oficinas, Comedor, Despacho…). */
+  areas?: AreaFalla[];
   /** Folio de la orden abierta que tiene detenido a cada equipo. */
   detenidos: Record<string, string>;
   /** Planta preseleccionada (?almacen=<uuid> válido); vacío si no hay. */
@@ -38,19 +40,23 @@ const ETIQUETAS: Record<string, string> = {
   folio: "Folio del formato",
   id_almacen: "Planta",
   id_equipo: "Equipo",
+  id_area: "Área",
   id_modo: "Sistema",
   solicitante_nombre: "Solicitante",
   descripcion: "Descripción",
 };
 
-export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, modos, detenidos, almacenInicial, equipoInicial = "", subequipos = [], subequipoInicial = "" }: Props) {
+export function FormRegistro({ operaciones, usuario, almacenes, equipos, origenes, modos, areas = [], detenidos, almacenInicial, equipoInicial = "", subequipos = [], subequipoInicial = "" }: Props) {
   const vacio = {
-    folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_subequipos: (subequipoInicial ? [subequipoInicial] : []) as string[], id_origen: "", id_modo: "",
+    folio: "", id_almacen: almacenInicial, id_equipo: equipoInicial, id_area: "", id_subequipos: (subequipoInicial ? [subequipoInicial] : []) as string[], id_origen: "", id_modo: "",
     prioridad: "media" as Prioridad, fecha_ingreso: "",
     solicitante_nombre: operaciones ? usuario.nombre : "", solicitante_correo: operaciones ? usuario.correo : "",
     recibe_nombre: operaciones ? "" : usuario.nombre, descripcion: "",
   };
   const [d, setD] = useState(vacio);
+  // La falla es de un equipo o de un área de la planta (oficinas, comedor…); el área no se detiene.
+  const [destino, setDestino] = useState<"equipo" | "area">("equipo");
+  const deArea = destino === "area";
   const [res, setRes] = useState<Resultado | null>(null);
   const [folioMsg, setFolioMsg] = useState<string | null>(null);
   const [pend, start] = useTransition();
@@ -81,9 +87,12 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
 
   // Sistema de la falla: según el tipo del equipo elegido (manual de clasificación). Si cambia de equipo y el sistema ya no aplica, se limpia.
   const equipoElegido = equipos.find((e) => e.id_equipo === d.id_equipo);
+  const areaElegida = areas.find((a) => a.id_area === d.id_area);
   const opcSistemas = useMemo(
-    () => (equipoElegido ? opcionesDeSistema(modos, equipoElegido.categoria, equipoElegido.nombre_equipo) : []),
-    [modos, equipoElegido],
+    () => deArea
+      ? (areaElegida ? opcionesDeSistema(modos, AREA_FALLA, areaElegida.nombre) : [])
+      : (equipoElegido ? opcionesDeSistema(modos, equipoElegido.categoria, equipoElegido.nombre_equipo) : []),
+    [modos, equipoElegido, areaElegida, deArea],
   );
   const modoValido = opcSistemas.some((o) => o.valor === d.id_modo) ? d.id_modo : "";
   // Si el equipo es un andén con componentes, la falla se refiere a uno de ellos.
@@ -116,7 +125,9 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
       const r = await registrarSolicitud({
         ...d,
         id_modo: modoValido,
-        id_subequipos: subValidos,
+        id_equipo: deArea ? "" : d.id_equipo,
+        id_area: deArea ? d.id_area : "",
+        id_subequipos: deArea ? [] : subValidos,
         fecha_ingreso: d.fecha_ingreso ? new Date(d.fecha_ingreso).toISOString() : "",
       });
       setRes(r);
@@ -151,25 +162,39 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
           </Aviso>
         )}
 
-        <Bloque titulo="Activo">
-          <div className="md:col-span-2">
+        <Bloque titulo={deArea ? "Área" : "Activo"}>
+          {areas.length > 0 && (
+            <div className="md:col-span-2">
+              <Segmentado etiqueta="La falla es de" fondo="bg-papel" actual={destino} alElegir={(v) => { setDestino(v as "equipo" | "area"); setAvisoQr(null); }}
+                opciones={[{ v: "equipo", t: "Un equipo" }, { v: "area", t: "Un área de la planta" }]} />
+            </div>
+          )}
+          <div className={`md:col-span-2 ${deArea ? "hidden" : ""}`}>
             <button type="button" onClick={() => { setAvisoQr(null); setLeyendo(true); }} className="btn-sec min-h-12 w-full sm:w-auto">
               Escanear QR del equipo
             </button>
             <span className="ml-0 mt-2 block text-[13px] text-suave sm:ml-3 sm:mt-0 sm:inline">o elige la planta y el equipo a mano.</span>
             {avisoQr && <p role="status" className={`mt-2 text-[15px] ${avisoQr.ok ? "text-ok-texto" : "text-paro-texto"}`}>{avisoQr.texto}{avisoQr.href && <> <Link href={avisoQr.href} className="font-semibold underline">Ver la orden y liberar el equipo</Link></>}</p>}
           </div>
-          <EscanearQr abierto={leyendo} alCerrar={() => setLeyendo(false)} alLeer={alLeerQr} />
+          {!deArea && <EscanearQr abierto={leyendo} alCerrar={() => setLeyendo(false)} alLeer={alLeerQr} />}
           <Campo id="id_almacen" etiqueta="Planta" error={err("id_almacen")}>
             <Desplegable id="id_almacen" value={d.id_almacen} onChange={(v) => { set("id_almacen", v); set("id_equipo", ""); }} invalido={!!err("id_almacen")} icono={<IcoAlmacen />}
               placeholder="Selecciona planta" opciones={almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))} />
           </Campo>
+          {deArea ? (
+            <Campo id="id_area" etiqueta="Área" error={err("id_area")} ayuda="Una falla de área no detiene ningún equipo: puede haber varias órdenes abiertas a la vez.">
+              <Desplegable id="id_area" value={d.id_area} disabled={!d.id_almacen} onChange={(v) => set("id_area", v)} invalido={!!err("id_area")} icono={<IcoAlmacen />}
+                placeholder={d.id_almacen ? "Selecciona área" : "Primero elige la planta"}
+                opciones={areas.map((a) => ({ valor: a.id_area, etiqueta: a.nombre }))} />
+            </Campo>
+          ) : (
           <Campo id="id_equipo" etiqueta="Equipo" error={err("id_equipo")} ayuda={d.id_almacen && opcEquipos.length ? `${disponibles} disponible${disponibles === 1 ? "" : "s"} de ${opcEquipos.length}. Los detenidos ya tienen una orden abierta: libéralos desde Órdenes.` : undefined}>
             <Desplegable id="id_equipo" value={d.id_equipo} disabled={!d.id_almacen} onChange={(v) => set("id_equipo", v)} invalido={!!err("id_equipo")} icono={<IcoEquipo />}
               placeholder={d.id_almacen ? (opcEquipos.length ? (disponibles ? "Selecciona equipo" : "Todos los equipos de esta planta están detenidos") : "Esta planta no tiene equipos") : "Primero elige la planta"}
               opciones={opcEquipos} />
           </Campo>
-          {opcSub.length > 0 && (
+          )}
+          {!deArea && opcSub.length > 0 && (
             <fieldset className="md:col-span-2">
               <legend className="etiqueta">Componentes con falla</legend>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -195,13 +220,13 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
           <div className="hidden md:block" aria-hidden="true" />
           {!operaciones && (
             <Campo id="id_modo" etiqueta="Sistema" error={err("id_modo")} ayuda="El sistema de la pieza que falló. Si dudas, consulta el manual de clasificación.">
-              <Desplegable id="id_modo" value={modoValido} disabled={!d.id_equipo} onChange={(v) => set("id_modo", v)} invalido={!!err("id_modo")} icono={<IcoEquipo />} required
-                placeholder={d.id_equipo ? "Selecciona sistema" : "Primero elige el equipo"} opciones={opcSistemas} />
+              <Desplegable id="id_modo" value={modoValido} disabled={deArea ? !d.id_area : !d.id_equipo} onChange={(v) => set("id_modo", v)} invalido={!!err("id_modo")} icono={<IcoEquipo />} required
+                placeholder={(deArea ? d.id_area : d.id_equipo) ? "Selecciona sistema" : deArea ? "Primero elige el área" : "Primero elige el equipo"} opciones={opcSistemas} />
             </Campo>
           )}
           <Campo id="descripcion" etiqueta="Descripción" error={err("descripcion")} completo>
             <textarea id="descripcion" rows={5} className="campo" value={d.descripcion} onChange={(e) => set("descripcion", e.target.value)}
-              placeholder="Qué se observó, en qué condiciones, acciones tomadas" aria-invalid={!!err("descripcion")} />
+              placeholder={deArea ? "Dónde exactamente (oficina, sala, pasillo…), qué se observó y acciones tomadas" : "Qué se observó, en qué condiciones, acciones tomadas"} aria-invalid={!!err("descripcion")} />
           </Campo>
           <fieldset className="md:col-span-2">
             <legend className="etiqueta">Prioridad</legend>
@@ -253,7 +278,7 @@ export function FormRegistro({ operaciones, usuario, almacenes, equipos, origene
         <div className="caja-panel p-5">
           <p className="text-[17px] font-semibold">{operaciones ? "Generar solicitud" : "Registrar ingreso"}</p>
           <ul className="mt-3 space-y-2 text-[15px] text-suave">
-            {["El equipo pasa a En paro.", "Se asigna y se atiende.", "Al cerrar se mide el tiempo de paro."].map((t) => (
+            {(deArea ? ["Se abre la orden del área.", "Se asigna y se atiende.", "Al cerrar se mide el tiempo de atención."] : ["El equipo pasa a En paro.", "Se asigna y se atiende.", "Al cerrar se mide el tiempo de paro."]).map((t) => (
               <li key={t} className="flex gap-2.5"><Diente className="mt-1.5 h-3 w-3 shrink-0" />{t}</li>
             ))}
           </ul>

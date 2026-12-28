@@ -2,8 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
 import { esAdmin } from "@/lib/catalogos";
 import { Aviso, Encabezado } from "@/components/ui";
-import type { Almacen, Modo, Origen } from "@/lib/tipos";
-import { alternarActivo, crearAlmacen, crearModo, crearOrigen, guardarMetas, importarAlmacenes } from "./acciones";
+import type { Almacen, AreaFalla, Modo, Origen } from "@/lib/tipos";
+import { alternarActivo, crearAlmacen, crearArea, crearModo, crearOrigen, guardarMetas, importarAlmacenes } from "./acciones";
 import { ImportarAlmacenes } from "@/components/importar/ImportarAlmacenes";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { diagnosticarLlave } from "@/lib/diagnostico";
@@ -16,14 +16,16 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
   const { perfil, tenant } = await exigirRol(["admin"]);
   const sp = await searchParams;
   const supabase = await createClient();
-  const [a, o, m] = await Promise.all([
+  const [a, o, m, ar] = await Promise.all([
     supabase.from("almacenes").select("id_almacen, nombre_almacen, activo, ficha").order("nombre_almacen"),
     supabase.from("origenes_falla").select("id_origen, nombre, orden, activo").order("orden").order("nombre"),
     supabase.from("modos_falla").select("id_modo, nombre, orden, activo").order("orden").order("nombre"),
+    supabase.from("areas_falla").select("id_area, nombre, orden, activo").order("orden").order("nombre"),
   ]);
   const almacenes = (a.data ?? []) as (Almacen & { ficha: Ficha })[];
   const origenes = (o.data ?? []) as Origen[];
   const modos = (m.data ?? []) as Modo[];
+  const areas = (ar.data ?? []) as AreaFalla[];
   const diag = esAdmin(perfil.rol) ? await diagnosticarLlave() : null;
 
   return (
@@ -74,6 +76,10 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           sub="Se pide al cerrar cada orden. Responde por qué falló, para decidir la acción (capacitación, preventivo, rediseño)."
           placeholder="Ej. Sobrecarga, Contaminación"
           items={origenes.map((x) => ({ id: x.id_origen, nombre: x.nombre, activo: x.activo }))} />
+        <CatalogoFalla id="areas" titulo="Áreas sin equipo" tabla="areas" accion={crearArea}
+          sub="Lugares de la planta donde puede haber una falla que no es de un equipo: oficinas, comedor, despacho, mesa de control. Se eligen al registrar una solicitud."
+          placeholder="Ej. Sala de juntas, Almacén de papelería"
+          items={areas.map((x) => ({ id: x.id_area, nombre: x.nombre, activo: x.activo }))} />
       </div>
 
       {esAdmin(perfil.rol) && (

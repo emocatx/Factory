@@ -440,6 +440,7 @@ otro y en cualquier orden; como no comparten categorías, actualizar uno no toca
   Semana filtra la lista; las cifras de cumplimiento siguen siendo del plan completo.
 - El importador los separa en los tres pasos: equipos y trabajos de inmueble se leen, comparan y confirman con cifras aparte, y la
   lista se filtra por parte.
+- Son distintos de las «Áreas sin equipo» (`areas_falla`): aquellas son el lugar de una falla; estos, trabajos del plan.
 - Migración `20261228000003`, aplicada el 2026-12-28. Probado en una base local con el plan 2027 de CDN 2: 452 equipos y 255 trabajos.
 
 #### Página de Planes: resumen por año (2026-12-28)
@@ -670,6 +671,14 @@ automáticas, cumplimiento contra plan).
 - Un andén con una orden abierta queda detenido completo (una orden abierta por equipo); si hace falta atender dos componentes a la vez habrá que revisarlo.
 - Migración `20261223000001_andenes_subequipos_y_acciones.sql`. Aplicada el 2026-12-24 con el OK del usuario. Cargados en CDN 2: 77 andenes (un equipo cada uno) con 308 subequipos (empatados por el código del nombre; la serie repetida entre cortinas metálicas y rampas queda vacía), más 306 equipos sueltos (montacargas, cargadores, climatización, louvers, extractores, etc.); 420 equipos en total en CDN 2. El gancho del andén 215 llegó dañado y tiene su acción «valorar».
 
+### Fallas de área, sin equipo (2026-12-28)
+- Una orden es de **un equipo o de un área** de la planta (Oficinas, Comedor y cocineta, Mesa de control…), nunca de los dos. En Registro, el selector «Un equipo / Un área de la planta» cambia el segundo campo.
+- El **catálogo de áreas es de la empresa** (`areas_falla`, como causas y sistemas) y la planta la lleva la orden; el admin agrega áreas en Configuración › «Áreas sin equipo». Son **áreas generales** (13 sembradas: oficinas, salas de juntas, sanitarios y vestidores, comedor, mesa de control y despacho, sistemas y SITE, archivo e insumos, taller, lobby y módulos, muros y exteriores, luminarias, pisos y juntas, racks); la oficina o sala exacta se escribe en la descripción.
+- Un área **no se detiene**: no cambia estatus ni cuenta en paro, y puede tener varias órdenes abiertas. Los sistemas ofrecidos son los de infraestructura (obra civil, eléctrico, iluminación, hidrosanitario, climatización, cierres).
+- En las listas y la vista de órdenes, el área ocupa el lugar del nombre del equipo (`nombre_equipo`); `id_area` y `nombre_area` las distinguen.
+- Migración `20261228000001_fallas_de_area.sql`: simulada con rollback (varias abiertas en la misma área, rechaza equipo+área, sin destino y área sin planta) y aplicada el 2026-12-28 con el OK del usuario; sembró las 13 áreas y las 42 órdenes existentes siguen en la vista. El selector no aparece si la empresa no tiene áreas.
+- Pendiente: indicadores por área (hoy cuentan solo equipos), sembrar áreas al crear una empresa nueva.
+
 ## 8. Planes de suscripción (borrador)
 
 | Plan | Incluye |
@@ -796,6 +805,8 @@ automáticas, cumplimiento contra plan).
 | 2026-12-28 | **Actualizar el plan**: volver a subir el archivo reemplaza solo lo pendiente de hoy en adelante; lo hecho, en ejecución y vencido se queda. Detalle en §6, «Actualizar un plan ya cargado». Migración `20261228000002` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **Equipos por tipo**: la vista principal de Equipos muestra una tarjeta por tipo (montacargas, louver, andén…) con su total, los que están en Mantto, los que faltan en SAP y la planta; tocar una tarjeta abre la lista de ese tipo, con «← Todos los tipos» para volver. Hay filtro «Tipo» y el tipo viaja en la dirección (`?tipo=`). Buscar pasa directo a la lista. Los louvers 100 a 120 de CDN 2 se renombraron (el nombre se había cortado a «10», «11» y «12») |
 | 2026-12-24 | Técnicos múltiples por orden (varios técnicos con el mismo tiempo), tiempo normal o extra al cerrar y no se cierra una orden sin haberla iniciado; migración `20261221000006` aplicada |
+| 2026-12-28 | **Fallas de área**: una orden puede ser de un área (Oficinas, Comedor, Despacho, Mesa de control…) en lugar de un equipo; catálogo `areas_falla` editable por el admin; el área no se detiene. Migración `20261228000001` aplicada el 2026-12-28 |
+| 2026-12-28 | **Racks selectivos y de pallet runner son inmueble**: aunque traen SAP, el importador los lee como estructura (inmueble), no como equipos. Solo esos dos tipos de rack; «Racks pasillo» sigue siendo servicio |
 | 2026-12-28 | **Inmueble no es equipo**: el plan se sube en dos archivos (equipos e inmueble) y los trabajos de inmueble se programan sin contar como equipos; filtro «Plan» y un Excel por parte. Migración `20261228000003` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **Planes, página nueva**: resumen por año con avance, situaciones que se abren, desglose nosotros/proveedor y plan anterior; las acciones pasan al menú Opciones y a ventanas. Detalle en §6. Migración `20261228000004` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **La semana en Planes**: el resumen lista los preventivos que tocan en la semana y un botón imprime todas sus hojas de ruta con folio. Detalle en §6, «Hojas de ruta». Sin migración |

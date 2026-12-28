@@ -32,7 +32,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
     <>
       <Encabezado
         titulo={operaciones ? "Generar solicitud" : "Registro de ingreso"}
-        sub="Elige la planta y el equipo. Solo se registran equipos disponibles: al registrar, el equipo queda detenido hasta que se libere su orden."
+        sub="Elige la planta y el equipo, o un área de la planta (oficinas, comedor…). Un equipo registrado queda detenido hasta que se libere su orden; un área no se detiene."
       />
       <FormRegistro
         operaciones={operaciones}
@@ -41,6 +41,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
         equipos={cat.equipos}
         origenes={cat.origenes}
         modos={cat.modos}
+        areas={cat.areas}
         detenidos={detenidos}
         almacenInicial={almacenInicial}
         equipoInicial={delQr?.id_equipo ?? ""}

@@ -20,7 +20,8 @@ function traducir(m: string): string {
   if (m.includes("folio_ticket")) return "Ese folio ya existe en tu organización.";
   if (m.includes("row-level security")) return "No tienes permiso para esta acción.";
   if (m.includes("orden_cierre_completo")) return "Para cerrar hace falta el origen de falla.";
-  if (m.includes("orden_destino_valido")) return "Falta el equipo.";
+  if (m.includes("orden_destino_valido")) return "Falta el equipo o el área.";
+  if (m.includes("ordenes_area_fk")) return "Esa área ya no está disponible. Actualiza la página y elige otra.";
   if (m.includes("orden_fechas_validas")) return "La fecha de cierre no puede ser anterior al ingreso.";
   return m;
 }
@@ -34,7 +35,10 @@ function refrescar() {
 export async function registrarSolicitud(d: {
   folio: string;
   id_almacen: string;
+  /** Equipo con la falla; vacío si la falla es de un área. */
   id_equipo: string;
+  /** Área de la planta (Oficinas, Comedor…) cuando la falla no es de un equipo. */
+  id_area?: string;
   /** Componentes del andén a los que se refiere la falla (opcional, hasta 4). */
   id_subequipos?: string[];
   id_origen: string;
@@ -50,10 +54,13 @@ export async function registrarSolicitud(d: {
   const { perfil } = await obtenerSesion();
   if (!puedeSolicitar(perfil.rol)) return { ok: false, error: "No tienes permiso para registrar solicitudes." };
   if (!esUuid(d.id_almacen)) campos.id_almacen = "Selecciona la planta.";
-  if (!esUuid(d.id_equipo)) campos.id_equipo = "Selecciona el equipo.";
+  const deArea = !!d.id_area;
+  if (deArea) {
+    if (!esUuid(d.id_area)) campos.id_area = "Selecciona el área.";
+  } else if (!esUuid(d.id_equipo)) campos.id_equipo = "Selecciona el equipo.";
   if (d.id_origen && !esUuid(d.id_origen)) campos.id_origen = "Causa inválida.";
   const subs = [...new Set(d.id_subequipos ?? [])];
-  if (subs.length > 4 || subs.some((s) => !esUuid(s))) campos.id_subequipo = "Elige hasta 4 componentes.";
+  if (!deArea && (subs.length > 4 || subs.some((s) => !esUuid(s)))) campos.id_subequipo = "Elige hasta 4 componentes.";
   // Mantenimiento clasifica la falla al registrarla; Operaciones solo la reporta y el sistema se confirma al cerrar.
   if (perfil.rol !== "operaciones" && !esUuid(d.id_modo)) campos.id_modo = "Elige el sistema de la falla.";
   else if (d.id_modo && !esUuid(d.id_modo)) campos.id_modo = "Sistema inválido.";
@@ -73,7 +80,8 @@ export async function registrarSolicitud(d: {
     .from("ordenes_mantenimiento")
     .insert({
       folio_ticket: folio,
-      id_equipo: d.id_equipo,
+      id_equipo: deArea ? null : d.id_equipo,
+      id_area: deArea ? d.id_area : null,
       id_almacen: d.id_almacen,
       id_origen: d.id_origen || null,
       id_modo: d.id_modo || null,
@@ -87,7 +95,7 @@ export async function registrarSolicitud(d: {
     .select("id_orden, folio_ticket")
     .single();
   if (error) return { ok: false, error: traducir(error.message) };
-  if (subs.length) {
+  if (subs.length && !deArea) {
     const { error: e2 } = await supabase.rpc("registrar_subequipos_orden", { p_id_orden: data.id_orden, p_subequipos: subs });
     if (e2) { refrescar(); return { ok: false, error: `La solicitud ${data.folio_ticket} quedó registrada, pero no se anotaron los componentes: ${traducir(e2.message)}` }; }
   }

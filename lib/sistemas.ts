@@ -14,6 +14,8 @@ const ELEC = "Eléctrico", CTRL = "Control y sensores", HID = "Hidráulico", NEU
 
 // El orden importa: lo más específico va primero (p. ej. «cortina de aire» antes que «cortina»).
 const REGLAS: Regla[] = [
+  // Falla de un área (oficinas, comedor, despacho…), no de un equipo: la categoría se manda como AREA_FALLA.
+  { rx: /__area__/, principales: [OBRA, ELEC, ILU, SANI, CLIMA, CIE], posibles: [EST] },
   { rx: /pallet ?runner|lanzadera/, principales: [ENE, MOT, CTRL, ROD, ELEV], posibles: [ELEC, EST] },
   { rx: /plataforma/, principales: [HID, ELEV, ENE, MOT, ROD, ELEC, CTRL], posibles: [EST] },
   { rx: /apilador/, principales: [ENE, MOT, ELEV, HID, ELEC], posibles: [ROD, CTRL] },
@@ -34,7 +36,10 @@ const REGLAS: Regla[] = [
   { rx: /mobiliario/, principales: [OBRA], posibles: [] },
 ];
 
-const sinAcentos = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Categoría que se manda a `opcionesDeSistema` cuando la falla es de un área y no de un equipo. */
+export const AREA_FALLA = "__area__";
+
+const sinAcentos =(s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Sistemas que aplican a un equipo (por su tipo y, si no lo tiene, por su nombre), o null si no hay regla. */
 export function sistemasDe(categoria: string | null | undefined, nombreEquipo: string): { principales: string[]; posibles: string[] } | null {

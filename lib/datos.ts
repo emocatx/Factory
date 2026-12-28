@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
 import { SOLO_EQUIPOS } from "./inmueble";
-import type { Almacen, Equipo, Linea, Modo, Origen, Perfil } from "./tipos";
+import type { Almacen, AreaFalla, Equipo, Linea, Modo, Origen, Perfil } from "./tipos";
 
 /** Error de una consulta de Supabase (PostgREST): mensaje y código de Postgres o de PostgREST. */
 export type ErrorConsulta = { message: string; code?: string };
@@ -36,7 +36,7 @@ export const catalogos = ({ equipos = true }: { equipos?: boolean } = {}) => cat
 // Una sola lectura por petición: el layout, la barra lateral y la página piden los mismos catálogos.
 const catalogosDe = cache(async (equipos: boolean) => {
   const supabase = await createClient();
-  const [a, l, e, o, m] = await Promise.all([
+  const [a, l, e, o, m, ar] = await Promise.all([
     supabase.from("almacenes").select("id_almacen, nombre_almacen, activo").eq("activo", true).order("nombre_almacen"),
     Promise.resolve({ data: [] as Linea[] }),
     !equipos ? Promise.resolve({ data: [] as Equipo[] }) : todasLasPaginas<Equipo>((desde, hasta) =>
@@ -50,10 +50,14 @@ const catalogosDe = cache(async (equipos: boolean) => {
         .range(desde, hasta)),
     supabase.from("origenes_falla").select("id_origen, nombre, orden, activo").eq("activo", true).order("orden"),
     supabase.from("modos_falla").select("id_modo, nombre, orden, activo").eq("activo", true).order("orden"),
+    // Si la tabla aún no existe, la consulta falla sin romper nada y la lista queda vacía.
+    supabase.from("areas_falla").select("id_area, nombre, orden, activo").eq("activo", true).order("orden").order("nombre"),
   ]);
   const origenes = (o.data ?? []) as Origen[];
   const modos = (m.data ?? []) as Modo[];
+  const areas = (ar.data ?? []) as AreaFalla[];
   return {
+    areas,
     almacenes: (a.data ?? []) as Almacen[],
     lineas: (l.data ?? []) as Linea[],
     equipos: (e.data ?? []) as Equipo[],

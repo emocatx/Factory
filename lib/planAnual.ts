@@ -51,7 +51,10 @@ const REGLAS: [Categoria, RegExp][] = [
   ["climatizacion", /mini ?splits?|cass?ett?e|casette|\buma\b|hvac|condensador|aire acondicionado|chiller|fan ?coil|paquete de aire|unidad paquete|adiabatico/],
   ["refrigeracion", /congela|refrigera|camara fria|mesa fria|cuarto frio|enfriador|antecamara|precamara|multipack/],
   ["compresor", /compresor/],
-  ["louver", /louver/], ["extractor", /extractor/], ["inyector", /inyector/], ["racks", /\brack|proteccion/], ["anden", /\banden/],
+  ["louver", /louver/], ["extractor", /extractor/], ["inyector", /inyector/],
+  // Los racks selectivos y de pallet runner tienen SAP pero son estructura del inmueble, no equipos (decisión del 2026-12-28).
+  ["estructura", /^racks? (selectivos?|pallet ?runner)/],
+  ["racks", /\brack|proteccion/], ["anden", /\banden/],
   ["cortina", /cortina|porton/], ["puerta", /puerta|salida/], ["taller", /taller/], ["vestidor", /vestidor|lock/],
   ["bano", /\bbano|sanitari|mingitorio/], ["comedor", /comedor|cocineta/],
   ["oficina", /oficina|lobby|looby|sala de|archivo|recepcion|\bsite\b|sistemas|mobiliario|relaciones laborales|pasillo administrativo/],
