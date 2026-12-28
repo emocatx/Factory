@@ -2,19 +2,23 @@
 
 import { useState, useTransition } from "react";
 import { Desplegable } from "@/components/Desplegable";
+import { OPCIONES_PARTE, type ParteDelPlan } from "@/lib/inmueble";
 import { FormFiltros } from "@/components/FormFiltros";
 import { marcarHecho } from "./acciones";
 
 /** Almacén de la pantalla Planes; se aplica al elegir (sin recargar), conservando la vista. */
-export function SelectorAlmacen({ valor, vista, opciones }: {
+/** Planta y parte del plan (completo, equipos o inmueble). */
+export function SelectorAlmacen({ valor, parte, vista, opciones }: {
   valor: string;
+  parte: ParteDelPlan;
   vista: string;
   opciones: { valor: string; etiqueta: string }[];
 }) {
   return (
-    <FormFiltros className="relative z-30">
+    <FormFiltros className="relative z-30 flex flex-wrap items-center gap-2">
       {vista !== "planes" && <input type="hidden" name="vista" value={vista} />}
       <Desplegable key={valor} id="planes-almacen" name="almacen" etiqueta="Planta" compacto autoEnviar defaultValue={valor} opciones={opciones} />
+      <Desplegable key={`p${parte}`} id="planes-parte" name="parte" etiqueta="Plan" compacto autoEnviar defaultValue={parte} opciones={OPCIONES_PARTE} />
       <button className="sr-only">Aplicar</button>
     </FormFiltros>
   );

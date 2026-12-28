@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
+import { SOLO_EQUIPOS } from "./inmueble";
 import type { Almacen, Equipo, Linea, Modo, Origen, Perfil } from "./tipos";
 
 /** Error de una consulta de Supabase (PostgREST): mensaje y código de Postgres o de PostgREST. */
@@ -43,6 +44,7 @@ const catalogosDe = cache(async (equipos: boolean) => {
         .from("equipos")
         .select("id_equipo, id_almacen, id_linea, sap_id, serie, clave_id, nombre_equipo, categoria, estatus, propiedad, codigo_qr")
         .neq("estatus", "baja")
+        .or(SOLO_EQUIPOS)
         .order("nombre_equipo")
         .order("id_equipo")
         .range(desde, hasta)),

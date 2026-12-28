@@ -83,12 +83,19 @@ export type ResumenCarga = {
   planes_nuevos: number; asignaciones_nuevas: number; fichas: number;
   /** Fechas del calendario guardadas en el programa (programa_mantenimiento). */
   programadas_nuevas: number;
+  /** Al actualizar un plan ya cargado (private.actualizar_pendientes). Faltan si el archivo no trae fechas. */
+  movidas?: number; quitadas?: number; movidas_con_responsable?: number; quitadas_con_responsable?: number;
+  planes_cambiados?: number; asignaciones_quitadas?: number; equipos_ausentes?: number;
+  cerradas_intactas?: number; vencidas_intactas?: number;
 };
+/** Un servicio pendiente que se mueve (ahora = fecha nueva) o se quita (ahora = null). */
+export type CambioPrograma = { equipo: string; plan: string; antes: string; ahora: string | null };
 
 /**
  * Carga el programa anual ya revisado en la vista previa (ver lib/planAnual.ts → armarCarga): equipos con su
  * categoría, planes, asignaciones desde la fecha del programa y fichas de almacén, todo en una transacción.
- * Volver a cargar el mismo archivo no duplica nada. Solo el administrador.
+ * Volver a cargar el mismo archivo no duplica nada; con modo "actualizar", lo pendiente queda como el archivo y lo ya
+ * hecho no se toca. Solo el administrador y el planeador.
  */
 export async function cargarProgramaAnual(carga: Carga): Promise<Resultado & { resumen?: ResumenCarga }> {
   await exigirRol(["admin", "planeador"]);
@@ -100,7 +107,7 @@ export async function cargarProgramaAnual(carga: Carga): Promise<Resultado & { r
   const r = data as ResumenCarga;
   return {
     ok: true, resumen: r,
-    mensaje: `Programa cargado: ${r.equipos_nuevos} equipos nuevos, ${r.equipos_actualizados} actualizados, ${r.planes_nuevos} planes nuevos, ${r.asignaciones_nuevas} asignaciones y ${r.programadas_nuevas ?? 0} fechas programadas.`,
+    mensaje: `Programa cargado: ${r.equipos_nuevos} equipos nuevos, ${r.equipos_actualizados} actualizados, ${r.planes_nuevos} planes nuevos, ${r.asignaciones_nuevas} asignaciones y ${r.programadas_nuevas ?? 0} fechas programadas.${r.movidas || r.quitadas ? ` De lo pendiente, ${r.movidas ?? 0} servicios cambiaron de fecha y ${r.quitadas ?? 0} se quitaron.` : ""}`,
   };
 }
 
@@ -114,6 +121,8 @@ export type Simulacion = ResumenCarga & {
   agenda: { vencidos: number; proximos_30: number; despues: number };
   /** Cómo queda el programa después de la carga: total, primera y última fecha, fechas por mes ("2026-02"). */
   programa: { total: number; desde: string | null; hasta: string | null; por_mes: Record<string, number> };
+  /** Hasta 300 servicios que se mueven o se quitan; primero los que se quitan. */
+  cambios_programa?: CambioPrograma[];
 };
 
 /** Corre la carga completa en la base y la deshace: dice qué va a pasar sin guardar nada. */

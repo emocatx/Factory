@@ -4,6 +4,7 @@
 //    denominación, su plan por frecuencia (1M…12M), lanzamientos, horas y el calendario semanal;
 //  · la plantilla Factory (lib/plantillaFactory.ts): una fila por activo y frecuencia, con columnas fijas.
 // No guarda nada. Sirve igual para cualquier programa de cualquier planta.
+import { CATEGORIAS_INMUEBLE } from "./inmueble";
 
 export const FRECUENCIAS = ["1M", "2M", "3M", "4M", "6M", "12M"] as const;
 export type Frecuencia = (typeof FRECUENCIAS)[number];
@@ -35,7 +36,7 @@ export const CON_RENDER = new Set<Categoria>(["montacargas", "palletrunner", "tr
  * oficinas CDNF", "Instalaciones eléctricas andenes") también es servicio.
  */
 export const SERVICIO = /^(revi[sc]i?on|reparacion|in[ps]{1,3}e?cc?i?on|resane|pintura|pintra|limpieza|cal[ae]fateo|re?emplazo|analisis|mantenimiento|balizamiento|impermeabilizacion|instalacion(es)?|luminarias?)\b/;
-const AREAS = new Set<Categoria>(["taller", "vestidor", "bano", "comedor", "oficina", "area", "estructura", "balizamiento", "exterior", "jardineria", "limpieza", "pintura", "servicio"]);
+const AREAS = CATEGORIAS_INMUEBLE;
 
 // El orden importa: primero el tipo de activo y después el tipo de trabajo. Las actividades ("Resane y pintura
 // andén…") no toman la categoría del equipo que nombran: van a pintura, limpieza o servicios generales.
@@ -590,6 +591,10 @@ export type Carga = {
   /** Fechas programadas del calendario: i = activo, n = plan, f = fecha (AAAA-MM-DD). Van a programa_mantenimiento. */
   programa: { i: number; n: string; f: string }[];
   fichas: { alm: string; ficha: Record<string, unknown> }[];
+  /** "actualizar": lo pendiente de hoy en adelante queda como el archivo; sin modo, la carga solo agrega. */
+  modo?: "actualizar";
+  /** Al actualizar, saca del programa los equipos de esas plantas y categorías que no vienen en el archivo. */
+  quitar_ausentes?: boolean;
 };
 
 /**

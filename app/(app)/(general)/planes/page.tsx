@@ -11,6 +11,7 @@ import { ImportarPrograma } from "@/components/importar/ImportarPrograma";
 import { PanelPlanes } from "./PanelPlanes";
 import { BotonHecho, SelectorAlmacen } from "./Controles";
 import { VistaSemana } from "./VistaSemana";
+import { leerParte } from "@/lib/inmueble";
 import { cargarProgramaAnual, recordarImportacion, simularProgramaAnual, validarEquiposPrograma } from "./acciones";
 import type { MapeosGuardados } from "@/lib/plantillaFactory";
 import type { PlanEquipo, PlanMantenimiento } from "@/lib/tipos";
@@ -27,20 +28,22 @@ type Entrada = { fecha: string; plan: string; tipo: PlanEquipo["tipo"]; ids: str
 export default async function Planes({
   searchParams,
 }: {
-  searchParams: Promise<{ almacen?: string; vista?: string; mes?: string; nuevo?: string; semana?: string; resp?: string; estatus?: string }>;
+  searchParams: Promise<{ almacen?: string; vista?: string; mes?: string; nuevo?: string; semana?: string; resp?: string; estatus?: string; parte?: string }>;
 }) {
   const { perfil } = await obtenerSesion();
   const f = await searchParams;
   const almacen = esUuid(f.almacen) ? f.almacen : "";
+  const parte = leerParte(f.parte);
+  const enlace = { ...(almacen ? { almacen } : {}), ...(parte ? { parte } : {}) };
   const vista = f.vista === "calendario" || f.vista === "semana" ? f.vista : "planes";
   const editar = puedeAsignarPrograma(perfil.rol);
-  // Vista, conservando el almacén elegido (Planes | Calendario | Semana).
+  // Vista, conservando el almacén y la parte del plan elegidos (Planes | Calendario | Semana).
   const segmentado = (actual: string) => (
     <Segmentado etiqueta="Vista" actual={actual} scroll={false}
       opciones={[
-        { v: "planes", t: "Planes", href: `?${new URLSearchParams(almacen ? { almacen } : {})}` },
-        { v: "calendario", t: "Calendario", href: `?${new URLSearchParams({ ...(almacen ? { almacen } : {}), vista: "calendario" })}` },
-        { v: "semana", t: "Semana", href: `?${new URLSearchParams({ ...(almacen ? { almacen } : {}), vista: "semana" })}` },
+        { v: "planes", t: "Planes", href: `?${new URLSearchParams(enlace)}` },
+        { v: "calendario", t: "Calendario", href: `?${new URLSearchParams({ ...enlace, vista: "calendario" })}` },
+        { v: "semana", t: "Semana", href: `?${new URLSearchParams({ ...enlace, vista: "semana" })}` },
       ]} />
   );
   // Programa semanal: su propia consulta (no necesita los planes ni las asignaciones de abajo).
@@ -58,7 +61,9 @@ export default async function Planes({
 
   // Alcance: un almacén o toda la empresa.
   const equipos = almacen ? cat.equipos.filter((e) => e.id_almacen === almacen) : cat.equipos;
-  const asig = almacen ? todas.filter((a) => a.id_almacen === almacen) : todas;
+  // `catalogos` solo trae equipos: un servicio de algo que no está ahí es un trabajo de inmueble.
+  const idsEquipos = new Set(cat.equipos.map((e) => e.id_equipo));
+  const asig = todas.filter((a) => (!almacen || a.id_almacen === almacen) && (!parte || idsEquipos.has(a.id_equipo) === (parte === "equipos")));
   const nombreAlcance = cat.almacenes.find((a) => a.id_almacen === almacen)?.nombre_almacen ?? "Todas las plantas";
   const porAlmacen = new Map<string, number>();
   for (const e of cat.equipos) porAlmacen.set(e.id_almacen, (porAlmacen.get(e.id_almacen) ?? 0) + 1);
@@ -66,7 +71,7 @@ export default async function Planes({
     { valor: "", etiqueta: `Todos · ${cat.equipos.length} equipos` },
     ...cat.almacenes.filter((a) => porAlmacen.has(a.id_almacen)).map((a) => ({ valor: a.id_almacen, etiqueta: `${a.nombre_almacen} · ${porAlmacen.get(a.id_almacen)} equipos` })),
   ];
-  const qs = (extra: Record<string, string>) => "?" + new URLSearchParams(Object.entries({ almacen, ...extra }).filter(([, v]) => v)).toString();
+  const qs = (extra: Record<string, string>) => "?" + new URLSearchParams(Object.entries({ almacen, parte, ...extra }).filter(([, v]) => v)).toString();
 
   const hoy = hoyMx();
   const conFecha = asig.filter((a) => a.dias_restantes !== null);
@@ -111,7 +116,7 @@ export default async function Planes({
     <>
       <Encabezado titulo="Planes de mantenimiento" sub={"Preventivos e inspecciones, por planta."}>
         <Link href="/hojas-ruta" className="btn-sec">Hojas de ruta</Link>
-        <SelectorAlmacen valor={almacen} vista={vista} opciones={opcionesAlmacen} />
+        <SelectorAlmacen valor={almacen} parte={parte} vista={vista} opciones={opcionesAlmacen} />
         {segmentado(vista)}
       </Encabezado>
 
@@ -227,8 +232,11 @@ export default async function Planes({
         </>
       )}
 
-      <Seccion titulo="Administrar planes" sub={editar ? "Carga por Excel, crea planes y asígnalos seleccionando equipos." : "Descarga el plan completo en Excel."}
-        extra={<a href={`/planes/excel`} className="btn-sec" download>Descargar Excel</a>}>
+      <Seccion titulo="Administrar planes" sub={editar ? "Carga por Excel, crea planes y asígnalos seleccionando equipos." : "Descarga el plan en Excel: equipos e inmueble por separado."}
+        extra={<div className="flex flex-wrap gap-2">
+          <a href="/planes/excel?parte=equipos" className="btn-sec" download>Excel de equipos</a>
+          <a href="/planes/excel?parte=inmueble" className="btn-sec" download>Excel de inmueble</a>
+        </div>}>
         {editar ? (
           <>
             {/* Un solo importador: plantilla Factory, CABLOMTO-F01 o tabla propia; crea equipos, así que solo el administrador y el planeador */}

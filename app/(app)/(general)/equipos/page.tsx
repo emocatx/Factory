@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
 import { catalogos, todasLasPaginas } from "@/lib/datos";
 import { esUuid } from "@/lib/filtros";
+import { SOLO_EQUIPOS } from "@/lib/inmueble";
 import { puedeAdministrar } from "@/lib/catalogos";
 import { Aviso, Encabezado } from "@/components/ui";
 import type { Equipo } from "@/lib/tipos";
@@ -24,7 +25,7 @@ export default async function Equipos({
   // Se traen todos (también las bajas) y se filtra en el navegador: buscar y filtrar responden al escribir.
   // Las órdenes abiertas van en la misma vuelta para avisar en la ventana antes de mover o dar de baja.
   const [cat, { data }, { data: abiertasData }, gasto] = await Promise.all([catalogos(), todasLasPaginas<Equipo>((desde, hasta) => supabase.from("equipos")
-    .select("id_equipo, id_almacen, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad, modelo, fabricante, proveedor, categoria")
+    .select("id_equipo, id_almacen, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad, modelo, fabricante, proveedor, categoria").or(SOLO_EQUIPOS)
     .order("nombre_equipo").order("id_equipo").range(desde, hasta)),
   todasLasPaginas<{ id_equipo: string | null }>((desde, hasta) => supabase.from("ordenes_mantenimiento")
     .select("id_equipo").in("estatus_orden", ["pendiente", "asignada", "en_proceso"]).order("id_orden").range(desde, hasta)),

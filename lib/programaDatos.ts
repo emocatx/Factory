@@ -3,6 +3,7 @@ import { createClient } from "./supabase/server";
 import { todasLasPaginas, type ErrorConsulta } from "./datos";
 import { esUuid } from "./filtros";
 import { hoyMx } from "./planes";
+import { filtroParte, type ParteDelPlan } from "./inmueble";
 import {
   COLUMNAS_LISTA, ESTATUS_ABIERTOS, rangoSemana, semanaDe,
   type EstatusPrograma, type FilaLista, type ResumenPrograma,
@@ -12,7 +13,7 @@ import type { Rol } from "./tipos";
 const COLUMNAS = COLUMNAS_LISTA.join(", ");
 
 /** responsable: id de la persona o "sin" (sin asignar). */
-export type FiltrosPrograma = { almacen?: string; responsable?: string; estatus?: EstatusPrograma[] };
+export type FiltrosPrograma = { almacen?: string; responsable?: string; estatus?: EstatusPrograma[]; parte?: ParteDelPlan };
 
 /** Por qué no llegaron los datos: falta aplicar la migración del programa, o la consulta falló. */
 export type FallaPrograma = "migracion" | "consulta";
@@ -26,11 +27,13 @@ export const faltaMigracion = (e: ErrorConsulta | null | undefined) =>
 
 const falla = (e: ErrorConsulta | null): FallaPrograma | null => (!e ? null : faltaMigracion(e) ? "migracion" : "consulta");
 
-/** Filtros comunes de la lista (almacén y responsable, con "sin" = sin asignar). */
-function filtrar<Q extends { eq(c: string, v: string): Q; is(c: string, v: null): Q }>(q: Q, filtros: FiltrosPrograma): Q {
+/** Filtros comunes de la lista (almacén, responsable con "sin" = sin asignar, y parte del plan). */
+function filtrar<Q extends { eq(c: string, v: string): Q; is(c: string, v: null): Q; or(f: string): Q }>(q: Q, filtros: FiltrosPrograma): Q {
   if (esUuid(filtros.almacen)) q = q.eq("id_almacen", filtros.almacen);
   if (filtros.responsable === "sin") q = q.is("id_responsable", null);
   else if (esUuid(filtros.responsable)) q = q.eq("id_responsable", filtros.responsable);
+  const parte = filtroParte(filtros.parte ?? "");
+  if (parte) q = q.or(parte);
   return q;
 }
 

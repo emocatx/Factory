@@ -409,6 +409,32 @@ Permisos: crea y actualiza equipos, así que solo el administrador. Los demás e
 asignándolos desde la pantalla. La carga de equipos con ficha técnica (serie, modelo, proveedor) sigue en Equipos, y
 la de almacenes en Configuración.
 
+#### Actualizar un plan ya cargado (2026-12-28)
+Se vuelve a subir el archivo; **nunca se elimina el plan viejo** (borrarlo se llevaría sus servicios hechos). La función
+`private.actualizar_pendientes` (migración `20261228000002`) deja lo pendiente igual que el archivo:
+- **No se toca:** lo completado, lo no realizado, lo que está en ejecución ni lo vencido (actualizar no borra atrasos).
+- **Lo pendiente de hoy en adelante** se mueve a la fecha nueva y conserva a su responsable, se quita o se agrega. Un
+  servicio reprogramado en la app se respeta si su fecha original sigue en el archivo.
+- **Alcance:** solo las plantas, categorías y años que trae el archivo. Subir montacargas no toca andenes; subir 2027 no
+  toca lo pendiente de 2026.
+- **Equipos que no vienen:** salen del programa si se deja marcada la casilla de la vista previa; el equipo no se borra.
+- Un servicio ya hecho cuyo día cambió en el archivo (hasta media frecuencia) no se vuelve a programar. Las fechas ya
+  pasadas no se agregan si ya había programa, para no crear vencidos.
+- La frecuencia y las tareas del plan toman las del archivo; las tareas escritas a mano no se cambian por la nota de
+  códigos SAP.
+- La vista previa simula todo antes de guardar y cada servicio movido o quitado queda en la bitácora.
+
+#### Equipos e inmueble: un plan, dos archivos (2026-12-28)
+CAB lleva el plan en dos archivos porque así los imprime: uno de equipos y otro de inmueble. Se suben los dos, uno tras
+otro y en cualquier orden; como no comparten categorías, actualizar uno no toca al otro.
+- **Los trabajos de inmueble no son equipos.** Son las categorías de áreas y actividades (oficinas, baños, muros, pintura,
+  limpieza, servicios generales…), en `lib/inmueble.ts` y `private.es_inmueble`. Se programan, asignan y cierran igual,
+  pero no salen en Equipos, etiquetas ni Registro, ni cuentan en disponibilidad, indicadores o «equipos sin plan».
+- Andenes, louvers, clima, bombas y tableros **sí son equipos**, aunque estén fijos a la nave.
+- Planes, Calendario y Semana tienen el filtro «Plan» (Completo, Equipos, Inmueble) y hay un Excel de cada parte. En
+  Semana filtra la lista; las cifras de cumplimiento siguen siendo del plan completo.
+- Migración `20261228000003`, aplicada el 2026-12-28. Probado en una base local con el plan 2027 de CDN 2: 452 equipos y 255 trabajos.
+
 ### Programa anual CABLOMTO-F01 (traductor)
 
 `lib/planAnual.ts` lee el Excel del programa anual (una fila por activo: almacén, número SAP, denominación,
@@ -744,5 +770,7 @@ automáticas, cumplimiento contra plan).
 | 2026-12-23 | Andén = un equipo con QR y subequipos (cortina metálica, cortina de aire, gancho, rampa) con estado instalado/dañado/no lo tiene; las órdenes señalan el componente; lo dañado o faltante abre una acción por hacer que ven solo planeación, supervisión, coordinación y admin; louvers y demás equipos siguen sueltos | 
 | 2026-12-24 | Etiquetas de refacciones: la ventana de cada etiqueta deja **registrar el conteo físico** («¿Cuántas contaste?» → «Ajustar inventario») como un ajuste de inventario con nota «Conteo físico al etiquetar», sin abrir otra pestaña; las copias quedan en lo contado. Se quitó Zebra Browser Print de la interfaz (y `ZebraImprimir`, `lib/zebra.ts`, `lib/zpl.ts`); el ajuste de izquierda/arriba y la impresión por navegador siguen igual |
 | 2026-12-24 | Migración de andenes aplicada y carga de CDN 2: 77 andenes con 308 subequipos y 306 equipos sueltos (420 en CDN 2) |
+| 2026-12-28 | **Actualizar el plan**: volver a subir el archivo reemplaza solo lo pendiente de hoy en adelante; lo hecho, en ejecución y vencido se queda. Detalle en §6, «Actualizar un plan ya cargado». Migración `20261228000002` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **Equipos por tipo**: la vista principal de Equipos muestra una tarjeta por tipo (montacargas, louver, andén…) con su total, los que están en Mantto, los que faltan en SAP y la planta; tocar una tarjeta abre la lista de ese tipo, con «← Todos los tipos» para volver. Hay filtro «Tipo» y el tipo viaja en la dirección (`?tipo=`). Buscar pasa directo a la lista. Los louvers 100 a 120 de CDN 2 se renombraron (el nombre se había cortado a «10», «11» y «12») |
 | 2026-12-24 | Técnicos múltiples por orden (varios técnicos con el mismo tiempo), tiempo normal o extra al cerrar y no se cierra una orden sin haberla iniciado; migración `20261221000006` aplicada |
+| 2026-12-28 | **Inmueble no es equipo**: el plan se sube en dos archivos (equipos e inmueble) y los trabajos de inmueble se programan sin contar como equipos; filtro «Plan» y un Excel por parte. Migración `20261228000003` aplicada el 2026-12-28 con el OK del usuario |

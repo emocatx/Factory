@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { catalogos } from "@/lib/datos";
 import { esUuid } from "@/lib/filtros";
+import { leerParte, OPCIONES_PARTE } from "@/lib/inmueble";
 import { hoyMx, sumarDias } from "@/lib/planes";
 import { programaSemana, programaVencidos, resumenPrograma, responsablesPrograma } from "@/lib/programaDatos";
 import {
@@ -25,7 +26,7 @@ const LIMITE_VENCIDOS = 200;
 /** Con más vencidos que esto, la sección empieza plegada para no empujar la semana hacia abajo. */
 const PLEGAR_DESDE = 15;
 
-export type FiltrosSemana = { almacen: string; semana?: string; resp?: string; estatus?: string };
+export type FiltrosSemana = { almacen: string; semana?: string; resp?: string; estatus?: string; parte?: string };
 
 /**
  * Programa semanal de preventivos: qué toca en la semana, quién lo hace y qué falta. Arriba el cumplimiento del
@@ -48,6 +49,7 @@ export async function VistaSemana({ perfil, f, segmentado }: {
   const siguiente = semanaDe(sumarDias(rango.desde, 7));
 
   const almacen = esUuid(f.almacen) ? f.almacen : "";
+  const parte = leerParte(f.parte);
   const resp = esUuid(f.resp) ? f.resp : f.resp === "sin" ? "sin" : "";
   const estatus = f.estatus === "abiertos" || f.estatus === "vencidos" || (f.estatus && esEstatusPrograma(f.estatus)) ? f.estatus : "";
   const estatusConsulta: EstatusPrograma[] | undefined =
@@ -60,14 +62,14 @@ export async function VistaSemana({ perfil, f, segmentado }: {
   const conVencidos = esActual && (estatus === "" || estatus === "abiertos" || estatus === "vencidos");
   const [{ resumen, error: fallaResumen }, semana, responsables, cat, vencidos] = await Promise.all([
     resumenPrograma(`${anio}-01-01`, `${anio}-12-31`, { almacen, responsable: resp === "sin" ? undefined : resp }),
-    programaSemana(elegida.anio, elegida.semana, { almacen, responsable: resp, estatus: estatusConsulta }),
+    programaSemana(elegida.anio, elegida.semana, { almacen, responsable: resp, estatus: estatusConsulta, parte }),
     responsablesPrograma(),
     catalogos({ equipos: false }),
-    conVencidos ? programaVencidos({ almacen, responsable: resp }, LIMITE_VENCIDOS) : null,
+    conVencidos ? programaVencidos({ almacen, responsable: resp, parte }, LIMITE_VENCIDOS) : null,
   ]);
 
   const qs = (extra: Record<string, string>) =>
-    "?" + new URLSearchParams(Object.entries({ vista: "semana", almacen, resp, estatus, ...extra }).filter(([, v]) => v)).toString();
+    "?" + new URLSearchParams(Object.entries({ vista: "semana", almacen, parte, resp, estatus, ...extra }).filter(([, v]) => v)).toString();
 
   const filtros = (
     <FormFiltros className="relative z-30 flex flex-wrap items-center gap-2">
@@ -75,6 +77,7 @@ export async function VistaSemana({ perfil, f, segmentado }: {
       {!esActual && <input type="hidden" name="semana" value={clave(elegida)} />}
       <Desplegable key={`a${almacen}`} id="semana-almacen" name="almacen" etiqueta="Planta" compacto autoEnviar defaultValue={almacen}
         opciones={[{ valor: "", etiqueta: "Todos" }, ...cat.almacenes.map((a) => ({ valor: a.id_almacen, etiqueta: a.nombre_almacen }))]} />
+      <Desplegable key={`p${parte}`} id="semana-parte" name="parte" etiqueta="Plan" compacto autoEnviar defaultValue={parte} opciones={OPCIONES_PARTE} />
       <Desplegable key={`r${resp}`} id="semana-responsable" name="resp" etiqueta="Responsable" compacto autoEnviar defaultValue={resp}
         opciones={[
           { valor: "", etiqueta: "Todos" },

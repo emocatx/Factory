@@ -3,18 +3,23 @@ import { createClient } from "@/lib/supabase/server";
 import { todasLasPaginas } from "@/lib/datos";
 import { etiquetaTipo } from "@/lib/planes";
 import type { PlanEquipo } from "@/lib/tipos";
+import { filtroParte, leerParte } from "@/lib/inmueble";
 
 /**
  * Excel del plan (CSV que Excel abre directo): todos los equipos de la empresa, una fila por equipo y
  * servicio; los que no tienen plan salen con las columnas del plan vacías para llenarlas y subirlo.
+ * ?parte=equipos o ?parte=inmueble descarga solo esa parte del plan; sin parte, todo.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const parte = leerParte(new URL(req.url).searchParams.get("parte"));
+  const filtro = filtroParte(parte);
   await obtenerSesion();
   const supabase = await createClient();
   const [{ data: equipos }, { data: asignaciones }, { data: planes }] = await Promise.all([
-    todasLasPaginas<{ id_equipo: string; sap_id: string | null; serie: string | null; nombre_equipo: string; almacenes: { nombre_almacen: string } | null }>((d, h) =>
-      supabase.from("equipos").select("id_equipo, sap_id, serie, nombre_equipo, almacenes(nombre_almacen)").neq("estatus", "baja")
-        .order("nombre_equipo").order("id_equipo").range(d, h)),
+    todasLasPaginas<{ id_equipo: string; sap_id: string | null; serie: string | null; nombre_equipo: string; almacenes: { nombre_almacen: string } | null }>((d, h) => {
+      const q = supabase.from("equipos").select("id_equipo, sap_id, serie, nombre_equipo, almacenes(nombre_almacen)").neq("estatus", "baja");
+      return (filtro ? q.or(filtro) : q).order("nombre_equipo").order("id_equipo").range(d, h);
+    }),
     todasLasPaginas<PlanEquipo>((d, h) => supabase.from("v_plan_equipos").select("*").order("plan").range(d, h)),
     supabase.from("planes_mantenimiento").select("id_plan, tareas"),
   ]);
@@ -35,7 +40,7 @@ export async function GET() {
   return new Response(csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="plan-mantenimiento.csv"`,
+      "content-disposition": `attachment; filename="plan-${parte || "mantenimiento"}.csv"`,
     },
   });
 }

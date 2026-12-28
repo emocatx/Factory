@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { exigirRol } from "@/lib/sesion";
 import { catalogos, todasLasPaginas } from "@/lib/datos";
 import { esUuid } from "@/lib/filtros";
+import { SOLO_EQUIPOS } from "@/lib/inmueble";
 import { urlEquipo } from "@/lib/qr";
 import { Aviso, Encabezado, Vacio } from "@/components/ui";
 import { Desplegable } from "@/components/Desplegable";
@@ -28,7 +29,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
   if (equipo || almacen) {
     const { data } = await todasLasPaginas<Fila>((desde, hasta) => {
       let q = supabase.from("equipos").select("id_equipo, id_almacen, nombre_equipo, sap_id, serie, codigo_qr").neq("estatus", "baja");
-      q = equipo ? q.eq("id_equipo", equipo) : q.eq("id_almacen", almacen);
+      q = equipo ? q.eq("id_equipo", equipo) : q.eq("id_almacen", almacen).or(SOLO_EQUIPOS);
       return q.order("nombre_equipo").order("id_equipo").range(desde, hasta);
     });
     filas = data;

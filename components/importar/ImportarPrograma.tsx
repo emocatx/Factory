@@ -16,6 +16,7 @@ import {
 import type { Simulacion } from "@/app/(app)/(general)/planes/acciones";
 import { guardarFichaAlmacen } from "@/app/(app)/(general)/configuracion/acciones";
 import { Barra } from "@/components/ui";
+import { esInmueble } from "@/lib/inmueble";
 import type { Validacion } from "@/lib/validarEquipos";
 import { ValidacionEquipos } from "./ValidacionEquipos";
 
@@ -79,6 +80,8 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   const [sim, setSim] = useState<{ carga: Carga; r: Respuesta & { simulacion?: Simulacion } } | null>(null);
   const [todosCambios, setTodosCambios] = useState(false);
   const [ajustes, setAjustes] = useState<AjustesFicha>({});
+  const [quitarAusentes, setQuitarAusentes] = useState(true);
+  const [todosServicios, setTodosServicios] = useState(false);
   const [guardando, iniciar] = useTransition();
   const hoy = useMemo(hoyMx, []);
 
@@ -105,6 +108,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   const nombreAlm = (id: string) => almacenes.find((a) => a.id === id)?.nombre;
   const preparado = useMemo(() => (lectura && !sinEmpatar ? armarCarga(lectura, empates, hoy, fuente?.archivo ?? "", ajustes) : null),
     [lectura, empates, sinEmpatar, hoy, fuente, ajustes]);
+  const trabajosInmueble = useMemo(() => preparado?.carga.activos.filter((a) => esInmueble(a.cat)).length ?? 0, [preparado]);
   const fechas = useMemo(() => (preparado ? resumenFechas(preparado.carga) : null), [preparado]);
   const problemas = useMemo(() => [...(lectura?.problemas ?? [])].sort((a, b) => NIVEL[a.nivel].orden - NIVEL[b.nivel].orden), [lectura]);
   // Almacenes del archivo a los que les falta un dato de la nave, para resaltarlos en la tabla
@@ -123,7 +127,9 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   const conHoras = !!lectura?.activos.some((a) => a.horas !== null);
 
   // Al llegar a Confirmar se simula la carga en la base (se corre y se deshace) para decir exactamente qué va a pasar
-  const carga = paso === 3 ? preparado?.carga : undefined;
+  // Volver a subir un plan lo actualiza: se reemplaza lo pendiente y lo ya hecho se queda
+  const lista = useMemo<Carga | undefined>(() => preparado ? { ...preparado.carga, modo: "actualizar", quitar_ausentes: quitarAusentes } : undefined, [preparado, quitarAusentes]);
+  const carga = paso === 3 ? lista : undefined;
   useEffect(() => {
     if (!carga || sim?.carga === carga) return;
     let vigente = true;
@@ -150,7 +156,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   const validacion = val && val.activos === activosCarga ? val.r : null;
 
   function reiniciar() {
-    setPaso(1); setFuente(null); setMapeo({}); setElegidos({}); setAjustes({}); setError(null); setResultado(null); setFiltroAlm(""); setFiltroCat("");
+    setPaso(1); setFuente(null); setMapeo({}); setElegidos({}); setAjustes({}); setError(null); setResultado(null); setFiltroAlm(""); setFiltroCat(""); setQuitarAusentes(true); setTodosServicios(false);
   }
 
   async function alElegir(archivo: File | undefined) {
@@ -181,10 +187,10 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   }
 
   function cargarAhora() {
-    if (!preparado) return;
+    if (!lista) return;
     setResultado(null);
     iniciar(async () => {
-      const r = await cargar(preparado.carga);
+      const r = await cargar(lista);
       // lo capturado a mano queda como ficha manual: el siguiente programa ya no lo pisa
       if (r.ok && ajustados.length) {
         const fallas: string[] = [];
@@ -209,7 +215,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-6 py-4">
         <span>
           <span className="block text-[17px] font-semibold">Importar programa de mantenimiento</span>
-          <span className="block text-[14px] text-suave">Activos, planes y fechas desde Excel: con la plantilla Factory o con tu propio formato.</span>
+          <span className="block text-[14px] text-suave">Activos, planes y fechas desde Excel. Para actualizar un plan, sube el archivo nuevo: lo ya hecho no se toca.</span>
         </span>
         <span aria-hidden="true" className="text-suave transition-transform group-open:rotate-180">⌄</span>
       </summary>
@@ -595,6 +601,8 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                           ["Planes nuevos", s.planes_nuevos],
                           ["Asignaciones nuevas", s.asignaciones_nuevas],
                           ...(typeof s.programadas_nuevas === "number" ? [["Fechas nuevas", s.programadas_nuevas]] : []),
+                          ...(s.movidas ? [["Servicios que se mueven", s.movidas]] : []),
+                          ...(s.quitadas ? [["Servicios que se quitan", s.quitadas]] : []),
                         ] as [string, number][]).map(([t, v]) => (
                           <div key={t} className="rounded-[18px] bg-papel px-4 py-3">
                             <dt className="text-[13px] text-suave">{t}</dt>
@@ -604,8 +612,9 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                       </dl>
 
                       <ul className="list-disc space-y-1 pl-5 text-[14px]">
+                        {trabajosInmueble > 0 && <li>{n(trabajosInmueble)} de los {n(preparado.carga.activos.length)} registros del archivo son trabajos de inmueble (oficinas, baños, muros…): se programan, pero no cuentan como equipos.</li>}
                         {iguales > 0 && <li>{n(iguales)} {iguales === 1 ? "equipo ya está" : "equipos ya están"} en Factory igual que en el archivo: no cambian.</li>}
-                        {fuera > 0 && <li>{n(fuera)} {fuera === 1 ? "equipo que ya está" : "equipos que ya están"} en Factory no {fuera === 1 ? "viene" : "vienen"} en el archivo: se {fuera === 1 ? "queda" : "quedan"} como {fuera === 1 ? "está" : "están"}.</li>}
+                        {fuera > 0 && <li>{n(fuera)} {fuera === 1 ? "equipo que ya está" : "equipos que ya están"} en Factory no {fuera === 1 ? "viene" : "vienen"} en el archivo: {fuera === 1 ? "no se borra" : "no se borran"} ni {fuera === 1 ? "cambia su ficha" : "cambian sus fichas"}.</li>}
                         {preparado.sapQuitados > 0 && <li>{preparado.sapQuitados === 1 ? "1 activo con SAP repetido en el archivo se carga" : `${n(preparado.sapQuitados)} activos con SAP repetido en el archivo se cargan`} sin SAP.</li>}
                         {preparado.clavesQuitadas > 0 && <li>{preparado.clavesQuitadas === 1 ? "1 activo con clave repetida en el archivo se carga" : `${n(preparado.clavesQuitadas)} activos con clave repetida en el archivo se cargan`} sin clave.</li>}
                         {preparado.sinAlmacen > 0 && <li>{n(preparado.sinAlmacen)} activos de plantas marcadas “No cargar” se quedan fuera.</li>}
@@ -613,6 +622,12 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                         {ajustados.length > 0 && (
                           <li>Andenes o pasillos capturados a mano en {ajustados.length === 1 ? "1 planta" : `${ajustados.length} plantas`} ({ajustados.map((a) => a.alm).join(", ")}): se guardan como ficha manual y los siguientes programas no los cambian.</li>
                         )}
+                        {!!s.cerradas_intactas && <li>{n(s.cerradas_intactas)} {s.cerradas_intactas === 1 ? "servicio hecho, en ejecución o no realizado se queda como está" : "servicios hechos, en ejecución o no realizados se quedan como están"}.</li>}
+                        {!!s.vencidas_intactas && <li>{n(s.vencidas_intactas)} {s.vencidas_intactas === 1 ? "servicio vencido sigue abierto" : "servicios vencidos siguen abiertos"}: actualizar el plan no borra atrasos.</li>}
+                        {!!s.movidas_con_responsable && <li>{n(s.movidas_con_responsable)} de los servicios que se mueven ya {s.movidas_con_responsable === 1 ? "tiene responsable y lo conserva" : "tienen responsable y lo conservan"}.</li>}
+                        {!!s.quitadas_con_responsable && <li className="font-medium text-paro-texto">{n(s.quitadas_con_responsable)} de los servicios que se quitan ya {s.quitadas_con_responsable === 1 ? "tiene" : "tienen"} responsable.</li>}
+                        {!!s.planes_cambiados && <li>{n(s.planes_cambiados)} {s.planes_cambiados === 1 ? "plan toma" : "planes toman"} la frecuencia o las tareas del archivo, en todas las plantas que {s.planes_cambiados === 1 ? "lo" : "los"} usan.</li>}
+                        {!!s.asignaciones_quitadas && <li>{n(s.asignaciones_quitadas)} {s.asignaciones_quitadas === 1 ? "equipo deja" : "asignaciones de equipos dejan"} de tener un plan que ya no viene en el archivo.</li>}
                         {s.programa && (
                           <li>
                             Programa después de cargar: {n(s.programa.total)} fechas
@@ -626,12 +641,55 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                         </li>
                       </ul>
 
+                      {!!s.equipos_ausentes && (
+                        <label className="flex items-start gap-3 rounded-[14px] bg-alerta-suave px-4 py-3 text-[14px] text-alerta-texto">
+                          <input type="checkbox" checked={quitarAusentes} disabled={guardando} onChange={(e) => setQuitarAusentes(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0" />
+                          <span>
+                            <span className="block font-medium">Quitar del programa {s.equipos_ausentes === 1 ? "1 equipo que no viene" : `${n(s.equipos_ausentes)} equipos que no vienen`} en el archivo</span>
+                            {s.equipos_ausentes === 1 ? "Es" : "Son"} de las mismas plantas y categorías y {s.equipos_ausentes === 1 ? "tiene" : "tienen"} servicios pendientes. Si tu archivo es solo una parte del plan, desmárcalo.
+                          </span>
+                        </label>
+                      )}
+
+                      {!!s.cambios_programa?.length && (() => {
+                        const total = (s.movidas ?? 0) + (s.quitadas ?? 0), lista = s.cambios_programa;
+                        return (
+                          <section aria-labelledby="imp-servicios">
+                            <h3 id="imp-servicios" className="mb-1 text-[17px] font-semibold">Servicios pendientes que cambian</h3>
+                            <p className="mb-3 text-[14px] text-suave">Solo de hoy en adelante. Primero los que se quitan.</p>
+                            <div className="relative overflow-x-auto">
+                              <table className="w-full min-w-[620px] text-[14px]">
+                                <thead className="text-left text-[13px] text-suave">
+                                  <tr>{["Equipo", "Plan", "Fecha"].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>
+                                </thead>
+                                <tbody>
+                                  {(todosServicios ? lista : lista.slice(0, 15)).map((c, i) => (
+                                    <tr key={i} className="border-t border-papel align-top">
+                                      <td className="px-3 py-1.5">{c.equipo}</td>
+                                      <td className="px-3 py-1.5">{c.plan}</td>
+                                      <td className="px-3 py-1.5 tabular-nums">{c.ahora
+                                        ? cambio(fechaCorta(c.antes), fechaCorta(c.ahora))
+                                        : <><span className="text-suave line-through decoration-1">{fechaCorta(c.antes)}</span> <span className="font-medium text-paro-texto">se quita</span></>}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                            {lista.length > 15 && (
+                              <button type="button" onClick={() => setTodosServicios((v) => !v)} className="enlace mt-2 min-h-10 cursor-pointer text-[14px]">
+                                {todosServicios ? "Ver menos" : total > lista.length ? `Ver los primeros ${n(lista.length)} de ${n(total)}` : `Ver los ${n(total)}`}
+                              </button>
+                            )}
+                          </section>
+                        );
+                      })()}
+
                       {s.cambios_total > 0 && (
                         <section aria-labelledby="imp-cambios">
                           <h3 id="imp-cambios" className="mb-1 text-[17px] font-semibold">Equipos que cambian</h3>
                           <p className="mb-3 text-[14px] text-suave">Ya existen en Factory (mismo SAP o clave) y toman los datos del archivo:
                             {" "}{n(s.cambios_por.nombre)} cambian de nombre, {n(s.cambios_por.categoria)} de categoría y {n(s.cambios_por.almacen)} de planta.</p>
-                          <div className="overflow-x-auto">
+                          <div className="relative overflow-x-auto">
                             <table className="w-full min-w-[760px] text-[14px]">
                               <thead className="text-left text-[13px] text-suave">
                                 <tr>{["SAP", "Nombre", "Categoría", "Planta"].map((h) => <th key={h} className="px-3 pb-2 font-medium">{h}</th>)}</tr>

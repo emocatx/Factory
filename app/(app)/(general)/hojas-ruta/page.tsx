@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { SOLO_EQUIPOS } from "@/lib/inmueble";
 import { obtenerSesion } from "@/lib/sesion";
 import { puedePlanear } from "@/lib/catalogos";
 import { aplicaHoja, ETIQUETA_PERIODO, PERIODOS, type HojaRuta } from "@/lib/hojasRuta";
@@ -15,7 +16,7 @@ export default async function HojasRuta() {
   const supabase = await createClient();
   const [{ data: hojasData }, { data: equiposData }] = await Promise.all([
     supabase.from("hojas_ruta").select("id_hoja, tipo_equipo, categoria, patron_nombre, periodo, version, actualizada_en, titulo").eq("activa", true).order("tipo_equipo"),
-    supabase.from("equipos").select("categoria, nombre_equipo").limit(5000),
+    supabase.from("equipos").select("categoria, nombre_equipo").neq("estatus", "baja").or(SOLO_EQUIPOS).limit(5000),
   ]);
   const hojas = (hojasData ?? []) as Fila[];
   const equipos = (equiposData ?? []) as { categoria: string | null; nombre_equipo: string }[];
