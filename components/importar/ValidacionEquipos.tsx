@@ -3,6 +3,7 @@
 // Revisión del importador: cada equipo del archivo contra los que ya están en Factory (lib/validarEquipos.ts).
 import { useMemo, useState } from "react";
 import { CATEGORIAS, type Activo, type Categoria } from "@/lib/planAnual";
+import { esInmueble } from "@/lib/inmueble";
 import type { Coincidencia, Diferencia, Validacion } from "@/lib/validarEquipos";
 
 type Tipo = Coincidencia["tipo"];
@@ -40,7 +41,17 @@ export function ValidacionEquipos({ estado, activos, nombreAlm, reintentar }: {
   nombreAlm: (id: string) => string | undefined;
   reintentar: () => void;
 }) {
-  const v = estado?.validacion;
+  // Las cifras son solo de equipos; lo de inmueble va en un renglón aparte porque no cuenta como equipo.
+  const { v, inmueble } = useMemo(() => {
+    const todo = estado?.validacion;
+    if (!todo) return { v: undefined, inmueble: null };
+    const conteo: Validacion["conteo"] = { igual: 0, diferente: 0, baja: 0, nuevo: 0, "posible-duplicado": 0, repetido: 0 };
+    const deInmueble = todo.coincidencias.filter((c) => esInmueble(activos[c.i]?.categoria));
+    const coincidencias = todo.coincidencias.filter((c) => !esInmueble(activos[c.i]?.categoria));
+    for (const c of coincidencias) conteo[c.tipo]++;
+    const nuevos = deInmueble.filter((c) => c.tipo === "nuevo" || c.tipo === "posible-duplicado").length;
+    return { v: { ...todo, conteo, coincidencias }, inmueble: deInmueble.length ? { total: deInmueble.length, nuevos } : null };
+  }, [estado, activos]);
   const porRevisar = v ? v.conteo.repetido + v.conteo["posible-duplicado"] + v.conteo.baja : 0;
   const primero = v ? TIPOS.find((t) => v.conteo[t.tipo] > 0)?.tipo : undefined;
   const [elegido, setElegido] = useState<Tipo | null>(null);
@@ -80,6 +91,12 @@ export function ValidacionEquipos({ estado, activos, nombreAlm, reintentar }: {
               </div>
             ))}
           </dl>
+
+          {inmueble && (
+            <p className="mt-3 rounded-[14px] bg-papel px-4 py-3 text-[14px]">
+              Aparte, {n(inmueble.total)} trabajos de inmueble (oficinas, baños, muros, pintura…): {n(inmueble.nuevos)} nuevos y {n(inmueble.total - inmueble.nuevos)} que ya están. Se programan, pero no cuentan como equipos.
+            </p>
+          )}
 
           <div className="mt-3 rounded-[18px] bg-papel p-4 text-[14px]">
             <h4 className="font-semibold">Historial de órdenes</h4>

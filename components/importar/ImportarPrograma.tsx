@@ -15,8 +15,8 @@ import {
 } from "@/lib/plantillaFactory";
 import type { Simulacion } from "@/app/(app)/(general)/planes/acciones";
 import { guardarFichaAlmacen } from "@/app/(app)/(general)/configuracion/acciones";
-import { Barra } from "@/components/ui";
-import { esInmueble } from "@/lib/inmueble";
+import { Barra, Segmentado } from "@/components/ui";
+import { esInmueble, leerParte, type ParteDelPlan } from "@/lib/inmueble";
 import type { Validacion } from "@/lib/validarEquipos";
 import { ValidacionEquipos } from "./ValidacionEquipos";
 
@@ -25,6 +25,7 @@ type Respuesta = { ok: boolean; mensaje: string };
 type Fuente = { archivo: string } & ({ tipo: "cablomto"; lectura: Lectura } | { tipo: "tabla"; tabla: string[][]; fila: number });
 
 const HOJA_PREFERIDA = "CABLOMTO-F01-I41";
+const deParte = (c: Categoria, p: ParteDelPlan) => !p || esInmueble(c) === (p === "inmueble");
 const PASOS = ["Subir archivo", "Revisar", "Confirmar"] as const;
 const n = (v: number) => v.toLocaleString("es-MX");
 const hoyMx = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
@@ -75,6 +76,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   const [elegidos, setElegidos] = useState<Record<string, string>>({});
   const [filtroAlm, setFiltroAlm] = useState("");
   const [filtroCat, setFiltroCat] = useState<Categoria | "">("");
+  const [parte, setParte] = useState<ParteDelPlan>("");
   const [todosPlanes, setTodosPlanes] = useState(false);
   const [resultado, setResultado] = useState<Respuesta | null>(null);
   const [sim, setSim] = useState<{ carga: Carga; r: Respuesta & { simulacion?: Simulacion } } | null>(null);
@@ -101,10 +103,11 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
   const sinEmpatar = lectura ? lectura.fichas.filter((f) => !empates[f.almacen]).length : 0;
   const categorias = useMemo(() => {
     const m = new Map<Categoria, number>();
-    lectura?.activos.forEach((a) => m.set(a.categoria, (m.get(a.categoria) ?? 0) + 1));
+    lectura?.activos.forEach((a) => deParte(a.categoria, parte) && m.set(a.categoria, (m.get(a.categoria) ?? 0) + 1));
     return [...m].sort((a, b) => b[1] - a[1]);
-  }, [lectura]);
-  const filtrados = useMemo(() => (lectura?.activos ?? []).filter((a) => (!filtroAlm || a.almacen === filtroAlm) && (!filtroCat || a.categoria === filtroCat)), [lectura, filtroAlm, filtroCat]);
+  }, [lectura, parte]);
+  const filtrados = useMemo(() => (lectura?.activos ?? []).filter((a) => deParte(a.categoria, parte) && (!filtroAlm || a.almacen === filtroAlm) && (!filtroCat || a.categoria === filtroCat)), [lectura, filtroAlm, filtroCat, parte]);
+  const leidosInmueble = useMemo(() => lectura?.activos.filter((a) => esInmueble(a.categoria)).length ?? 0, [lectura]);
   const nombreAlm = (id: string) => almacenes.find((a) => a.id === id)?.nombre;
   const preparado = useMemo(() => (lectura && !sinEmpatar ? armarCarga(lectura, empates, hoy, fuente?.archivo ?? "", ajustes) : null),
     [lectura, empates, sinEmpatar, hoy, fuente, ajustes]);
@@ -154,6 +157,9 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
     return () => { vigente = false; clearTimeout(t); };
   }, [activosCarga, val, validar]);
   const validacion = val && val.activos === activosCarga ? val.r : null;
+  // Para confirmar: de los registros nuevos, cuántos son de inmueble (lo dice la comparación de Revisar)
+  const inmuebleNuevo = val?.r.validacion && val.activos === preparado?.carga.activos
+    ? val.r.validacion.coincidencias.filter((c) => (c.tipo === "nuevo" || c.tipo === "posible-duplicado") && esInmueble(lectura?.activos[c.i]?.categoria)).length : null;
 
   function reiniciar() {
     setPaso(1); setFuente(null); setMapeo({}); setElegidos({}); setAjustes({}); setError(null); setResultado(null); setFiltroAlm(""); setFiltroCat(""); setQuitarAusentes(true); setTodosServicios(false);
@@ -294,9 +300,10 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
 
             {lectura && (
               <>
-                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <dl className={`grid grid-cols-2 gap-3 ${leidosInmueble ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
                   {[
-                    ["Activos", n(lectura.activos.length)],
+                    ["Equipos", n(lectura.activos.length - leidosInmueble)],
+                    ...(leidosInmueble ? [["Trabajos de inmueble", n(leidosInmueble)]] : []),
                     ["Plantas", `${lectura.fichas.length}${sinEmpatar ? ` · ${sinEmpatar} sin elegir` : ""}`],
                     ["Planes", n(lectura.planes.length)],
                     ["Avisos", n(lectura.problemas.length)],
@@ -454,7 +461,13 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                 </section>
 
                 <section aria-labelledby="imp-activos">
-                  <h3 id="imp-activos" className="mb-3 text-[17px] font-semibold">Activos</h3>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                    <h3 id="imp-activos" className="text-[17px] font-semibold">{leidosInmueble ? "Equipos e inmueble" : "Equipos"}</h3>
+                    {leidosInmueble > 0 && (
+                      <Segmentado etiqueta="Parte del plan" fondo="bg-papel" actual={parte || "todo"} alElegir={(v) => { setParte(leerParte(v)); setFiltroCat(""); }}
+                        opciones={[{ v: "todo", t: "Todo" }, { v: "equipos", t: "Equipos" }, { v: "inmueble", t: "Inmueble" }]} />
+                    )}
+                  </div>
                   <div className="mb-3 flex flex-wrap gap-2">
                     {categorias.map(([c, k]) => (
                       <button key={c} type="button" onClick={() => setFiltroCat((x) => (x === c ? "" : c))} aria-pressed={filtroCat === c}
@@ -480,7 +493,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                           <tr key={a.fila} className="border-t border-papel">
                             <td className="px-3 py-1.5 tabular-nums text-suave">{a.fila}</td>
                             <td className="px-3 py-1.5 font-mono">{a.almacen}</td>
-                            <td className="px-3 py-1.5 tabular-nums">{a.sinSap ? <span className="chip bg-alerta-suave text-alerta-texto">{a.clave || "sin SAP"}</span> : a.sap}</td>
+                            <td className="px-3 py-1.5 tabular-nums">{a.sinSap && esInmueble(a.categoria) ? <span className="text-suave">No lleva</span> : a.sinSap ? <span className="chip bg-alerta-suave text-alerta-texto">{a.clave || "sin SAP"}</span> : a.sap}</td>
                             <td className="px-3 py-1.5">{a.denominacion}</td>
                             <td className="px-3 py-1.5">{CATEGORIAS[a.categoria]}</td>
                             <td className="px-3 py-1.5">{a.frecuencias.join(" · ") || <span className="text-paro-texto">sin plan</span>}</td>
@@ -491,7 +504,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                       </tbody>
                     </table>
                   </div>
-                  <p className="mt-2 text-[13px] text-suave">{filtrados.length > 60 ? `Mostrando 60 de ${n(filtrados.length)}.` : `${n(filtrados.length)} activos.`}</p>
+                  <p className="mt-2 text-[13px] text-suave">{filtrados.length > 60 ? `Mostrando 60 de ${n(filtrados.length)}.` : `${n(filtrados.length)} registros.`}</p>
                 </section>
               </>
             )}
@@ -574,7 +587,7 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                 )}
 
                 {!simulacion ? (
-                  <p role="status" aria-busy="true" className="rounded-[14px] bg-papel px-4 py-3 text-[14px] text-suave">Simulando la carga de {n(preparado.carga.activos.length)} activos…</p>
+                  <p role="status" aria-busy="true" className="rounded-[14px] bg-papel px-4 py-3 text-[14px] text-suave">Simulando la carga de {n(preparado.carga.activos.length)} registros…</p>
                 ) : !simulacion.ok || !simulacion.simulacion ? (
                   <p role="alert" className="flex flex-wrap items-center gap-3 rounded-[14px] bg-paro-suave px-4 py-3 text-[14px] text-paro-texto">
                     <span>{simulacion.mensaje}</span>
@@ -589,7 +602,10 @@ export function ImportarPrograma({ almacenes, mapeos, cargar, simular, validar, 
                     <>
                       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                         {([
-                          ["Equipos nuevos", s.equipos_nuevos],
+                          ...(inmuebleNuevo === null ? [["Equipos y trabajos nuevos", s.equipos_nuevos]] : [
+                            ["Equipos nuevos", s.equipos_nuevos - inmuebleNuevo],
+                            ...(inmuebleNuevo ? [["Trabajos de inmueble nuevos", inmuebleNuevo]] : []),
+                          ]),
                           ["Equipos que cambian", s.cambios_total],
                           ["Planes nuevos", s.planes_nuevos],
                           ["Asignaciones nuevas", s.asignaciones_nuevas],

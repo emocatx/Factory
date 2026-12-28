@@ -433,6 +433,8 @@ otro y en cualquier orden; como no comparten categorías, actualizar uno no toca
 - Andenes, louvers, clima, bombas y tableros **sí son equipos**, aunque estén fijos a la nave.
 - Planes, Calendario y Semana tienen el filtro «Plan» (Completo, Equipos, Inmueble) y hay un Excel de cada parte. En
   Semana filtra la lista; las cifras de cumplimiento siguen siendo del plan completo.
+- El importador los separa en los tres pasos: equipos y trabajos de inmueble se leen, comparan y confirman con cifras aparte, y la
+  lista se filtra por parte.
 - Migración `20261228000003`, aplicada el 2026-12-28. Probado en una base local con el plan 2027 de CDN 2: 452 equipos y 255 trabajos.
 
 #### Página de Planes: resumen por año (2026-12-28)
