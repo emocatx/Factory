@@ -7,13 +7,18 @@ import { IcoAlmacen } from "@/components/Iconos";
 import { Dialogo } from "@/components/refacciones/Dialogo";
 import { cambiarBaja, guardarEquipo, trasladarEquipos, type ResultadoEquipo } from "@/app/(app)/(general)/equipos/acciones";
 import { PROPIEDADES } from "@/lib/equipos";
+import { CATEGORIAS, type Categoria } from "@/lib/planAnual";
 import type { Equipo } from "@/lib/tipos";
 
 const EVENTO_NUEVO_EQUIPO = "factory:nuevo-equipo";
 type Planta = { id: string; nombre: string };
 type Vista = "datos" | "planta";
 type Estatus = "activos" | "todos" | "baja";
-export type FiltrosEquipos = { q: string; planta: string; propiedad: string; estatus: Estatus; sinSap: boolean };
+export type FiltrosEquipos = { q: string; planta: string; propiedad: string; estatus: Estatus; sinSap: boolean; tipo: string };
+
+const SIN_TIPO = "sin_tipo";
+const claveTipo = (e: Equipo) => e.categoria || SIN_TIPO;
+const nombreTipo = (c: string) => c === SIN_TIPO ? "Sin tipo" : CATEGORIAS[c as Categoria] ?? c;
 
 const ESTATUS: { valor: Estatus; etiqueta: string }[] = [
   { valor: "activos", etiqueta: "Activos" }, { valor: "todos", etiqueta: "Con bajas" }, { valor: "baja", etiqueta: "Solo bajas" },
@@ -66,13 +71,13 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
     const u = new URL(window.location.href);
     const poner = (k: string, v: string) => { if (v) u.searchParams.set(k, v); else u.searchParams.delete(k); };
     poner("q", f.q.trim()); poner("planta", f.planta); poner("propiedad", f.propiedad);
-    poner("estatus", f.estatus === "activos" ? "" : f.estatus); poner("sap", f.sinSap ? "pendiente" : "");
+    poner("estatus", f.estatus === "activos" ? "" : f.estatus); poner("sap", f.sinSap ? "pendiente" : ""); poner("tipo", f.tipo);
     u.searchParams.delete("editar"); u.searchParams.delete("bajas");
     window.history.replaceState(window.history.state, "", u);
   }, [f]);
 
   // Lo que se ve: búsqueda y filtros, sin contar "falta SAP" (es el filtro rápido de los conteos).
-  const base = useMemo(() => {
+  const sinTipo = useMemo(() => {
     const t = normal(f.q.trim());
     return equipos.filter((e) =>
       (f.estatus === "todos" || (f.estatus === "baja" ? e.estatus === "baja" : e.estatus !== "baja"))
@@ -80,12 +85,32 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
       && (!f.propiedad || e.propiedad === f.propiedad)
       && (!t || [e.nombre_equipo, e.sap_id, e.serie, e.clave_id, e.modelo, e.fabricante].some((v) => v && normal(v).includes(t))));
   }, [equipos, f.q, f.planta, f.propiedad, f.estatus]);
+  const base = useMemo(() => f.tipo ? sinTipo.filter((e) => claveTipo(e) === f.tipo) : sinTipo, [sinTipo, f.tipo]);
   const visibles = f.sinSap ? base.filter((e) => !e.sap_id) : base;
-  const hayFiltro = !!(f.q.trim() || f.planta || f.propiedad || f.estatus !== "activos" || f.sinSap);
+  const hayFiltro = !!(f.q.trim() || f.planta || f.propiedad || f.estatus !== "activos" || f.sinSap || f.tipo);
+  // Vista general: una tarjeta por tipo de equipo. Al buscar o elegir un tipo se pasa a la lista.
+  const verTipos = !f.tipo && !f.q.trim();
+  const tarjetas = useMemo(() => {
+    const m = new Map<string, { clave: string; n: number; paro: number; sinSap: number; plantas: Set<string> }>();
+    for (const e of f.sinSap ? sinTipo.filter((x) => !x.sap_id) : sinTipo) {
+      const c = claveTipo(e);
+      const t = m.get(c) ?? { clave: c, n: 0, paro: 0, sinSap: 0, plantas: new Set<string>() };
+      t.n++; if (e.estatus === "en_paro") t.paro++; if (!e.sap_id) t.sinSap++; t.plantas.add(e.id_almacen);
+      m.set(c, t);
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n || nombreTipo(a.clave).localeCompare(nombreTipo(b.clave), "es"));
+  }, [sinTipo, f.sinSap]);
+  const opcionesTipo = useMemo(() => {
+    const claves = [...new Set(equipos.map(claveTipo))].sort((a, b) => nombreTipo(a).localeCompare(nombreTipo(b), "es"));
+    return [{ valor: "", etiqueta: "Todos" }, ...claves.map((c) => ({ valor: c, etiqueta: nombreTipo(c) }))];
+  }, [equipos]);
   const pendientesSap = base.filter((e) => !e.sap_id).length;
   const conteoPropiedad = PROPIEDADES.map((x) => ({ ...x, n: visibles.filter((e) => e.propiedad === x.valor).length })).filter((x) => x.n > 0);
 
-  function cambiar(p: Partial<FiltrosEquipos>) { setF((x) => ({ ...x, ...p })); }
+  function cambiar(p: Partial<FiltrosEquipos>) {
+    if (p.tipo !== undefined) salirSeleccion();
+    setF((x) => ({ ...x, ...p }));
+  }
 
   function abrir(e: Equipo) {
     if (seleccionando) { alternarSel(e.id_equipo); return; }
@@ -145,6 +170,7 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
         </label>
         <Desplegable compacto etiqueta="Planta" value={f.planta} onChange={(v) => cambiar({ planta: v })} buscar
           opciones={[{ valor: "", etiqueta: "Todas" }, ...plantas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))]} />
+        <Desplegable compacto etiqueta="Tipo" value={f.tipo} onChange={(v) => cambiar({ tipo: v })} buscar opciones={opcionesTipo} />
         <Desplegable compacto etiqueta="Propiedad" value={f.propiedad} onChange={(v) => cambiar({ propiedad: v })}
           opciones={[{ valor: "", etiqueta: "Todas" }, ...PROPIEDADES]} />
         <Desplegable compacto etiqueta="Estatus" value={f.estatus} onChange={(v) => cambiar({ estatus: v as Estatus })} opciones={ESTATUS} />
@@ -152,7 +178,10 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-suave" aria-live="polite">
-          <span><span className="text-[17px] font-semibold tabular-nums text-tinta">{visibles.length.toLocaleString("es-MX")}</span> {visibles.length === 1 ? "equipo" : "equipos"}</span>
+          <span><span className="text-[17px] font-semibold tabular-nums text-tinta">{visibles.length.toLocaleString("es-MX")}</span> {visibles.length === 1 ? "equipo" : "equipos"}
+            {verTipos && <> en <span className="font-semibold tabular-nums text-tinta">{tarjetas.length}</span> {tarjetas.length === 1 ? "tipo" : "tipos"}</>}
+            {f.tipo && <> de <span className="font-semibold text-tinta">{nombreTipo(f.tipo).toLowerCase()}</span></>}
+          </span>
           {conteoPropiedad.length > 1 && conteoPropiedad.map((x) => (
             <span key={x.valor}><span className="font-semibold tabular-nums text-tinta">{x.n.toLocaleString("es-MX")}</span> {x.etiqueta.toLowerCase()}</span>
           ))}
@@ -165,7 +194,8 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {aviso && <span role="status" className="chip bg-ok-suave text-ok-texto">{aviso}</span>}
-          {visibles.length > 1 && (seleccionando
+          {f.tipo && !seleccionando && <button type="button" className="btn-sec min-h-10 px-4 text-[15px]" onClick={() => cambiar({ tipo: "" })}>← Todos los tipos</button>}
+          {!verTipos && visibles.length > 1 && (seleccionando
             ? <button type="button" className="btn-sec min-h-10 px-4 text-[15px]" onClick={salirSeleccion}>Terminar</button>
             : <button type="button" className="btn-sec min-h-10 px-4 text-[15px]" onClick={() => { setAviso(undefined); setSeleccionando(true); }}>Seleccionar</button>)}
         </div>
@@ -174,10 +204,27 @@ export function TablaEquipos({ equipos, plantas, abiertas, gastos, inicial, edit
       {visibles.length === 0 ? (
         <Vacio titulo={hayFiltro ? "Sin coincidencias" : "Aún no hay equipos"}
           accion={hayFiltro
-            ? <button type="button" className="btn-sec min-h-11" onClick={() => setF({ q: "", planta: "", propiedad: "", estatus: "activos", sinSap: false })}>Quitar filtros</button>
+            ? <button type="button" className="btn-sec min-h-11" onClick={() => setF({ q: "", planta: "", propiedad: "", estatus: "activos", sinSap: false, tipo: "" })}>Quitar filtros</button>
             : undefined}>
           {hayFiltro ? "Ningún equipo cumple la búsqueda y los filtros." : "Da de alta el primero con Nuevo equipo o cárgalos desde Excel con Importar."}
         </Vacio>
+      ) : verTipos ? (
+        <ul className="entrar grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {tarjetas.map((t) => (
+            <li key={t.clave}>
+              <button type="button" onClick={() => cambiar({ tipo: t.clave })} aria-label={`${nombreTipo(t.clave)}: ${t.n} equipos. Ver la lista`}
+                className="caja-panel flex h-full w-full cursor-pointer flex-col p-5 text-left transition-colors hover:bg-panel-2">
+                <span className="mb-2 block text-[13px] text-suave">{nombreTipo(t.clave)}</span>
+                <span className="cifra">{t.n.toLocaleString("es-MX")}</span>
+                <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-[13px] text-suave">
+                  {t.paro > 0 && <span className="chip bg-paro-suave text-paro-texto">{t.paro} en Mantto</span>}
+                  {t.sinSap > 0 && <span className="chip bg-alerta-suave text-alerta-texto">{t.sinSap} sin SAP</span>}
+                  {plantas.length > 1 && <span>{t.plantas.size === 1 ? nombrePlanta.get([...t.plantas][0]) : `${t.plantas.size} plantas`}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="caja-panel overflow-hidden">
           <div className="hidden grid-cols-[minmax(0,1fr)_170px_120px] gap-3 px-5 pb-2 pt-4 text-[14px] text-suave sm:grid">

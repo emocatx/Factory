@@ -15,7 +15,7 @@ export const metadata = { title: "Equipos" };
 export default async function Equipos({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; editar?: string; ok?: string; error?: string; bajas?: string; estatus?: string; propiedad?: string; planta?: string; sap?: string }>;
+  searchParams: Promise<{ q?: string; editar?: string; ok?: string; error?: string; bajas?: string; estatus?: string; propiedad?: string; planta?: string; sap?: string; tipo?: string }>;
 }) {
   const { perfil } = await obtenerSesion();
   if (!puedeAdministrar(perfil.rol)) redirect(`/ordenes`);
@@ -24,7 +24,7 @@ export default async function Equipos({
   // Se traen todos (también las bajas) y se filtra en el navegador: buscar y filtrar responden al escribir.
   // Las órdenes abiertas van en la misma vuelta para avisar en la ventana antes de mover o dar de baja.
   const [cat, { data }, { data: abiertasData }, gasto] = await Promise.all([catalogos(), todasLasPaginas<Equipo>((desde, hasta) => supabase.from("equipos")
-    .select("id_equipo, id_almacen, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad, modelo, fabricante, proveedor")
+    .select("id_equipo, id_almacen, sap_id, serie, clave_id, nombre_equipo, estatus, propiedad, modelo, fabricante, proveedor, categoria")
     .order("nombre_equipo").order("id_equipo").range(desde, hasta)),
   todasLasPaginas<{ id_equipo: string | null }>((desde, hasta) => supabase.from("ordenes_mantenimiento")
     .select("id_equipo").in("estatus_orden", ["pendiente", "asignada", "en_proceso"]).order("id_orden").range(desde, hasta)),
@@ -41,11 +41,12 @@ export default async function Equipos({
     propiedad: leerPropiedad(f.propiedad) ?? "",
     estatus: f.estatus === "baja" || f.estatus === "todos" ? f.estatus : f.bajas ? "todos" : "activos",
     sinSap: f.sap === "pendiente",
+    tipo: /^[a-z0-9_]{1,30}$/.test(f.tipo ?? "") ? f.tipo! : "",
   };
 
   return (
     <>
-      <Encabezado titulo="Equipos" sub="Toca un equipo para editar sus datos, cambiarlo de planta o darlo de baja.">
+      <Encabezado titulo="Equipos" sub="Toca un tipo para ver sus equipos; toca un equipo para editar sus datos, cambiarlo de planta o darlo de baja.">
         <a href="/equipos/importar" className="btn-sec min-h-11">Importar</a>
         <a href="/equipos/etiquetas" className="btn-sec min-h-11">Etiquetas QR</a>
         <BotonNuevoEquipo />
