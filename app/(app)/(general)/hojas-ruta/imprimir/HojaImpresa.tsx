@@ -1,4 +1,4 @@
-import { diaMx, finDeMes, folioTexto, LINEAMIENTOS, materialesPara, semanaIso, ETIQUETA_PERIODO, type HojaRuta } from "@/lib/hojasRuta";
+import { diaMx, folioTexto, LINEAMIENTOS, materialesPara, semanaIso, venceEl, ETIQUETA_PERIODO, type HojaRuta } from "@/lib/hojasRuta";
 
 export type EquipoHoja = { nombre_equipo: string; sap_id: string | null; serie: string | null; clave_id: string | null; fabricante: string | null };
 
@@ -17,7 +17,7 @@ export function HojaImpresa({ hoja, equipo, fecha, folio }: { hoja: HojaRuta; eq
   const c = hoja.contenido;
   const sap = equipo.sap_id?.trim() || equipo.clave_id?.trim() || "—";
   const serie = equipo.serie?.trim() || "—";
-  const inicio = `${fecha.slice(0, 7)}-01`, fin = finDeMes(fecha);
+  const fin = venceEl(fecha, hoja.periodo);
   const nombreTipo = new Map(c.tipos);
   const materiales = materialesPara(c.materiales, equipo.fabricante);
   const conCodigo = materiales.some((m) => m.codigo);
@@ -56,7 +56,7 @@ export function HojaImpresa({ hoja, equipo, fecha, folio }: { hoja: HojaRuta; eq
             <dl className="self-start border-t border-tinta text-[13px]">
               {[
                 ["N° SAP", sap], ["N° de serie", serie],
-                ["Periodo", `DEL ${diaMx(inicio)} AL ${diaMx(fin)}`], ["Vence", diaMx(fin).replaceAll("/", " / ")], ["Semana", String(semanaIso(fecha))],
+                ["Periodo", `DEL ${diaMx(fecha)} AL ${diaMx(fin)}`], ["Vence", diaMx(fin)], ["Semana", String(semanaIso(fecha))],
               ].map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[110px_1fr] items-baseline border-b border-borde py-2">
                   <dt className="font-mono text-[11px] uppercase text-suave">{k}</dt>

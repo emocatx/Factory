@@ -348,7 +348,7 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   lleva el supervisor de mantenimiento (y su carga en SAP).
 - **Primera fase (2026-12-24): catálogo e impresión de prueba.** La hoja se guarda como **datos** (sistemas, actividades,
   materiales, EPP y el dibujo del equipo en `public/hojas-ruta/`), no como PDF, y se dibuja al imprimir con los datos del
-  equipo: nombre, N° SAP (si no tiene, su clave interna del plan), N° de serie, periodo del mes, vence, semana ISO y
+  equipo: nombre, N° SAP (si no tiene, su clave interna del plan), N° de serie, periodo de ejecución, vence, semana ISO y
   un folio `HRMP-000123` consecutivo por empresa. Tablas `hojas_ruta` (una por **tipo de equipo y periodo**: 2M, 3M, 6M
   o 12M; la misma sirve a todos los equipos del tipo y se une al equipo por su categoría y, si hace falta separar, un
   patrón sobre el nombre: «HS» / «HP» en montacargas), `folios_hoja_ruta` y `hojas_ruta_impresas` (qué hoja, equipo y
@@ -357,6 +357,9 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   hoja, y para administrador y planeador «Cargar hojas de CDN2» (solo las que faltan, vienen en `lib/hojasRutaInicial.json`,
   23 hojas de 15 tipos) o «Reemplazar con el archivo» (JSON del mismo formato: cada tipo y periodo sustituye al anterior y
   sube su versión). Imprimir: se elige hoja, equipo y fecha; «Imprimir hoja» reserva folio y «de prueba» no gasta folio.
+  **Tiempo de ejecución (2026-12-29):** cada servicio se puede hacer desde su fecha de inicio extrema (la programada) y vence según su
+  frecuencia: 2M 7 días, 3M 10, 6M 15 y 12M 30. La tabla de Mantto también define 1S (semana en curso), 2S 3 días, 1M 7 y 4M 10, que aún
+  no tienen hoja. La hoja imprime ese periodo, con las fechas como 20JUN27; Planes sigue marcando atrasado lo de semanas anteriores.
   **Semana completa (2026-12-28):** el resumen de Planes lista los preventivos de la semana (la actual o, si no toca nada, la
   siguiente con servicios; ‹ › para cambiarla) y su botón abre todas las hojas juntas. Sale una por equipo abierto, la del
   periodo mayor; cada una con su folio, que se conserva al reimprimir. Los equipos sin hoja de su tipo y periodo se avisan y no
@@ -817,3 +820,4 @@ automáticas, cumplimiento contra plan).
 | 2026-12-28 | **Planes, página nueva**: resumen por año con avance, situaciones que se abren, desglose nosotros/proveedor y plan anterior; las acciones pasan al menú Opciones y a ventanas. Detalle en §6. Migración `20261228000004` aplicada el 2026-12-28 con el OK del usuario |
 | 2026-12-28 | **La semana en Planes**: el resumen lista los preventivos que tocan en la semana y un botón imprime todas sus hojas de ruta con folio. Detalle en §6, «Hojas de ruta». Sin migración |
 | 2026-12-28 | **Materiales de las hojas de ruta**: número de material, cantidades por marca del equipo y periodos alineados al plan (HP y transpaleta 2M, tractor 6M). Sin migración |
+| 2026-12-29 | **Tiempo de ejecución por frecuencia** en la hoja de ruta: vence 7, 10, 15 o 30 días después del inicio (2M, 3M, 6M, 12M), ya no a fin de mes. Sin migración |

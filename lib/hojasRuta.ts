@@ -114,8 +114,14 @@ export function semanaIso(iso: string) {
   const primero = Date.UTC(d.getUTCFullYear(), 0, 4);
   return 1 + Math.round(((d.getTime() - primero) / 86_400_000 - 3 + ((new Date(primero).getUTCDay() + 6) % 7)) / 7);
 }
-export const finDeMes = (iso: string) => new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7), 0)).toISOString().slice(0, 10);
-export const diaMx = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+/** Días para ejecutar el servicio desde su fecha de inicio extrema (la programada), según la tabla de Mantto de CDN2. */
+export const DIAS_PARA_EJECUTAR: Record<Periodo, number> = { "2M": 7, "3M": 10, "6M": 15, "12M": 30 };
+/** Último día para ejecutar el servicio. */
+export const venceEl = (iso: string, periodo: Periodo) =>
+  new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + DIAS_PARA_EJECUTAR[periodo])).toISOString().slice(0, 10);
+const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+/** Fecha como se escribe en Mantto: 20JUN27. */
+export const diaMx = (iso: string) => `${iso.slice(8, 10)}${MESES[+iso.slice(5, 7) - 1]}${iso.slice(2, 4)}`;
 
 const texto = (v: unknown, max: number) => typeof v === "string" && v.length <= max;
 
