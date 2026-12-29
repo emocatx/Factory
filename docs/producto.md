@@ -357,6 +357,7 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   hoja, y para administrador y planeador «Cargar hojas de CDN2» (solo las que faltan, vienen en `lib/hojasRutaInicial.json`,
   23 hojas de 15 tipos) o «Reemplazar con el archivo» (JSON del mismo formato: cada tipo y periodo sustituye al anterior y
   sube su versión). Imprimir: se elige hoja, equipo y fecha; «Imprimir hoja» reserva folio y «de prueba» no gasta folio.
+  **Kit LOTO (2026-12-29):** toda hoja que pide desenergizar o poner candado y etiqueta lleva «Kit LOTO» en el EPP obligatorio (hoy, las 26).
   **Tiempo de ejecución (2026-12-29):** cada servicio se puede hacer desde su fecha de inicio extrema (la programada) y vence según su
   frecuencia: 2M 7 días, 3M 10, 6M 15 y 12M 30. La tabla de Mantto también define 1S (semana en curso), 2S 3 días, 1M 7 y 4M 10, que aún
   no tienen hoja. La hoja imprime ese periodo, con las fechas como 20JUN27; Planes sigue marcando atrasado lo de semanas anteriores.
