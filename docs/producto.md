@@ -360,8 +360,9 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   **Semana completa (2026-12-28):** el resumen de Planes lista los preventivos de la semana (la actual o, si no toca nada, la
   siguiente con servicios; ‹ › para cambiarla) y su botón abre todas las hojas juntas. Sale una por equipo abierto, la del
   periodo mayor; cada una con su folio, que se conserva al reimprimir. Los equipos sin hoja de su tipo y periodo se avisan y no
-  se sustituyen por otra. Con las 23 hojas iniciales, el plan 2027 de CDN 2 cubre 1,397 de 1,487 servicios de equipos; faltan
-  tableros y transformadores 12M, pallet runner 3M, hidroneumático 3M, racks 6M y elevador 12M.
+  se sustituyen por otra. Con las 26 hojas iniciales, el plan 2027 de CDN 2 cubre 1,398 de 1,487 servicios de equipos; faltan
+  tableros y transformadores 12M, pallet runner 3M, hidroneumático 3M y racks 6M. El elevador (3M, 6M y 12M) sale de la póliza del
+  proveedor y la hoja es para supervisarlo.
   **Número de material (2026-12-28):** cada material puede llevar su código de SAP (`codigo`) y la hoja lo imprime en la primera columna; la
   herramienta no lleva. Materiales y cantidades según la tabla del usuario por tipo, marca y periodo; un material puede ser de una sola
   marca (`marca`) y solo se imprime en los equipos de ese `fabricante`. Las hojas 3M de HP y transpaleta pasaron a 2M y la de tractor a
