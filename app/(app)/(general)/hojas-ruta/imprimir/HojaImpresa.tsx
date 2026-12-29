@@ -149,13 +149,12 @@ export function HojaImpresa({ hoja, equipo, fecha, folio }: { hoja: HojaRuta; eq
             <table className="mt-2 w-full border-collapse text-[11px]">
               <thead><tr className="border-b border-tinta text-left font-mono text-[10px] uppercase text-suave">
                 <th className="w-7 py-1 font-normal">N°</th><th className="w-24 border-l border-borde pl-2 font-normal">N° empleado</th><th className="border-l border-borde pl-2 font-normal">Nombre del empleado</th>
-                <th className="w-36 border-l border-borde pl-2 font-normal">Fecha y hora inicio</th><th className="w-36 border-l border-borde pl-2 font-normal">Fecha y hora fin</th><th className="w-16 border-l border-borde pl-2 font-normal">Total hrs</th></tr></thead>
+                <th className="w-31 border-l border-borde pl-2 font-normal">Fecha y hora inicio</th><th className="w-27 border-l border-borde pl-2 font-normal">Fecha y hora fin</th><th className="w-16 border-l border-borde pl-2 font-normal">Total hrs</th></tr></thead>
               <tbody>
                 {[1, 2, 3, 4].map((i) => (
                   <tr key={i} className="h-8 border-b border-borde"><td>{i}</td><td className="border-l border-borde" /><td className="border-l border-borde" />
-                    <td className="border-l border-borde pl-2 font-mono text-suave">/ / :</td><td className="border-l border-borde pl-2 font-mono text-suave">/ / :</td><td className="border-l border-borde" /></tr>
+                    <td className="border-l border-borde" /><td className="border-l border-borde" /><td className="border-l border-borde" /></tr>
                 ))}
-                <tr><td colSpan={5} className="py-1.5 pr-2 text-right font-mono text-[10px] uppercase text-suave">Total de horas realizadas</td><td className="h-8 border border-tinta" /></tr>
               </tbody>
             </table>
           </section>
