@@ -90,7 +90,7 @@ export default async function EquipoPorQr({ params }: { params: Promise<{ codigo
         <>
           <div className="mb-5"><Aviso tono="paro">Equipo detenido. No admite otra falla hasta que se libere esta orden.</Aviso></div>
           <OrdenAbiertaQr o={detalle as OrdenDetalle} origenes={cat.origenes} modos={cat.modos} atiende={puedeAtender(perfil.rol)} zona={tenant.zona_horaria}
-            personas={puedeAtender(perfil.rol) ? (await listaTecnicos()).map((x) => ({ id: x.id, nombre: x.nombre })) : undefined} yo={perfil.id} />
+            personas={puedeAtender(perfil.rol) ? (await listaTecnicos()).map((x) => ({ id: x.id, nombre: x.nombre, almacenes: x.almacenes, todos: x.todos })) : undefined} yo={perfil.id} />
         </>
       )}
       {e.estatus === "baja" && <div className="mb-5"><Aviso tono="alerta">Este equipo está de baja.</Aviso></div>}

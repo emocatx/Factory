@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
 import { SOLO_EQUIPOS } from "./inmueble";
-import type { Almacen, AreaFalla, Equipo, Linea, Modo, Origen, Perfil } from "./tipos";
+import type { Almacen, AreaFalla, Equipo, Linea, Modo, Origen, Perfil, Persona } from "./tipos";
 
 /** Error de una consulta de Supabase (PostgREST): mensaje y código de Postgres o de PostgREST. */
 export type ErrorConsulta = { message: string; code?: string };
@@ -66,14 +66,22 @@ const catalogosDe = cache(async (equipos: boolean) => {
   };
 });
 
-/** Personas que pueden atender órdenes (para asignar); la RLS limita a las de la empresa. */
+/**
+ * Personas que pueden atender órdenes (para asignar); la RLS limita a las de la empresa.
+ * Cada una trae sus plantas asignadas (`almacenes`) y si trabaja en todas (`todos`: administradores, gerentes o con
+ * «todos los almacenes»), para ofrecer en cada orden solo a las de su planta.
+ */
 export async function tecnicos() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("usuarios_perfiles")
-    .select("id, tenant_id, nombre, correo, rol, activo")
-    .in("rol", ["admin", "supervisor", "tecnico"])
-    .eq("activo", true)
-    .order("nombre");
-  return (data ?? []) as Perfil[];
+  const hoy = new Date().toISOString().slice(0, 10);
+  const [p, a] = await Promise.all([
+    supabase.from("usuarios_perfiles").select("id, tenant_id, nombre, correo, rol, activo, todos_almacenes")
+      .in("rol", ["admin", "supervisor", "tecnico"]).eq("activo", true).order("nombre"),
+    supabase.from("usuarios_almacenes").select("usuario_id, almacen_id").or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`),
+  ]);
+  const plantas = new Map<string, string[]>();
+  for (const r of (a.data ?? []) as { usuario_id: string; almacen_id: string }[]) plantas.set(r.usuario_id, [...(plantas.get(r.usuario_id) ?? []), r.almacen_id]);
+  return ((p.data ?? []) as (Perfil & { todos_almacenes?: boolean })[]).map((x): Perfil & Persona => ({
+    ...x, almacenes: plantas.get(x.id) ?? [], todos: x.rol === "admin" || !!x.todos_almacenes,
+  }));
 }

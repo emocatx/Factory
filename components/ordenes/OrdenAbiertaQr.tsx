@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Aviso, ChipEstado, ChipPrioridad } from "@/components/ui";
 import { fechaHora, horas } from "@/lib/formato";
-import type { Modo, OrdenDetalle, Origen } from "@/lib/tipos";
+import type { Modo, OrdenDetalle, Origen, Persona } from "@/lib/tipos";
 import { concluirOrden, iniciarOrden, type Resultado } from "@/app/(app)/(general)/acciones";
 import { FormCerrar } from "@/app/(app)/(general)/(ordenes)/ordenes/PanelOrdenes";
 
@@ -14,7 +14,7 @@ import { FormCerrar } from "@/app/(app)/(general)/(ordenes)/ordenes/PanelOrdenes
  */
 export function OrdenAbiertaQr({ o, origenes, modos, atiende, zona, personas, yo }: {
   o: OrdenDetalle; origenes: Origen[]; modos: Modo[]; atiende: boolean; zona: string;
-  personas?: { id: string; nombre: string }[]; yo?: string;
+  personas?: Persona[]; yo?: string;
 }) {
   const router = useRouter();
   const [pend, start] = useTransition();

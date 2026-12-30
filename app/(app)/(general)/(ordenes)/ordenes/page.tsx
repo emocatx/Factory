@@ -61,7 +61,7 @@ export default async function OrdenesAbiertas({
         rol={perfil.rol}
         miId={perfil.id}
         tz={tenant.zona_horaria}
-        tecnicos={tecnicos.map((x) => ({ id: x.id, nombre: x.nombre }))}
+        tecnicos={tecnicos.map((x) => ({ id: x.id, nombre: x.nombre, almacenes: x.almacenes, todos: x.todos }))}
         origenes={cat.origenes}
         modos={cat.modos}
       />

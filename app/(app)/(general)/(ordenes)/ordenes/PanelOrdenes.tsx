@@ -7,7 +7,7 @@ import { IcoAlerta, IcoEquipo, IcoPersona } from "@/components/Iconos";
 import { ahoraLocalInput, fechaCorta, fechaHora, horas } from "@/lib/formato";
 import { ETAPAS_COMPRA, etiquetaEtapa, MONTO_SOLPED_MANUAL, PIDE_OC, PIDE_SOLPED, resumenCompra } from "@/lib/compra";
 import { Aviso, ChipEstado, ChipPrioridad, Segmentado, Vacio } from "@/components/ui";
-import type { Modo, OrdenDetalle, Origen, Prioridad, Rol } from "@/lib/tipos";
+import type { Modo, OrdenDetalle, Origen, Persona, Prioridad, Rol } from "@/lib/tipos";
 import { actualizarCompraOrden, asignarOrden, cancelarOrden, concluirOrden, iniciarOrden, type Resultado } from "../../acciones";
 import { CampoFecha } from "@/components/CampoFecha";
 
@@ -17,7 +17,7 @@ type Props = {
   rol: Rol;
   miId: string;
   tz: string;
-  tecnicos: { id: string; nombre: string }[];
+  tecnicos: Persona[];
   origenes: Origen[];
   modos: Modo[];
 };
@@ -260,13 +260,20 @@ const MAX_TECNICOS = 6;
 export function FormCerrar({ o, origenes, modos, personas, yo, pend, res, onEnviar, onCancelar }: {
   o: OrdenDetalle; origenes: Origen[]; modos: Modo[]; pend: boolean; res: Resultado | null;
   /** Técnicos entre quienes se elige quién participó; sin lista no se pregunta. `yo` es quien cierra. */
-  personas?: { id: string; nombre: string }[]; yo?: string;
+  personas?: Persona[]; yo?: string;
   onEnviar: (d: { id_origen: string; id_modo: string; notas: string; fecha_cierre: string; tecnicos: string[]; tipo_tiempo: string }) => void;
   onCancelar: () => void;
 }) {
   const [tipoTiempo, setTipoTiempo] = useState("normal");
   const [elegidos, setElegidos] = useState<Set<string>>(() => new Set([o.asignado_a ?? yo].filter((x): x is string => !!x)));
-  const alternar = (id: string) => setElegidos((a) => { const n = new Set(a); if (!n.delete(id)) n.add(id); return n; });
+  const agregar = (id: string) => { if (id) setElegidos((a) => (a.size >= MAX_TECNICOS ? a : new Set(a).add(id))); };
+  const quitar = (id: string) => setElegidos((a) => { const n = new Set(a); n.delete(id); return n; });
+  // Se ofrece a quien trabaja en la planta de la orden (asignado a ella o a todas); si nadie cumple, a todos.
+  const [deOtras, setDeOtras] = useState(false);
+  const todas = personas ?? [];
+  const deLaPlanta = o.id_almacen ? todas.filter((p) => p.todos || p.almacenes?.includes(o.id_almacen as string)) : todas;
+  const ofrecidas = !deOtras && deLaPlanta.length ? deLaPlanta : todas;
+  const faltan = todas.length - ofrecidas.length;
   const [origen, setOrigen] = useState(o.id_origen ?? "");
   const [modo, setModo] = useState(o.id_modo ?? "");
   const [notas, setNotas] = useState("");
@@ -292,20 +299,21 @@ export function FormCerrar({ o, origenes, modos, personas, yo, pend, res, onEnvi
       {personas && personas.length > 0 && (
         <fieldset>
           <legend className="etiqueta">¿Quiénes participaron? <span className="font-normal text-suave">Todos cuentan el mismo tiempo, de inicio a cierre</span></legend>
-          <ul className="grid gap-1 sm:grid-cols-2">
-            {personas.map((p) => {
-              const marcada = elegidos.has(p.id);
-              const lleno = !marcada && elegidos.size >= MAX_TECNICOS;
-              return (
-                <li key={p.id}>
-                  <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] px-3 text-[15px] ${marcada ? "bg-info-suave" : "hover:bg-panel"} ${lleno ? "opacity-50" : ""}`}>
-                    <input type="checkbox" checked={marcada} disabled={lleno} onChange={() => alternar(p.id)} className="h-5 w-5" />
-                    <span className="min-w-0 truncate">{p.nombre}{p.id === yo ? " (yo)" : ""}</span>
-                  </label>
+          {elegidos.size > 0 && (
+            <ul className="mb-2 flex flex-wrap gap-2">
+              {[...elegidos].map((id) => (
+                <li key={id} className="chip min-h-10 gap-1 bg-info-suave pr-1 text-[14px]">
+                  <span className="min-w-0 truncate">{todas.find((p) => p.id === id)?.nombre ?? "Técnico"}{id === yo ? " (yo)" : ""}</span>
+                  <button type="button" onClick={() => quitar(id)} aria-label={`Quitar a ${todas.find((p) => p.id === id)?.nombre ?? "técnico"}`}
+                    className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-[17px] leading-none hover:bg-panel">×</button>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
+          <Desplegable value="" onChange={agregar} icono={<IcoPersona />} buscar disabled={elegidos.size >= MAX_TECNICOS}
+            placeholder={elegidos.size >= MAX_TECNICOS ? `Máximo ${MAX_TECNICOS} personas` : "Agregar persona…"}
+            opciones={ofrecidas.filter((p) => !elegidos.has(p.id)).map((p) => ({ valor: p.id, etiqueta: p.nombre }))} />
+          {faltan > 0 && <button type="button" onClick={() => setDeOtras(true)} className="mt-1 min-h-10 cursor-pointer text-[14px] text-suave underline">Incluir a personas de otras plantas</button>}
         </fieldset>
       )}
       <div>

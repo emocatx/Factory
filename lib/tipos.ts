@@ -12,6 +12,14 @@ export interface Perfil {
   activo: boolean;
 }
 
+/** Persona que puede participar en una orden. `almacenes`: plantas a las que está asignada; `todos`: trabaja en todas. */
+export interface Persona {
+  id: string;
+  nombre: string;
+  almacenes?: string[];
+  todos?: boolean;
+}
+
 export interface Tenant {
   id: string;
   nombre_empresa: string;
