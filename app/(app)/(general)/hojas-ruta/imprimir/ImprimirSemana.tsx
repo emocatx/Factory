@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { esInmueble, leerParte } from "@/lib/inmueble";
-import { hojasDeServicios, type HojaRuta } from "@/lib/hojasRuta";
+import { leerParte } from "@/lib/inmueble";
+import { hojasDeServicios, llevanHoja, type HojaRuta } from "@/lib/hojasRuta";
 import { ESTATUS_ABIERTOS, rangoSemana } from "@/lib/programa";
 import { serviciosSemana } from "@/lib/programaDatos";
 import { Aviso, Encabezado, Vacio } from "@/components/ui";
@@ -25,7 +25,8 @@ export async function ImprimirSemana({ semana, f, puedeImprimir }: {
     supabase.from("hojas_ruta_impresas").select("id_hoja, id_equipo, fecha_servicio, folio")
       .gte("fecha_servicio", rango.desde).lte("fecha_servicio", rango.hasta).order("folio").limit(1000),
   ]);
-  const { impresiones, sinHoja } = hojasDeServicios((hojasData ?? []) as HojaRuta[], servicios.filas.filter((x) => !esInmueble(x.categoria)));
+  const hojas = (hojasData ?? []) as HojaRuta[];
+  const { impresiones, sinHoja } = hojasDeServicios(hojas, llevanHoja(hojas, servicios.filas));
   const ids = impresiones.map((x) => x.servicio.id_equipo);
   const { data: series } = ids.length ? await supabase.from("equipos").select("id_equipo, serie, fabricante").in("id_equipo", ids) : { data: [] };
   const datosDe = new Map((series ?? []).map((e) => [e.id_equipo as string, e as { serie: string | null; fabricante: string | null }]));

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { SOLO_EQUIPOS } from "@/lib/inmueble";
+import { esInmueble } from "@/lib/inmueble";
 import { obtenerSesion } from "@/lib/sesion";
 import { puedePlanear } from "@/lib/catalogos";
 import { aplicaHoja, ETIQUETA_PERIODO, PERIODOS, type HojaRuta } from "@/lib/hojasRuta";
@@ -16,7 +16,7 @@ export default async function HojasRuta() {
   const supabase = await createClient();
   const [{ data: hojasData }, { data: equiposData }] = await Promise.all([
     supabase.from("hojas_ruta").select("id_hoja, tipo_equipo, categoria, patron_nombre, periodo, version, actualizada_en, titulo").eq("activa", true).order("tipo_equipo"),
-    supabase.from("equipos").select("categoria, nombre_equipo").neq("estatus", "baja").or(SOLO_EQUIPOS).limit(5000),
+    supabase.from("equipos").select("categoria, nombre_equipo").neq("estatus", "baja").limit(5000),
   ]);
   const hojas = (hojasData ?? []) as Fila[];
   const equipos = (equiposData ?? []) as { categoria: string | null; nombre_equipo: string }[];
@@ -26,7 +26,7 @@ export default async function HojasRuta() {
   for (const h of hojas) tipos.set(h.tipo_equipo, [...(tipos.get(h.tipo_equipo) ?? []), h]);
   const sinHoja = new Map<string, number>();
   for (const e of equipos) {
-    if (!hojas.some((h) => aplicaHoja(h, e))) {
+    if (!esInmueble(e.categoria) && !hojas.some((h) => aplicaHoja(h, e))) {
       const c = (e.categoria ?? "sin categoría").trim() || "sin categoría";
       sinHoja.set(c, (sinHoja.get(c) ?? 0) + 1);
     }
@@ -59,11 +59,12 @@ export default async function HojasRuta() {
         <Seccion titulo="Por tipo de equipo" sub="La hoja del periodo mayor ya incluye las tareas de los menores: de cada visita se imprime una sola.">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[...tipos].map(([tipo, lista]) => {
+              const nombre = esInmueble(lista[0].categoria) ? ["servicio", "servicios"] : ["equipo", "equipos"];
               const n = equipos.filter((e) => aplicaHoja(lista[0], e)).length;
               return (
                 <div key={tipo} className="caja-panel p-5">
                   <p className="text-[17px] font-semibold">{tipo}</p>
-                  <p className="mt-0.5 text-[13px] text-suave">{n} {n === 1 ? "equipo" : "equipos"} en Factory</p>
+                  <p className="mt-0.5 text-[13px] text-suave">{n} {nombre[n === 1 ? 0 : 1]} en Factory</p>
                   <ul className="mt-4 space-y-2">
                     {PERIODOS.map((p) => lista.find((h) => h.periodo === p)).filter((h): h is Fila => !!h).map((h) => (
                       <li key={h.id_hoja} className="flex items-center justify-between gap-3">

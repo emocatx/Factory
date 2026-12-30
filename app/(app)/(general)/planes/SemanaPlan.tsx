@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { esInmueble } from "@/lib/inmueble";
-import { hojasDeServicios, type HojaRuta } from "@/lib/hojasRuta";
+import { hojasDeServicios, llevanHoja, type HojaRuta } from "@/lib/hojasRuta";
 import { ESTATUS_ABIERTOS, ETIQUETA_ESTATUS, rangoSemana, semanaDe, type ServicioSemana } from "@/lib/programa";
 import { sumarDias } from "@/lib/planes";
 import { Aviso } from "@/components/ui";
@@ -32,7 +31,7 @@ export function SemanaPlan({ semana, hoy, filas, error, hojas, enlace, filtros, 
   const esActual = actual.anio === semana.anio && actual.semana === semana.semana;
   const clave = (s: { anio: number; semana: number }) => `${s.anio}-${s.semana}`;
   const abiertos = filas.filter((f) => (ESTATUS_ABIERTOS as readonly string[]).includes(f.estatus));
-  const { impresiones, sinHoja } = hojasDeServicios(hojas, abiertos.filter((f) => !esInmueble(f.categoria)));
+  const { impresiones, sinHoja } = hojasDeServicios(hojas, llevanHoja(hojas, abiertos));
   const faltan = new Set(sinHoja.map((f) => f.id_equipo));
   const ir = (dias: number, texto: string, signo: string) => (
     <Link href={enlace({ sem: clave(semanaDe(sumarDias(rango.desde, dias))) })} scroll={false} aria-label={texto} className="btn-sec min-h-10 px-4">{signo}</Link>

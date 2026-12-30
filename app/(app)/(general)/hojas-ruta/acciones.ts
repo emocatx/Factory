@@ -69,7 +69,7 @@ export async function cargarHojasArchivo(formData: FormData): Promise<Resultado>
     const t = (v: unknown, max: number) => typeof v === "string" && v.trim().length > 0 && v.length <= max;
     if (!h || !t(h.tipo_equipo, 80) || !t(h.categoria, 60) || !esPeriodo(h.periodo) || !t(h.titulo, 80)
       || !(h.patron_nombre == null || t(h.patron_nombre, 80)) || !(h.imagen == null || t(h.imagen, 80)))
-      return { ok: false, mensaje: "Una hoja del archivo no trae tipo de equipo, categoría, periodo (2M, 3M, 6M o 12M) o título válidos." };
+      return { ok: false, mensaje: "Una hoja del archivo no trae tipo de equipo, categoría, periodo (1M, 2M, 3M, 6M o 12M) o título válidos." };
     entradas.push({ tipo_equipo: h.tipo_equipo!, categoria: h.categoria!, patron_nombre: h.patron_nombre ?? null, periodo: h.periodo,
       titulo: h.titulo!, imagen: h.imagen ?? null, contenido: h.contenido });
   }

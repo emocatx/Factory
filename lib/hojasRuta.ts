@@ -1,11 +1,12 @@
 /** Hojas de ruta del mantenimiento preventivo: una plantilla por tipo de equipo y periodo (ver migración 20261224000001). */
 
+import { esInmueble } from "./inmueble";
 import type { Rol } from "./tipos";
 
-export const PERIODOS = ["2M", "3M", "6M", "12M"] as const;
+export const PERIODOS = ["1M", "2M", "3M", "6M", "12M"] as const;
 export type Periodo = (typeof PERIODOS)[number];
 export const ETIQUETA_PERIODO: Record<Periodo, string> = {
-  "2M": "Bimestral (2M)", "3M": "Trimestral (3M)", "6M": "Semestral (6M)", "12M": "Anual (12M)",
+  "1M": "Mensual (1M)", "2M": "Bimestral (2M)", "3M": "Trimestral (3M)", "6M": "Semestral (6M)", "12M": "Anual (12M)",
 };
 export const esPeriodo = (v: unknown): v is Periodo => typeof v === "string" && (PERIODOS as readonly string[]).includes(v);
 
@@ -85,6 +86,13 @@ export function periodoDeDias(dias: number | null): Periodo | null {
   return p ?? null;
 }
 
+/**
+ * Servicios de una semana que llevan hoja: todos los de equipos (si falta su hoja se avisa) y, de los trabajos de
+ * inmueble, solo los que tienen una hoja de su tipo, como la revisión de racks.
+ */
+export const llevanHoja = <S extends { categoria: string | null; nombre_equipo: string }>(hojas: Pick<HojaRuta, "categoria" | "patron_nombre">[], servicios: S[]) =>
+  servicios.filter((s) => !esInmueble(s.categoria) || hojas.some((h) => aplicaHoja(h, s)));
+
 type ServicioConHoja = { id_equipo: string; nombre_equipo: string; categoria: string | null; cada_dias: number | null };
 /**
  * Qué hoja le toca a cada equipo. Con varios servicios en la misma semana sale una sola: la del periodo mayor, que ya
@@ -115,7 +123,7 @@ export function semanaIso(iso: string) {
   return 1 + Math.round(((d.getTime() - primero) / 86_400_000 - 3 + ((new Date(primero).getUTCDay() + 6) % 7)) / 7);
 }
 /** Días para ejecutar el servicio desde su fecha de inicio extrema (la programada), según la tabla de Mantto de CDN2. */
-export const DIAS_PARA_EJECUTAR: Record<Periodo, number> = { "2M": 7, "3M": 10, "6M": 15, "12M": 30 };
+export const DIAS_PARA_EJECUTAR: Record<Periodo, number> = { "1M": 7, "2M": 7, "3M": 10, "6M": 15, "12M": 30 };
 /** Último día para ejecutar el servicio. */
 export const venceEl = (iso: string, periodo: Periodo) =>
   new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + DIAS_PARA_EJECUTAR[periodo])).toISOString().slice(0, 10);
