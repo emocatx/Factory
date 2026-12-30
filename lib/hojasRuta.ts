@@ -44,21 +44,31 @@ export const ROLES_IMPRIMEN = ["admin", "planeador", "supervisor", "coordinador"
 /** Folios que se reservan en una sola llamada; la semana se manda por partes. */
 export const MAX_FOLIOS = 20;
 
+/** Categoría de la hoja que sirve a varias categorías de inmueble. */
+const HOJA_INMUEBLE = "inmueble";
+/** Si la hoja es de trabajos de inmueble (servicios del plan que no son equipos). */
+export const esHojaDeInmueble = (categoria: string) => categoria === HOJA_INMUEBLE || esInmueble(categoria);
+
 /**
  * Las hojas se separan más fino que el plan: el plan junta minisplits, cassettes y condensadores en «climatizacion».
  * Aquí, cada categoría de hoja con la del plan y, si hace falta, cómo se reconoce por el nombre del equipo.
  */
-const EN_EL_PLAN: Record<string, { categoria: string; nombre?: RegExp }> = {
+const EN_EL_PLAN: Record<string, { categoria: string | string[]; nombre?: RegExp }> = {
   cassette: { categoria: "climatizacion", nombre: /cass?ett?e/i },
   minisplit: { categoria: "climatizacion", nombre: /mini ?split/i },
   condensador: { categoria: "climatizacion", nombre: /condensador/i },
   louvers: { categoria: "louver" },
   "bomba-carcamo": { categoria: "carcamo" },
+  // Paredes de oficinas, baños, áreas, exteriores y muros: una sola hoja. Las juntas y grietas del piso llevan la suya.
+  [HOJA_INMUEBLE]: {
+    categoria: ["oficina", "area", "exterior", "limpieza", "comedor", "taller", "bano", "vestidor", "estructura"],
+    nombre: /^(?!.*juntas y grietas)/i,
+  },
 };
 function mismaCategoria(hoja: string, e: { categoria: string | null; nombre_equipo: string }) {
   const c = (e.categoria ?? "").trim().toLowerCase();
   const plan = EN_EL_PLAN[hoja];
-  return c === hoja || (!!plan && c === plan.categoria && (!plan.nombre || plan.nombre.test(e.nombre_equipo)));
+  return c === hoja || (!!plan && [plan.categoria].flat().includes(c) && (!plan.nombre || plan.nombre.test(e.nombre_equipo)));
 }
 
 /** El patrón se guarda con la sintaxis de Postgres (\y = límite de palabra); aquí se pasa a JavaScript. */

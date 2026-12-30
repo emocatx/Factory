@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { esInmueble } from "@/lib/inmueble";
 import { obtenerSesion } from "@/lib/sesion";
 import { puedePlanear } from "@/lib/catalogos";
-import { aplicaHoja, ETIQUETA_PERIODO, PERIODOS, type HojaRuta } from "@/lib/hojasRuta";
+import { aplicaHoja, esHojaDeInmueble, ETIQUETA_PERIODO, PERIODOS, type HojaRuta } from "@/lib/hojasRuta";
 import { Aviso, Encabezado, Seccion, Vacio } from "@/components/ui";
 import { CargarHojas } from "./CargarHojas";
 
@@ -59,7 +59,7 @@ export default async function HojasRuta() {
         <Seccion titulo="Por tipo de equipo" sub="La hoja del periodo mayor ya incluye las tareas de los menores: de cada visita se imprime una sola.">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[...tipos].map(([tipo, lista]) => {
-              const nombre = esInmueble(lista[0].categoria) ? ["servicio", "servicios"] : ["equipo", "equipos"];
+              const nombre = esHojaDeInmueble(lista[0].categoria) ? ["servicio", "servicios"] : ["equipo", "equipos"];
               const n = equipos.filter((e) => aplicaHoja(lista[0], e)).length;
               return (
                 <div key={tipo} className="caja-panel p-5">

@@ -357,7 +357,7 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   hoja, y para administrador y planeador «Cargar hojas de CDN2» (solo las que faltan, vienen en `lib/hojasRutaInicial.json`,
   23 hojas de 15 tipos) o «Reemplazar con el archivo» (JSON del mismo formato: cada tipo y periodo sustituye al anterior y
   sube su versión). Imprimir: se elige hoja, equipo y fecha; «Imprimir hoja» reserva folio y «de prueba» no gasta folio.
-  **Kit LOTO (2026-12-29):** toda hoja que pide desenergizar o poner candado y etiqueta lleva «Kit LOTO» en el EPP obligatorio (hoy, 16 de las 27: no lo llevan louvers ni la revisión de racks, porque no se energizan, ni montacargas HS, montacargas HP y transpaleta (todas sus frecuencias), donde solo se desconecta la batería).
+  **Kit LOTO (2026-12-29):** toda hoja que pide desenergizar o poner candado y etiqueta lleva «Kit LOTO» en el EPP obligatorio (hoy, 16 de las 32: no lo llevan louvers, la revisión de racks, las juntas y grietas, la pared de andén ni el inmueble, porque no se energizan, ni montacargas HS, montacargas HP y transpaleta (todas sus frecuencias), donde solo se desconecta la batería).
   **Tiempo de ejecución (2026-12-29):** cada servicio se puede hacer desde su fecha de inicio extrema (la programada) y vence según su
   frecuencia: 1M 7 días, 2M 7, 3M 10, 6M 15 y 12M 30. La tabla de Mantto también define 1S (semana en curso), 2S 3 días y 4M 10, que aún
   no tienen hoja. La hoja imprime ese periodo, con las fechas como 20JUN27; Planes sigue marcando atrasado lo de semanas anteriores.
@@ -370,6 +370,11 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   **Revisión mensual de racks (2026-12-30):** primera hoja de periodo 1M, con la rutina del usuario, solo visual: sin medidas ni herramienta; lo dañado se retira o se cambia (estructura, vigas y carga, anclaje y
   protecciones). Se une a los servicios «Revisión e inspección de racks» del plan, que son trabajos de inmueble: esos se imprimen con la
   semana solo si tienen hoja de su tipo; los demás de inmueble siguen sin hoja y sin aviso.
+  **Juntas y grietas de piso (2026-12-30):** hoja anual (12M) para los 48 servicios «juntas y grietas» por pasillo, que hace un proveedor: la
+  hoja sirve para supervisarlo y dar el Vo.Bo. (sin herramienta ni materiales propios).
+  **Pared de andén (2026-12-30):** hoja anual (12M) para los 98 servicios «Revision y reparacion Anden»: revisar el estado de la pared y
+  pintarla. Es aparte del preventivo de andén 2M. La misma rutina sirve al resto del inmueble (oficinas, salas, módulos, áreas, exteriores,
+  muros, comedor, taller, baños y vestidores) en 12M, 6M y 1M, con una sola hoja «Inmueble»; las luminarias quedan sin hoja.
   **Número de material (2026-12-28):** cada material puede llevar su código de SAP (`codigo`) y la hoja lo imprime en la primera columna; la
   herramienta no lleva. Materiales y cantidades según la tabla del usuario por tipo, marca y periodo; un material puede ser de una sola
   marca (`marca`) y solo se imprime en los equipos de ese `fabricante`. Las hojas 3M de HP y transpaleta pasaron a 2M y la de tractor a
@@ -826,3 +831,5 @@ automáticas, cumplimiento contra plan).
 | 2026-12-28 | **Materiales de las hojas de ruta**: número de material, cantidades por marca del equipo y periodos alineados al plan (HP y transpaleta 2M, tractor 6M). Sin migración |
 | 2026-12-29 | **Tiempo de ejecución por frecuencia** en la hoja de ruta: vence 7, 10, 15 o 30 días después del inicio (2M, 3M, 6M, 12M), ya no a fin de mes. Sin migración |
 | 2026-12-30 | **Hoja de ruta mensual de racks**: periodo 1M (7 días para ejecutar) y hojas para trabajos de inmueble que la tengan. Migración `20261230000001` aplicada el 2026-12-30 con el OK del usuario. Detalle en §6, «Hojas de ruta» |
+| 2026-12-30 | **Hoja de ruta de juntas y grietas de piso** (12M), con proveedor, para supervisar y liberar el servicio. Sin migración |
+| 2026-12-30 | **Hojas de ruta de pared de andén** (12M) **e inmueble** (12M, 6M y 1M): revisión del estado y pintura. Sin migración |
