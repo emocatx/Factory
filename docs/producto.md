@@ -357,7 +357,7 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   hoja, y para administrador y planeador «Cargar hojas de CDN2» (solo las que faltan, vienen en `lib/hojasRutaInicial.json`,
   23 hojas de 15 tipos) o «Reemplazar con el archivo» (JSON del mismo formato: cada tipo y periodo sustituye al anterior y
   sube su versión). Imprimir: se elige hoja, equipo y fecha; «Imprimir hoja» reserva folio y «de prueba» no gasta folio.
-  **Kit LOTO (2026-12-29):** toda hoja que pide desenergizar o poner candado y etiqueta lleva «Kit LOTO» en el EPP obligatorio (hoy, 20 de las 38: no lo llevan louvers, la revisión de racks, las juntas y grietas, la pared de andén ni el inmueble, porque no se energizan, ni montacargas HS, montacargas HP y transpaleta (todas sus frecuencias) y Pallet Runner, donde solo se desconecta la batería).
+  **Kit LOTO (2026-12-29):** toda hoja que pide desenergizar o poner candado y etiqueta lleva «Kit LOTO» en el EPP obligatorio (hoy, 21 de las 39: no lo llevan louvers, la revisión de racks, las juntas y grietas, la pared de andén ni el inmueble, porque no se energizan, ni montacargas HS, montacargas HP y transpaleta (todas sus frecuencias) y Pallet Runner, donde solo se desconecta la batería).
   **Tiempo de ejecución (2026-12-29):** cada servicio se puede hacer desde su fecha de inicio extrema (la programada) y vence según su
   frecuencia: 1M 7 días, 2M 7, 3M 10, 6M 15 y 12M 30. La tabla de Mantto también define 1S (semana en curso), 2S 3 días y 4M 10, que aún
   no tienen hoja. La hoja imprime ese periodo, con las fechas como 20JUN27; Planes sigue marcando atrasado lo de semanas anteriores.
@@ -374,6 +374,9 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   **Pallet Runner (2026-12-30):** hoja trimestral (3M) para los 6 AUTOMHA `AUTOSAT-PR-WIFI-ST`, tomada del manual del fabricante: limpieza de
   fotoceldas y láser sin solventes, ruedas con diámetro mínimo de 114 mm y bandas antideslizantes, que solo se revisan (aún no se cambian); los demás cambios se hacen solo si
   aplican (si no, N/A) y citan la ficha del manual.
+  **Hidroneumático (2026-12-31):** hoja trimestral (3M) con la lista de 15 puntos del usuario: primero lo que se mide en marcha (arranque,
+  paro, ciclado y corriente), luego desenergizado y vacío (membrana, precarga a 2 PSI por debajo del arranque, purga y eléctrico). Las
+  lecturas se escriben en la misma actividad.
   **Juntas y grietas de piso (2026-12-30):** hoja anual (12M) para los 48 servicios «juntas y grietas» por pasillo, que hace un proveedor: la
   hoja sirve para supervisarlo y dar el Vo.Bo. (sin herramienta ni materiales propios).
   **Pared de andén (2026-12-30):** hoja anual (12M) para los 98 servicios «Revision y reparacion Anden»: revisar el estado de la pared y
