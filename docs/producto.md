@@ -358,6 +358,8 @@ periodo). La evidencia es física y firmada; el registro y el indicador son digi
   23 hojas de 15 tipos) o «Reemplazar con el archivo» (JSON del mismo formato: cada tipo y periodo sustituye al anterior y
   sube su versión). Imprimir: se elige hoja, equipo y fecha; «Imprimir hoja» reserva folio y «de prueba» no gasta folio.
   **Kit LOTO (2026-12-29):** toda hoja que pide desenergizar o poner candado y etiqueta lleva «Kit LOTO» en el EPP obligatorio (hoy, 21 de las 39: no lo llevan louvers, la revisión de racks, las juntas y grietas, la pared de andén ni el inmueble, porque no se energizan, ni montacargas HS, montacargas HP y transpaleta (todas sus frecuencias) y Pallet Runner, donde solo se desconecta la batería).
+  **Número del equipo (2026-12-31):** lo que no tiene N° SAP sale en la hoja con su número del plan, solo el número; los prefijos internos
+  (`EQ-`, `SRV-`) no se imprimen para que nadie pregunte qué significan. En la base se conservan.
   **Tiempo de ejecución (2026-12-29):** cada servicio se puede hacer desde su fecha de inicio extrema (la programada) y vence según su
   frecuencia: 1M 7 días, 2M 7, 3M 10, 6M 15 y 12M 30. La tabla de Mantto también define 1S (semana en curso), 2S 3 días y 4M 10, que aún
   no tienen hoja. La hoja imprime ese periodo, con las fechas como 20JUN27; Planes sigue marcando atrasado lo de semanas anteriores.

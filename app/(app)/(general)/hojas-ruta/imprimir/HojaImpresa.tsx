@@ -11,11 +11,11 @@ const Rotulo = ({ children }: { children: React.ReactNode }) => (
 /**
  * La hoja de ruta de un equipo: encabezado con los datos del equipo, seguridad, materiales, rutina por sistemas,
  * observaciones, mano de obra y firmas. Se dibuja igual en pantalla y en papel (en papel, sobre blanco).
- * Sin SAP, el campo «N° SAP» lleva la clave interna que el plan le dio al cargarse.
+ * Sin SAP, el campo «N° SAP» lleva el número del plan, sin el prefijo interno de Factory (EQ-127 y SRV-353 salen como 127 y 353).
  */
 export function HojaImpresa({ hoja, equipo, fecha, folio }: { hoja: HojaRuta; equipo: EquipoHoja; fecha: string; folio: number | null }) {
   const c = hoja.contenido;
-  const sap = equipo.sap_id?.trim() || equipo.clave_id?.trim() || "—";
+  const sap = (equipo.sap_id?.trim() || equipo.clave_id?.trim() || "—").replace(/^(EQ|SRV)-(?=\d)/i, "");
   const serie = equipo.serie?.trim() || "—";
   const fin = venceEl(fecha, hoja.periodo);
   const nombreTipo = new Map(c.tipos);
